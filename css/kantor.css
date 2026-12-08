@@ -24,6 +24,7 @@
 /* kartu laporan kerusakan, dibatasi agar tracker fitur lain tetap sama */
 .laporanarmada { margin-top: 20px; }
 .laporanarmada > .segmen { align-self: flex-start; }
+.laporanarmada .inventarisarmada td { min-width: 0; overflow-wrap: anywhere; }
 .laporankerusakan .judullaporankerusakan { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
 .laporankerusakan h2, .laporankerusakan .teksbantu { overflow-wrap: anywhere; }
 .laporankerusakan .isikartu { gap: 14px; }

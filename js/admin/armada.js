@@ -7,6 +7,7 @@ if (sesi) {
   tampilStatistikArmada();
   el('tablaporanaktif').addEventListener('click', function () { pilihLaporanArmada('aktif'); });
   el('tablaporanselesai').addEventListener('click', function () { pilihLaporanArmada('selesai'); });
+  el('tablaporanunit').addEventListener('click', function () { pilihLaporanArmada('unit'); });
   tampilLaporanArmada();
 }
 
@@ -21,16 +22,39 @@ function tampilLaporanArmada() {
   var selesai = laporan.filter(function (l) { return l.status === 'selesai'; });
   el('jumlahaktif').textContent = aktif.length;
   el('jumlahselesai').textContent = selesai.length;
-  ['aktif', 'selesai'].forEach(function (tampilan) {
+  el('jumlahunit').textContent = ambilData().unit.length;
+  ['aktif', 'selesai', 'unit'].forEach(function (tampilan) {
     var tombol = el('tablaporan' + tampilan), dipilih = tampilan === tampilanLaporanArmada;
     tombol.setAttribute('aria-pressed', String(dipilih));
     tombol.classList.toggle('aktif', dipilih);
   });
-  var dipilih = tampilanLaporanArmada === 'selesai' ? selesai : aktif;
   el('daftarlaporanarmada').setAttribute('aria-labelledby', 'tablaporan' + tampilanLaporanArmada);
+  if (tampilanLaporanArmada === 'unit') {
+    tampilDaftarUnitArmada();
+    return;
+  }
+  var dipilih = tampilanLaporanArmada === 'selesai' ? selesai : aktif;
   el('daftarlaporanarmada').innerHTML = dipilih.length ? dipilih.map(kartuKerusakan).join('') :
     '<p class="kartu kosong">' + (tampilanLaporanArmada === 'selesai' ? 'Belum ada laporan yang selesai.' : 'Tidak ada laporan kerusakan aktif.') + '</p>';
   el('ringkasanlaporan').textContent = dipilih.length + ' laporan ' + (tampilanLaporanArmada === 'selesai' ? 'selesai' : 'aktif') + ' ditampilkan.';
+}
+
+function tampilDaftarUnitArmada() {
+  var unit = ambilData().unit;
+  var kolom = [['Unit'], ['Jenis alat'], ['Model'], ['Meter terakhir', 'angka'], ['Status']];
+  var baris = unit.map(function (u) {
+    return ['<span class="mono">' + aman(u.id) + '</span>', aman(namaJenis(u.jenis)), aman(u.model),
+      Number.isFinite(u.meter) ? aman(u.meter) : '-', pill(u.status)];
+  });
+  el('daftarlaporanarmada').innerHTML = '<div class="kartu inventarisarmada">' + tabel(kolom, baris, 'Belum ada unit armada.') + '</div>';
+  var hasil = el('daftarlaporanarmada').querySelector('table');
+  if (hasil) {
+    hasil.classList.add('bisatumpuk');
+    var caption = hasil.createCaption();
+    caption.className = 'sembunyi';
+    caption.textContent = 'Daftar unit armada dan catatan meter terakhir';
+  }
+  el('ringkasanlaporan').textContent = unit.length + ' unit armada ditampilkan.';
 }
 
 function tampilStatistikArmada() {
