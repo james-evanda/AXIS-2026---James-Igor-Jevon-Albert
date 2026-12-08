@@ -8,6 +8,26 @@ if (sesi) {
   el('tablaporanaktif').addEventListener('click', function () { pilihLaporanArmada('aktif'); });
   el('tablaporanselesai').addEventListener('click', function () { pilihLaporanArmada('selesai'); });
   el('tablaporanunit').addEventListener('click', function () { pilihLaporanArmada('unit'); });
+  el('daftarlaporanarmada').addEventListener('click', function (e) {
+    var tombol = e.target.closest('[data-teruskan-kerusakan]');
+    if (!tombol) return;
+    var id = tombol.getAttribute('data-teruskan-kerusakan');
+    konfirmasi('Teruskan laporan ke Manajemen?', 'Laporan ' + aman(id) + ' akan dikirim untuk keputusan perbaikan. Unit tetap belum siap pakai.', 'Teruskan', function () {
+      var pesan, gagal = false;
+      try {
+        simpanTransisiKerusakan(id, 'teruskan', sesi.id);
+        pesan = 'Laporan ' + id + ' berhasil diteruskan ke Manajemen.';
+      } catch (err) { pesan = err.message; gagal = true; }
+      tampilStatistikArmada();
+      tampilLaporanArmada();
+      pasangAtasKantor('admin', 'armada');
+      var kartu = Array.from(el('daftarlaporanarmada').querySelectorAll('.laporankerusakan')).find(function (k) { return k.getAttribute('aria-label') === 'Laporan ' + id; });
+      var fokus = kartu ? kartu.querySelector('h2') : el('tablaporan' + tampilanLaporanArmada);
+      if (kartu) fokus.setAttribute('tabindex', '-1');
+      fokus.focus();
+      kabari(pesan, gagal ? 'gagal' : 'sukses');
+    });
+  });
   tampilLaporanArmada();
 }
 
@@ -34,7 +54,7 @@ function tampilLaporanArmada() {
     return;
   }
   var dipilih = tampilanLaporanArmada === 'selesai' ? selesai : aktif;
-  el('daftarlaporanarmada').innerHTML = dipilih.length ? dipilih.map(kartuKerusakan).join('') :
+  el('daftarlaporanarmada').innerHTML = dipilih.length ? dipilih.map(function (l) { return kartuKerusakan(l, { teruskan: true }); }).join('') :
     '<p class="kartu kosong">' + (tampilanLaporanArmada === 'selesai' ? 'Belum ada laporan yang selesai.' : 'Tidak ada laporan kerusakan aktif.') + '</p>';
   el('ringkasanlaporan').textContent = dipilih.length + ' laporan ' + (tampilanLaporanArmada === 'selesai' ? 'selesai' : 'aktif') + ' ditampilkan.';
 }
