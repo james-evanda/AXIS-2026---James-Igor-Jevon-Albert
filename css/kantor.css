@@ -1,0 +1,26 @@
+/* tampilan desktop untuk admin & manajemen */
+.barismenu { display: flex; gap: 2px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.barismenu::-webkit-scrollbar { display: none; }
+.menuatas { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 6px; color: var(--navteks2); text-decoration: none; font-size: 14px; white-space: nowrap; min-height: 40px; }
+.menuatas:hover { color: #fff; background: var(--nav2); }
+.menuatas.aktif { background: var(--nav2); color: #fff; font-weight: 600; }
+.angkamerah { background: var(--merah-angka); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 10px; padding: 0 7px; line-height: 18px; }
+.tombolakun { background: none; border: 0; color: var(--navteks); cursor: pointer; padding: 8px 6px; font-size: 14px; white-space: nowrap; min-height: 44px; border-radius: 6px; }
+.tombolakun:hover { background: var(--nav2); }
+
+.halaman { max-width: 1200px; margin: 0 auto; padding: 24px 24px 48px; }
+.judulhalaman { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.judulhalaman p { color: var(--tinta2); font-size: 14px; max-width: 760px; }
+.judulhalaman h1 { font-size: 26px; font-weight: 600; line-height: 1.25; margin-top: 2px; }
+.duakolom { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.tumpuk { display: flex; flex-direction: column; gap: 16px; }
+
+@media (max-width: 1000px) {
+  .duakolom { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .halaman { padding: 16px 12px 40px; }
+  .judulhalaman h1 { font-size: 22px; }
+  .tombolakun { font-size: 0; width: 44px; }
+  .tombolakun::after { content: '\2630'; font-size: 18px; }
+}
