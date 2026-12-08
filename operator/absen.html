@@ -16,17 +16,31 @@
   <div class="layarhp">
     <header class="atas" id="atas"></header>
 
-    <main class="isihp" id="isi">
+    <main class="isihp halamanabsen" id="isi">
       <div class="judulhp">
-        <h1>Absen</h1>
+        <a class="kembali" href="hariini.html" id="kembaliabsen">Hari ini</a>
+        <p id="langkahabsen"></p>
+        <h1>Absen di pos kumpul</h1>
       </div>
-      <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/absensi</code> oleh Orang 1.<br>
-        Isi: Pilih pos kumpul, centang pernyataan, riwayat absen bulan ini.
-      </div>
+      <div id="statusabsen" tabindex="-1" role="status" hidden></div>
+      <form class="kartu formabsen" id="formabsen" novalidate>
+        <div class="isian">
+          <label for="posabsen">Pos kumpul <span class="wajib">*</span></label>
+          <select id="posabsen" name="pos" required aria-describedby="petunjukpos salahpos"></select>
+          <p class="petunjuk" id="petunjukpos">Absen dilakukan di pos kumpul, sebelum berangkat ke lokasi kerja.</p>
+          <p class="pesansalah" id="salahpos"></p>
+        </div>
+        <div class="isian pernyataanabsen">
+          <label for="siapabsen"><input type="checkbox" id="siapabsen" name="siap" required aria-describedby="salahsiap"><span id="tekspernyataan"></span></label>
+          <p class="pesansalah" id="salahsiap"></p>
+        </div>
+      </form>
     </main>
 
+    <div class="tombolbawah aksiabsen">
+      <button class="tombol utama penuh" id="kirimabsen" type="submit" form="formabsen">Absen sekarang · <span id="jamabsen"></span></button>
+      <a class="tombol utama penuh" id="selesaiabsen" href="hariini.html" hidden>Kembali ke Hari ini</a>
+    </div>
     <nav class="menubawah" id="menubawah" aria-label="Menu operator"></nav>
   </div>
 
