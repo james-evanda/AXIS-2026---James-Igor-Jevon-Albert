@@ -31,10 +31,19 @@
       </dl>
       <p class="petunjuk" id="armadakosong" hidden>Belum ada unit armada.</p>
     </section>
+    <section class="laporanarmada tumpuk" aria-label="Laporan kerusakan armada">
+      <div class="segmen" role="group" aria-label="Tampilan laporan">
+        <button type="button" id="tablaporanaktif" class="aktif" aria-pressed="true" aria-controls="daftarlaporanarmada">Laporan aktif <span id="jumlahaktif">0</span></button>
+        <button type="button" id="tablaporanselesai" aria-pressed="false" aria-controls="daftarlaporanarmada">Selesai <span id="jumlahselesai">0</span></button>
+      </div>
+      <p class="sembunyi" id="ringkasanlaporan" role="status" aria-live="polite"></p>
+      <div class="tumpuk" id="daftarlaporanarmada" role="region" aria-labelledby="tablaporanaktif"></div>
+    </section>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/kerusakan.js"></script>
   <script src="../js/admin/armada.js"></script>
 </body>
 </html>
