@@ -20,6 +20,8 @@ if (sesi) {
     if (tombol) bukaPerintahPerbaikan(tombol.getAttribute('data-perbaiki-kerusakan'));
     var setujui = e.target.closest('[data-setujui-kerusakan]');
     if (setujui) setujuiHasilPerbaikan(setujui.getAttribute('data-setujui-kerusakan'));
+    var kembalikan = e.target.closest('[data-kembalikan-kerusakan]');
+    if (kembalikan) kembalikanHasilPerbaikan(kembalikan.getAttribute('data-kembalikan-kerusakan'));
   });
   tampilKerusakanManajemen();
 }
@@ -37,7 +39,7 @@ function tampilKerusakanManajemen() {
   });
   var kelompok = KELOMPOK_KERUSAKAN_MANAJEMEN[tampilanKerusakanManajemen];
   el('daftarkerusakanmanajemen').setAttribute('aria-labelledby', 'tabkerusakan' + tampilanKerusakanManajemen);
-  el('daftarkerusakanmanajemen').innerHTML = dipilih.length ? dipilih.map(function (l) { return kartuKerusakan(l, { perbaiki: true, setujui: true }); }).join('') :
+  el('daftarkerusakanmanajemen').innerHTML = dipilih.length ? dipilih.map(function (l) { return kartuKerusakan(l, { perbaiki: true, setujui: true, kembalikan: true }); }).join('') :
     '<p class="kartu kosong">' + aman(kelompok.kosong) + '</p>';
   el('ringkasankerusakanmanajemen').textContent = kelompok.label + ': ' + dipilih.length + ' laporan ditampilkan.';
 }
@@ -54,6 +56,20 @@ function setujuiHasilPerbaikan(id) {
     el('tabkerusakan' + tampilanKerusakanManajemen).focus();
     kabari(pesan, gagal ? 'gagal' : 'sukses');
   });
+}
+
+function kembalikanHasilPerbaikan(id) {
+  konfirmasi('Kembalikan hasil perbaikan?', 'Laporan ' + aman(id) + ' akan dikembalikan ke Admin untuk diperbaiki lagi. Unit tetap belum siap pakai.', 'Kembalikan', function (alasan) {
+    var pesan, gagal = false;
+    try {
+      simpanTransisiKerusakan(id, 'kembalikan', sesi.id, { alasan: alasan });
+      pesan = 'Hasil perbaikan laporan ' + id + ' dikembalikan ke Admin untuk diperbaiki lagi.';
+    } catch (err) { pesan = err.message; gagal = true; }
+    tampilKerusakanManajemen();
+    pasangAtasKantor('manajemen', 'kerusakan');
+    el('tabkerusakan' + tampilanKerusakanManajemen).focus();
+    kabari(pesan, gagal ? 'gagal' : 'sukses');
+  }, { alasan: 'Alasan pengembalian', contoh: 'Jelaskan hasil yang belum sesuai dan perbaikan yang diperlukan' });
 }
 
 function bukaPerintahPerbaikan(id) {

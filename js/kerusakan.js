@@ -24,17 +24,19 @@ function kartuKerusakan(laporan, opsi) {
     (opsi.teruskan && laporan.status === 'dilaporkan' ? '<button type="button" class="tombol utama" data-teruskan-kerusakan="' + aman(laporan.id) + '">Teruskan ke Manajemen<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
     (opsi.perbaiki && laporan.status === 'diteruskan' ? '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) + '">Perintahkan perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
     (opsi.hasil && laporan.status === 'perbaikan' ? '<button type="button" class="tombol utama" data-hasil-kerusakan="' + aman(laporan.id) + '">Ajukan hasil perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
+    (opsi.kembalikan && laporan.status === 'verifikasi' ? '<button type="button" class="tombol kedua" data-kembalikan-kerusakan="' + aman(laporan.id) + '">Kembalikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
     (opsi.setujui && laporan.status === 'verifikasi' ? '<button type="button" class="tombol utama" data-setujui-kerusakan="' + aman(laporan.id) + '">Setujui hasil<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') + '</div>' +
     '</div>' + riwayatKerusakan(laporan) + '</div></div></article>';
 }
 
-// Transisi dibatasi per aksi; aksi berikutnya ditambahkan saat micro-edit terkait disetujui.
+// Transisi dibatasi menurut peran dan tahap laporan.
 function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   var aturan = {
     teruskan: { peran: 'admin', awal: 'dilaporkan', akhir: 'diteruskan' },
     perbaiki: { peran: 'manajemen', awal: 'diteruskan', akhir: 'perbaikan' },
     ajukanhasil: { peran: 'admin', awal: 'perbaikan', akhir: 'verifikasi' },
-    setujui: { peran: 'manajemen', awal: 'verifikasi', akhir: 'selesai' }
+    setujui: { peran: 'manajemen', awal: 'verifikasi', akhir: 'selesai' },
+    kembalikan: { peran: 'manajemen', awal: 'verifikasi', akhir: 'perbaikan' }
   };
   var aturanAksi = Object.prototype.hasOwnProperty.call(aturan, aksi) ? aturan[aksi] : null;
   if (!aturanAksi) throw new Error('Aksi laporan tidak dikenali.');
@@ -69,6 +71,8 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   if (aksi === 'ajukanhasil' && (hasil.length < 5 || !Number.isSafeInteger(isian.biaya) || isian.biaya < 0)) {
     throw new Error('Isi hasil perbaikan minimal 5 karakter dan biaya berupa rupiah bulat, minimal 0.');
   }
+  var alasan = typeof isian.alasan === 'string' ? isian.alasan.trim() : '';
+  if (aksi === 'kembalikan' && alasan.length < 5) throw new Error('Tulis alasan pengembalian, minimal 5 karakter.');
   var sebelum = JSON.parse(mentah), pelaku = akun.nama;
   var teks = 'Meneruskan laporan ke Manajemen';
   laporan.status = aturanAksi.akhir;
@@ -83,7 +87,11 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
     teks = 'Mengajukan hasil perbaikan untuk verifikasi: ' + hasil + ' Biaya: ' + rupiah(isian.biaya) + '.';
   }
   if (aksi === 'setujui') teks = 'Menyetujui hasil perbaikan';
-  if (aksi === 'perbaiki' || aksi === 'ajukanhasil' || aksi === 'setujui') {
+  if (aksi === 'kembalikan') {
+    teks = 'Mengembalikan hasil perbaikan. Alasan: ' + alasan + '\nHasil pengajuan sebelumnya: ' + (laporan.hasil || 'Belum dicatat') +
+      '\nBiaya pengajuan sebelumnya: ' + (Number.isFinite(laporan.biaya) && laporan.biaya >= 0 ? rupiah(laporan.biaya) : 'Belum dicatat') + '.';
+  }
+  if (aksi === 'perbaiki' || aksi === 'ajukanhasil' || aksi === 'setujui' || aksi === 'kembalikan') {
     if (unit.status !== 'mati') {
       var belumDitangani = terbaru.kerusakan.some(function (l) {
         return l.unitId === unit.id && (l.status === 'dilaporkan' || l.status === 'diteruskan');
@@ -113,7 +121,9 @@ function rincianPerbaikan(laporan) {
   }
   var adaBiaya = typeof laporan.biaya === 'number' && Number.isFinite(laporan.biaya) && laporan.biaya >= 0;
   if (laporan.hasil || adaBiaya) {
-    isi += '<div class="catatan hijau">' + ikon('centang', 18) + '<div><b>Hasil perbaikan</b>' +
+    var sebelumnya = laporan.status === 'perbaikan';
+    isi += '<div class="catatan ' + (sebelumnya ? 'kuning' : 'hijau') + '">' + ikon(sebelumnya ? 'info' : 'centang', 18) + '<div><b>' +
+      (sebelumnya ? 'Hasil pengajuan sebelumnya' : 'Hasil perbaikan') + '</b>' +
       (laporan.hasil ? '<p>' + aman(laporan.hasil) + '</p>' : '') +
       '<p>' + (adaBiaya ? 'Biaya: ' + aman(rupiah(laporan.biaya)) : 'Biaya belum dicatat.') + '</p></div></div>';
   }
