@@ -29,3 +29,19 @@ body.hp { background: var(--latar); }
 .daftar li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 18px; border-bottom: 1px solid var(--garis); }
 .daftar li:last-child { border-bottom: 0; }
 .daftar small { display: block; color: var(--tinta3); font-size: 12.5px; }
+
+/* ringkasan penugasan di Hari ini, mengikuti kartu operator Figma v3 */
+.ringkasanhari { padding: 16px 14px 20px; gap: 14px; }
+.ringkasanhari .judulhp p { color: var(--tinta3); font-size: 13px; }
+.ringkasanhari .judulhp h1 { margin-top: 4px; line-height: 28px; overflow-wrap: anywhere; }
+.ringkasanhari .tugashari { padding: 14px 16px; }
+.ringkasanhari .kepalatugas { display: flex; justify-content: space-between; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.ringkasanhari .kepalatugas h2 { font-size: 22px; line-height: 28px; }
+.ringkasanhari .kepalatugas p, .ringkasanhari .keterangantugas, .ringkasanhari .postugas { color: var(--tinta3); font-size: 14px; overflow-wrap: anywhere; }
+.ringkasanhari .keterangantugas, .ringkasanhari .postugas { margin-top: 6px; }
+.ringkasanhari .postugas { display: flex; align-items: flex-start; gap: 6px; }
+.ringkasanhari .postugas .ikon { margin-top: 2px; }
+.ringkasanhari .peringatansio { gap: 12px; flex-wrap: wrap; }
+.ringkasanhari .peringatansio[hidden] { display: none; }
+.ringkasanhari .peringatansio p { flex: 1; min-width: 120px; }
+.ringkasanhari .peringatansio .tombol { font-size: 13.5px; padding: 4px 2px; }
