@@ -22,7 +22,8 @@ function kartuKerusakan(laporan, opsi) {
     '<div class="aksilaporankerusakan">' +
     (laporan.foto ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) + '">Lihat foto<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '<p class="petunjuk">Foto bukti belum tersedia.</p>') +
     (opsi.teruskan && laporan.status === 'dilaporkan' ? '<button type="button" class="tombol utama" data-teruskan-kerusakan="' + aman(laporan.id) + '">Teruskan ke Manajemen<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
-    (opsi.perbaiki && laporan.status === 'diteruskan' ? '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) + '">Perintahkan perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') + '</div>' +
+    (opsi.perbaiki && laporan.status === 'diteruskan' ? '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) + '">Perintahkan perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
+    (opsi.hasil && laporan.status === 'perbaikan' ? '<button type="button" class="tombol utama" data-hasil-kerusakan="' + aman(laporan.id) + '">Ajukan hasil perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') + '</div>' +
     '</div>' + riwayatKerusakan(laporan) + '</div></div></article>';
 }
 
@@ -30,7 +31,8 @@ function kartuKerusakan(laporan, opsi) {
 function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   var aturan = {
     teruskan: { peran: 'admin', awal: 'dilaporkan', akhir: 'diteruskan' },
-    perbaiki: { peran: 'manajemen', awal: 'diteruskan', akhir: 'perbaikan' }
+    perbaiki: { peran: 'manajemen', awal: 'diteruskan', akhir: 'perbaikan' },
+    ajukanhasil: { peran: 'admin', awal: 'perbaikan', akhir: 'verifikasi' }
   };
   var aturanAksi = Object.prototype.hasOwnProperty.call(aturan, aksi) ? aturan[aksi] : null;
   if (!aturanAksi) throw new Error('Aksi laporan tidak dikenali.');
@@ -61,6 +63,10 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   if (aksi === 'perbaiki' && (instruksi.length < 5 || PRIORITAS_KERUSAKAN.indexOf(isian.prioritas) < 0)) {
     throw new Error('Isi instruksi minimal 5 karakter dan pilih prioritas yang tersedia.');
   }
+  var hasil = typeof isian.hasil === 'string' ? isian.hasil.trim() : '';
+  if (aksi === 'ajukanhasil' && (hasil.length < 5 || !Number.isSafeInteger(isian.biaya) || isian.biaya < 0)) {
+    throw new Error('Isi hasil perbaikan minimal 5 karakter dan biaya berupa rupiah bulat, minimal 0.');
+  }
   var sebelum = JSON.parse(mentah), pelaku = akun.nama;
   var teks = 'Meneruskan laporan ke Manajemen';
   laporan.status = aturanAksi.akhir;
@@ -68,6 +74,13 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
     laporan.instruksi = instruksi;
     laporan.prioritas = isian.prioritas;
     teks = 'Memerintahkan perbaikan: ' + instruksi + ' Prioritas: ' + isian.prioritas + '.';
+  }
+  if (aksi === 'ajukanhasil') {
+    laporan.hasil = hasil;
+    laporan.biaya = isian.biaya;
+    teks = 'Mengajukan hasil perbaikan untuk verifikasi: ' + hasil + ' Biaya: ' + rupiah(isian.biaya) + '.';
+  }
+  if (aksi === 'perbaiki' || aksi === 'ajukanhasil') {
     if (unit.status !== 'mati') {
       var belumDitangani = terbaru.kerusakan.some(function (l) {
         return l.unitId === unit.id && (l.status === 'dilaporkan' || l.status === 'diteruskan');
