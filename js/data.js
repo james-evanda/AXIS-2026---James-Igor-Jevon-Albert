@@ -1,0 +1,324 @@
+// data aplikasi: disimpan di localStorage browser
+// data contoh dibuat otomatis waktu pertama kali dibuka
+
+var KUNCI_DATA = 'albera:data';
+
+var JENIS_ALAT = [
+  { kode: 'EXC', nama: 'Excavator', model: 'Komatsu PC200-8', unit: 12, operator: 17 },
+  { kode: 'DT', nama: 'Dump Truck', model: 'Hino FM 260 JD', unit: 8, operator: 11 },
+  { kode: 'BLD', nama: 'Bulldozer', model: 'CAT D6R', unit: 6, operator: 8 },
+  { kode: 'WL', nama: 'Wheel Loader', model: 'Komatsu WA200', unit: 5, operator: 7 },
+  { kode: 'MG', nama: 'Motor Grader', model: 'CAT 120K', unit: 3, operator: 4 },
+  { kode: 'VR', nama: 'Vibro Roller', model: 'Sakai SV512', unit: 2, operator: 3 }
+];
+
+var POS_KUMPUL = ['Pos Kumpul Utama, Workshop Cikarang', 'Pos Kumpul B, Gerbang Proyek Tol', 'Pos Kumpul C, Base Camp Quarry'];
+
+var CHECKLIST = ['Oli mesin', 'Oli hidrolik', 'Air radiator', 'Ban / track', 'Lampu & sein', 'Kaca & spion', 'Klakson & alarm mundur', 'APAR (pemadam)', 'Bucket / attachment', 'Kebocoran oli / solar'];
+
+var KEBIJAKAN_AWAL = {
+  jatahIzin: 5,
+  jamMasuk: '07:00',
+  peringatanSIO: 30,
+  upahHarian: 300000,
+  pengaliLembur: 1.5,
+  potonganTelat: 25,
+  sakitDibayar: false
+};
+
+var LANGKAH_SIO = [
+  'Siapkan KTP, SIO lama, surat keterangan sehat, dan pas foto 3x4.',
+  'Daftar uji kompetensi ulang di lembaga K3 yang ditunjuk Disnaker.',
+  'Ikuti uji teori dan praktik sesuai jenis unit.',
+  'Terima SIO baru (berlaku 5 tahun), lalu unggah di sini.',
+  'Tunggu verifikasi Admin.'
+];
+
+// nama operator. 18 pertama sesuai contoh di figma
+var DAFTAR_NAMA = [
+  'Budi Santoso', 'Slamet Pratama', 'Yusuf Santoso', 'Gilang Siregar', 'Budi Setiawan', 'Dimas Siregar', 'Sutrisno Prasetyo', 'Eko Simanjuntak',
+  'Teguh Kurniawan', 'Bayu Simanjuntak', 'Slamet Firmansyah', 'Andi Wibowo', 'Heri Gunawan', 'Iwan Hidayat', 'Aldi Ramadhan', 'Rizky Maulana',
+  'Fajar Nugroho', 'Wahyu Lubis', 'Rahmat Lubis', 'Agus Firmansyah', 'Joko Purba', 'Deni Harahap', 'Irfan Hakim', 'Rudi Sitompul',
+  'Bambang Saputra', 'Imam Prasetyo', 'Arif Purba', 'Hendra Setiawan', 'Dedi Kurniawan', 'Yoga Pratama', 'Taufik Hidayat', 'Rendi Wijaya',
+  'Arif Siregar', 'Ilham Nugroho', 'Wawan Gunawan', 'Robby Harahap', 'Dodi Saputra', 'Feri Ramadhan', 'Asep Sunarya', 'Ujang Hermawan',
+  'Kurniawan Lubis', 'Sigit Wibowo', 'Tono Sitompul', 'Agung Prakoso', 'Hadi Susanto', 'Rio Pangaribuan', 'Nanda Pratama', 'Dicky Hutapea',
+  'Ari Wicaksono', 'Lutfi Hakim'
+];
+
+// angka acak tapi selalu sama tiap reset (biar demo konsisten)
+function acakTetap(seed) {
+  var s = seed >>> 0;
+  return function () {
+    s = (s + 0x6d2b79f5) >>> 0;
+    var t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var dataSekarang = null;
+
+function ambilData() {
+  if (dataSekarang) return dataSekarang;
+  try {
+    var mentah = localStorage.getItem(KUNCI_DATA);
+    if (mentah) {
+      dataSekarang = JSON.parse(mentah);
+      if (!dataSekarang.jadwal[bulanDari(hariIni())]) { buatJadwal(bulanDari(hariIni())); simpanData(); }
+      return dataSekarang;
+    }
+  } catch (e) { /* data rusak, buat ulang */ }
+  dataSekarang = buatDataContoh();
+  simpanData();
+  return dataSekarang;
+}
+function simpanData() {
+  try { localStorage.setItem(KUNCI_DATA, JSON.stringify(dataSekarang)); }
+  catch (e) { kabari('Penyimpanan browser penuh. Reset data demo dari menu akun.', 'gagal'); }
+}
+function resetData() {
+  localStorage.removeItem(KUNCI_DATA);
+  Object.keys(localStorage).filter(function (k) { return k.indexOf('albera:tutorial') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
+  dataSekarang = null;
+  ambilData();
+}
+
+// ---------- cari-cari ----------
+function cariOperator(id) { return ambilData().operator.find(function (o) { return o.id === id; }); }
+function cariUnit(id) { return ambilData().unit.find(function (u) { return u.id === id; }); }
+function namaJenis(kode) { var j = JENIS_ALAT.find(function (x) { return x.kode === kode; }); return j ? j.nama : kode; }
+function cariGaji(bulan) { return ambilData().gaji.find(function (g) { return g.bulan === bulan; }) || null; }
+
+// catat ke jejak audit
+function catat(pelaku, peran, teks) {
+  var d = ambilData();
+  d.audit.unshift({ waktu: Date.now(), pelaku: pelaku, peran: peran, teks: teks });
+  d.audit = d.audit.slice(0, 300);
+}
+
+// ---------- login ----------
+// semua akun demo pakai kata sandi yang sama
+var SANDI_DEMO = 'demo2026';
+function cekLogin(id, sandi) {
+  var d = ambilData();
+  id = id.trim().toUpperCase();
+  var peran = null, nama = '';
+  if (id === d.akun.admin.id) { peran = 'admin'; nama = d.akun.admin.nama; }
+  else if (id === d.akun.manajemen.id) { peran = 'manajemen'; nama = d.akun.manajemen.nama; }
+  else { var op = cariOperator(id); if (op) { peran = 'operator'; nama = op.nama; } }
+  if (!peran) return { ok: false, field: 'id', pesan: 'ID pengguna tidak ditemukan. Cek lagi ID dari Admin.' };
+  if (sandi !== SANDI_DEMO) return { ok: false, field: 'sandi', pesan: 'Kata sandi salah.' };
+  return { ok: true, sesi: { id: id, peran: peran, nama: nama } };
+}
+function halamanAwal(peran) {
+  return { operator: 'operator/hariini.html', admin: 'admin/perlu-diproses.html', manajemen: 'manajemen/persetujuan.html' }[peran];
+}
+
+// ---------- SIO ----------
+function statusSIO(op) {
+  var d = ambilData(), hari = hariIni();
+  if (op.sio.sampai < hari) return 'habis';
+  if (d.ajuanSIO.some(function (a) { return a.opId === op.id && a.status === 'menunggu'; })) return 'ditinjau';
+  if (selisihHari(hari, op.sio.sampai) <= d.kebijakan.peringatanSIO) return 'segera';
+  return 'berlaku';
+}
+
+// ---------- jadwal ----------
+// 7 grup libur, tiap grup libur 2 hari berurutan.
+// tiap minggu liburnya geser 1 hari biar giliran sabtu-minggu adil
+function mingguKe(iso) { return Math.floor(selisihHari('2023-01-01', iso) / 7); }
+function liburRotasi(urutan, iso) {
+  var grup = urutan % 7, m = mingguKe(iso), h = hariKe(iso);
+  return h === (grup + m) % 7 || h === (grup + m + 1) % 7;
+}
+// isi sel: kode unit (EXC-01), 'C' = cadangan, 'L' = libur, 'X' = tidak boleh (SIO habis)
+function buatJadwal(bulan, simpanYangLewat) {
+  var d = dataSekarang, lama = d.jadwal[bulan], hari = hariIni();
+  var baru = {};
+  d.operator.forEach(function (o) { baru[o.id] = {}; });
+  semuaTanggal(bulan).forEach(function (tgl) {
+    var stok = {};
+    d.unit.forEach(function (u) { if (u.status === 'siap') (stok[u.jenis] = stok[u.jenis] || []).push(u.id); });
+    d.operator.forEach(function (o, i) {
+      if (simpanYangLewat && lama && tgl < hari) { baru[o.id][tgl] = lama[o.id][tgl]; return; }
+      if (o.sio.sampai < tgl) { baru[o.id][tgl] = 'X'; return; }
+      if (liburRotasi(i, tgl)) { baru[o.id][tgl] = 'L'; return; }
+      var ada = stok[o.jenis] || [];
+      baru[o.id][tgl] = ada.length ? ada.shift() : 'C';
+    });
+  });
+  d.jadwal[bulan] = baru;
+  return baru;
+}
+function selJadwal(opId, tgl) {
+  var j = ambilData().jadwal[bulanDari(tgl)];
+  return j && j[opId] ? j[opId][tgl] || null : null;
+}
+function apakahKerja(sel) { return !!sel && sel !== 'L' && sel !== 'X'; }
+
+// ---------- izin & absen ----------
+function izinPada(opId, tgl) {
+  return ambilData().izin.find(function (x) { return x.opId === opId && x.status === 'disetujui' && tgl >= x.mulai && tgl <= x.sampai; }) || null;
+}
+function absenPada(opId, tgl) {
+  return ambilData().absen.find(function (a) { return a.opId === opId && a.tanggal === tgl; }) || null;
+}
+// status satu operator di satu hari. dipakai absensi, jadwal, gaji
+function statusHari(opId, tgl) {
+  var sel = selJadwal(opId, tgl), iz = izinPada(opId, tgl);
+  if (iz && (apakahKerja(sel) || !sel)) return iz.jenis === 'sakit' ? 'sakit' : 'izin';
+  if (sel === 'X') return 'nonaktif';
+  if (!apakahKerja(sel)) return 'libur';
+  var a = absenPada(opId, tgl);
+  if (a) return a.status;
+  if (tgl < hariIni()) return 'alpa';
+  if (tgl === hariIni()) return 'belum';
+  return 'terjadwal';
+}
+// rekap satu bulan, cuma hari yang sudah lewat (+ hari ini kalau sudah absen)
+function rekapBulan(opId, bulan) {
+  var r = { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alpa: 0, libur: 0, akhirPekan: 0, terjadwal: 0 };
+  semuaTanggal(bulan).forEach(function (tgl) {
+    var st = statusHari(opId, tgl);
+    if (tgl >= hariIni() && st !== 'hadir' && st !== 'terlambat') return;
+    if (r[st] !== undefined) r[st]++;
+    if ((st === 'hadir' || st === 'terlambat') && akhirPekan(tgl)) r.akhirPekan++;
+    if (['hadir', 'terlambat', 'izin', 'sakit', 'alpa'].indexOf(st) >= 0) r.terjadwal++;
+  });
+  return r;
+}
+function jatahIzin(opId, tahun) {
+  var d = ambilData(), th = String(tahun || hariIni().slice(0, 4));
+  var punya = d.izin.filter(function (x) { return x.opId === opId && x.jenis === 'pribadi' && x.mulai.slice(0, 4) === th; });
+  var terpakai = punya.filter(function (x) { return x.status === 'disetujui'; }).reduce(function (a, x) { return a + x.hari; }, 0);
+  var menunggu = punya.filter(function (x) { return x.status === 'menunggu'; }).reduce(function (a, x) { return a + x.hari; }, 0);
+  return { jatah: d.kebijakan.jatahIzin, terpakai: terpakai, menunggu: menunggu, sisa: Math.max(0, d.kebijakan.jatahIzin - terpakai - menunggu) };
+}
+
+// gambar pengganti untuk data contoh (foto asli diganti kotak bertulisan)
+function gambarContoh(teks, warna) {
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="' + (warna || '#E8F1FB') + '"/><text x="160" y="105" font-family="Arial" font-size="15" fill="#1B2330" text-anchor="middle">' + aman(teks) + '</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+// ================= DATA CONTOH =================
+function buatDataContoh() {
+  var acak = acakTetap(20261208);
+  var hari = hariIni();
+  var blnIni = bulanDari(hari), blnLalu = tambahBulan(blnIni, -1);
+  var d = {
+    versi: 3,
+    kebijakan: JSON.parse(JSON.stringify(KEBIJAKAN_AWAL)),
+    langkahSIO: LANGKAH_SIO.slice(),
+    akun: {
+      admin: { id: 'ADM01', nama: 'Rina Kusumawati', pendek: 'Rina K. · Admin', jabatan: 'Admin Operasional' },
+      manajemen: { id: 'MGR01', nama: 'Hendra Wijaya', pendek: 'Hendra W. · Manajer Proyek', jabatan: 'Manajer Proyek' }
+    },
+    operator: [], unit: [], jadwal: {}, absen: [], izin: [], laporanKerja: [], kerusakan: [], ajuanSIO: [], gaji: [], audit: []
+  };
+  dataSekarang = d;
+
+  JENIS_ALAT.forEach(function (j) {
+    for (var i = 1; i <= j.unit; i++) d.unit.push({ id: j.kode + '-' + duaDigit(i), jenis: j.kode, model: j.model, meter: 2000 + Math.floor(acak() * 6000), status: 'siap' });
+  });
+  d.unit.find(function (u) { return u.id === 'EXC-01'; }).meter = 2832;
+
+  var n = 0;
+  JENIS_ALAT.forEach(function (j) {
+    for (var i = 0; i < j.operator; i++) {
+      var nama = DAFTAR_NAMA[n];
+      d.operator.push({
+        id: 'OP' + String(n + 1).padStart(3, '0'), nama: nama, jenis: j.kode,
+        sio: { nomor: 'SIO/' + j.kode + '/' + (2021 + Math.floor(acak() * 4)) + '/' + String(1000 + (n + 1) * 37).slice(-4), sampai: tambahHari(hari, 365 * (1 + Math.floor(acak() * 4)) + Math.floor(acak() * 200)) }
+      });
+      n++;
+    }
+  });
+  // kasus SIO buat demo
+  var op = function (i) { return d.operator[i]; };
+  op(0).sio.sampai = tambahHari(hari, 20);  // Budi Santoso, segera habis
+  op(8).sio.sampai = tambahHari(hari, 4);   // Teguh
+  op(7).sio.sampai = tambahHari(hari, 11);  // Eko
+  op(3).sio.sampai = tambahHari(hari, 26);  // Gilang
+  op(13).sio.sampai = tambahHari(hari, -9); // Iwan, sudah habis
+  op(41).sio.sampai = tambahHari(blnIni + '-01', -3);
+
+  buatJadwal(blnLalu);
+  buatJadwal(blnIni);
+  // Budi Santoso selalu kerja hari ini pakai EXC-01 (biar demo operator jalan)
+  var jIni = d.jadwal[blnIni];
+  d.operator.forEach(function (o) { if (jIni[o.id][hari] === 'EXC-01') jIni[o.id][hari] = 'C'; });
+  jIni.OP001[hari] = 'EXC-01';
+
+  // izin
+  function izin(i, jenis, mulai, hariN, status, alasan, catatan) {
+    var o = op(i);
+    d.izin.push({
+      id: 'IZ' + String(d.izin.length + 1).padStart(3, '0'), opId: o.id, jenis: jenis, mulai: mulai, sampai: tambahHari(mulai, hariN - 1), hari: hariN,
+      alasan: alasan, surat: jenis === 'sakit' ? gambarContoh('Surat dokter: ' + o.nama, '#F0EAFB') : null,
+      status: status, catatan: catatan || '', dibuat: Date.now() - 86400000 * Math.max(1, selisihHari(mulai, hari) + 2), diputus: status === 'menunggu' ? null : Date.now() - 86400000 * Math.max(0, selisihHari(mulai, hari))
+    });
+  }
+  var hl = function (tgl) { return blnLalu + '-' + duaDigit(tgl); };
+  izin(0, 'pribadi', hl(10), 1, 'disetujui', 'Acara keluarga di Bandung.');
+  izin(4, 'pribadi', hl(4), 2, 'disetujui', 'Mengurus administrasi keluarga.');
+  izin(5, 'sakit', hl(13), 2, 'disetujui', 'Demam tinggi.');
+  izin(9, 'pribadi', hl(18), 1, 'disetujui', 'Khitanan anak.');
+  izin(16, 'pribadi', hl(24), 3, 'disetujui', 'Pulang kampung, orang tua sakit.');
+  izin(21, 'pribadi', hl(7), 1, 'ditolak', 'Keperluan pribadi.', 'Bentrok dengan target pengerjaan. Coba ajukan minggu depan.');
+  izin(6, 'sakit', hari, 1, 'menunggu', 'Diare dan lemas sejak semalam.');
+  izin(2, 'pribadi', tambahHari(hari, 2), 2, 'menunggu', 'Pernikahan sepupu di Yogyakarta.');
+  izin(19, 'pribadi', tambahHari(hari, 4), 1, 'menunggu', 'Mengantar anak daftar sekolah.');
+  izin(22, 'pribadi', tambahHari(hari, 6), 1, 'menunggu', 'Mengurus perpanjangan SIM dan STNK.');
+
+  // absen dari awal bulan lalu sampai hari ini
+  rentang(blnLalu + '-01', hari).forEach(function (tgl) {
+    d.operator.forEach(function (o, i) {
+      var sel = selJadwal(o.id, tgl);
+      if (!apakahKerja(sel) || izinPada(o.id, tgl)) return;
+      if (tgl === hari && (i === 0 || i % 3 === 0)) return; // sebagian belum absen hari ini
+      var r = acak();
+      if (r < 0.035 && tgl !== hari) return; // alpa
+      if (i === 0 && (tgl === tambahHari(hari, -3) || tgl === tambahHari(hari, -6))) return; // Budi alpa 2x
+      var telat = r > 0.93;
+      var menit = telat ? 5 + Math.floor(acak() * 40) : -(5 + Math.floor(acak() * 40));
+      var t = new Date(2000, 0, 1, 7, menit);
+      d.absen.push({ opId: o.id, tanggal: tgl, jam: duaDigit(t.getHours()) + ':' + duaDigit(t.getMinutes()), pos: POS_KUMPUL[i % 3], status: telat ? 'terlambat' : 'hadir' });
+    });
+  });
+
+  // kerusakan di tiap tahap alur
+  var admin = d.akun.admin.nama, mgr = d.akun.manajemen.nama;
+  function rusak(unitId, i, hariLalu, temuan, status, tambahan) {
+    var dibuat = Date.now() - hariLalu * 86400000;
+    var riwayat = [{ waktu: dibuat, oleh: op(i).nama, teks: 'Melaporkan ' + temuan.length + ' temuan saat cek akhir' }];
+    var urutan = ['diteruskan', 'perbaikan', 'verifikasi', 'selesai'];
+    var teks = { diteruskan: [admin, 'Meneruskan ke Manajemen'], perbaikan: [mgr, 'Memerintahkan perbaikan'], verifikasi: [admin, 'Menandai perbaikan selesai'], selesai: [mgr, 'Menyetujui hasil perbaikan'] };
+    for (var k = 0; k <= urutan.indexOf(status); k++) riwayat.push({ waktu: dibuat + (k + 1) * 7200000, oleh: teks[urutan[k]][0], teks: teks[urutan[k]][1] });
+    var lapor = Object.assign({
+      id: 'KR-' + String(d.kerusakan.length + 101).padStart(4, '0'), unitId: unitId, opId: op(i).id, tanggal: tambahHari(hari, -hariLalu),
+      temuan: temuan, foto: gambarContoh('Foto temuan ' + unitId, '#FDE8E6'), status: status, riwayat: riwayat
+    }, tambahan || {});
+    d.kerusakan.push(lapor);
+    cariUnit(unitId).status = status === 'selesai' ? 'siap' : (status === 'perbaikan' || status === 'verifikasi') ? 'diperbaiki' : 'rusak';
+  }
+  rusak('EXC-07', 5, 1, [{ item: 'Kebocoran oli / solar', kondisi: 'rusak', ket: 'Oli merembes di silinder boom kiri.' }, { item: 'APAR (pemadam)', kondisi: 'hilang', ket: 'APAR tidak ada di kabin.' }], 'dilaporkan');
+  rusak('DT-03', 18, 1, [{ item: 'Ban / track', kondisi: 'rusak', ket: 'Ban belakang kanan sobek sekitar 10 cm.' }], 'diteruskan');
+  rusak('BLD-02', 26, 4, [{ item: 'Lampu & sein', kondisi: 'rusak', ket: 'Lampu kerja depan mati.' }, { item: 'Kaca & spion', kondisi: 'rusak', ket: 'Spion kiri retak.' }], 'perbaikan', { instruksi: 'Ganti lampu kerja dan spion kiri.', prioritas: 'Sedang' });
+  rusak('WL-04', 36, 6, [{ item: 'Klakson & alarm mundur', kondisi: 'rusak', ket: 'Alarm mundur tidak bunyi.' }], 'verifikasi', { instruksi: 'Perbaiki alarm mundur, wajib K3.', prioritas: 'Tinggi', hasil: 'Modul alarm diganti baru, sudah diuji di workshop.', biaya: 850000 });
+  rusak('EXC-03', 9, 15, [{ item: 'Bucket / attachment', kondisi: 'rusak', ket: 'Kuku bucket patah 1 buah.' }], 'selesai', { instruksi: 'Ganti kuku bucket.', prioritas: 'Sedang', hasil: 'Kuku bucket diganti.', biaya: 1200000 });
+  cariUnit('MG-03').status = 'mati';
+
+  // ajuan SIO baru
+  d.ajuanSIO.push({ id: 'AS001', opId: op(7).id, nomor: 'SIO/EXC/2026/7781', sampai: tambahHari(hari, 365 * 5 - 2), foto: gambarContoh('Scan SIO baru: ' + op(7).nama, '#E4F4E9'), status: 'menunggu', dibuat: Date.now() - 2 * 86400000, catatan: '' });
+  d.ajuanSIO.push({ id: 'AS002', opId: op(10).id, nomor: 'SIO/EXC/2026/5530', sampai: tambahHari(hari, 365 * 5 - 12), foto: gambarContoh('Scan SIO baru: ' + op(10).nama, '#E4F4E9'), status: 'menunggu', dibuat: Date.now() - 86400000, catatan: '' });
+
+  d.audit = [
+    { waktu: Date.now() - 1800000, pelaku: op(5).nama, peran: 'operator', teks: 'Melaporkan 2 temuan pada EXC-07' },
+    { waktu: Date.now() - 3600000, pelaku: op(6).nama, peran: 'operator', teks: 'Mengajukan izin sakit 1 hari' },
+    { waktu: Date.now() - 86400000, pelaku: op(10).nama, peran: 'operator', teks: 'Mengunggah SIO baru' },
+    { waktu: Date.now() - 86400000 - 3600000, pelaku: admin, peran: 'admin', teks: 'Meneruskan laporan DT-03 ke Manajemen' }
+  ];
+  return d;
+}
