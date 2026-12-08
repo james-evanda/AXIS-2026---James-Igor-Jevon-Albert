@@ -19,13 +19,18 @@
     <div class="judulhalaman">
       <div>
         <h1>Armada & kerusakan</h1>
+        <p>Laporan otomatis dari checklist operator. Admin meneruskan ke Manajemen, Manajemen memerintahkan perbaikan, Admin memperbaiki, Manajemen memverifikasi.</p>
       </div>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/kerusakan</code> oleh Orang 1.<br>
-        Isi: Statistik armada, laporan aktif/selesai, daftar unit, teruskan & tandai selesai.
-      </div>
+    <section class="kartu isikartu statistikarmada" aria-label="Statistik armada">
+      <dl>
+        <div><dt>Siap pakai</dt><dd id="armadasiap"></dd></div>
+        <div><dt>Dalam perbaikan</dt><dd id="armadadiperbaiki"></dd></div>
+        <div><dt>Rusak, belum ditangani</dt><dd id="armadarusak"></dd></div>
+        <div><dt>Nonaktif</dt><dd id="armadamati"></dd></div>
+      </dl>
+      <p class="petunjuk" id="armadakosong" hidden>Belum ada unit armada.</p>
+    </section>
   </main>
 
   <script src="../js/umum.js"></script>
