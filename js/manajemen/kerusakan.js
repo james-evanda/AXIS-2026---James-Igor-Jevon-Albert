@@ -18,6 +18,8 @@ if (sesi) {
   el('daftarkerusakanmanajemen').addEventListener('click', function (e) {
     var tombol = e.target.closest('[data-perbaiki-kerusakan]');
     if (tombol) bukaPerintahPerbaikan(tombol.getAttribute('data-perbaiki-kerusakan'));
+    var setujui = e.target.closest('[data-setujui-kerusakan]');
+    if (setujui) setujuiHasilPerbaikan(setujui.getAttribute('data-setujui-kerusakan'));
   });
   tampilKerusakanManajemen();
 }
@@ -35,9 +37,23 @@ function tampilKerusakanManajemen() {
   });
   var kelompok = KELOMPOK_KERUSAKAN_MANAJEMEN[tampilanKerusakanManajemen];
   el('daftarkerusakanmanajemen').setAttribute('aria-labelledby', 'tabkerusakan' + tampilanKerusakanManajemen);
-  el('daftarkerusakanmanajemen').innerHTML = dipilih.length ? dipilih.map(function (l) { return kartuKerusakan(l, { perbaiki: true }); }).join('') :
+  el('daftarkerusakanmanajemen').innerHTML = dipilih.length ? dipilih.map(function (l) { return kartuKerusakan(l, { perbaiki: true, setujui: true }); }).join('') :
     '<p class="kartu kosong">' + aman(kelompok.kosong) + '</p>';
   el('ringkasankerusakanmanajemen').textContent = kelompok.label + ': ' + dipilih.length + ' laporan ditampilkan.';
+}
+
+function setujuiHasilPerbaikan(id) {
+  konfirmasi('Setujui hasil perbaikan?', 'Laporan ' + aman(id) + ' akan ditandai selesai. Unit hanya siap pakai jika tidak nonaktif dan tidak ada laporan lain yang belum selesai.', 'Setujui hasil', function () {
+    var pesan, gagal = false;
+    try {
+      simpanTransisiKerusakan(id, 'setujui', sesi.id);
+      pesan = 'Hasil perbaikan laporan ' + id + ' berhasil disetujui.';
+    } catch (err) { pesan = err.message; gagal = true; }
+    tampilKerusakanManajemen();
+    pasangAtasKantor('manajemen', 'kerusakan');
+    el('tabkerusakan' + tampilanKerusakanManajemen).focus();
+    kabari(pesan, gagal ? 'gagal' : 'sukses');
+  });
 }
 
 function bukaPerintahPerbaikan(id) {
