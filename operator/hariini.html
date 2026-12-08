@@ -16,17 +16,30 @@
   <div class="layarhp">
     <header class="atas" id="atas"></header>
 
-    <main class="isihp" id="isi">
+    <main class="isihp ringkasanhari" id="isi">
       <div class="judulhp">
-        <h1>Hari ini</h1>
+        <p id="tanggalhari"></p>
+        <h1 id="sapaanhari">Hari ini</h1>
       </div>
-      <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/absensi</code> oleh Orang 1.<br>
-        Isi: Sapaan, unit hari ini, peringatan SIO, urutan kerja 1-2-3, sisa izin, tombol Absen sekarang.
+      <section class="kartu tugashari" id="tugashari" aria-label="Penugasan hari ini"></section>
+      <aside id="peringatansio" aria-label="Status SIO" hidden></aside>
+      <section class="kartu alurhari" aria-labelledby="judulalurhari">
+        <div class="kepalakartu"><h2 id="judulalurhari">Urutan kerja</h2></div>
+        <ol id="langkahhari"></ol>
+      </section>
+      <div class="statistikhari" aria-label="Ringkasan izin dan kehadiran">
+        <section class="kartu saldohari">
+          <h2>Sisa izin tahun ini</h2>
+          <p><b id="sisaizinhari"></b> <span id="jatahizinhari"></span></p>
+        </section>
+        <section class="kartu saldohari">
+          <h2>Masuk bulan ini</h2>
+          <p><b id="masukhari"></b> <span id="alpahari"></span></p>
+        </section>
       </div>
     </main>
 
+    <div class="tombolbawah aksihari" id="aksihari"></div>
     <nav class="menubawah" id="menubawah" aria-label="Menu operator"></nav>
   </div>
 
