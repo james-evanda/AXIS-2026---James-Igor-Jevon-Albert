@@ -4,6 +4,48 @@ if (sesi) {
   pasangAtasOperator('hariini');
   judulHalaman('Hari ini');
   tampilRingkasanHari();
+  tampilSaldoHari();
+  tampilAlurHari();
+  setInterval(function () {
+    var jam = el('jamabsenhari');
+    if (jam) jam.textContent = jamSekarang();
+  }, 30000);
+}
+
+function tampilSaldoHari() {
+  var izin = jatahIzin(sesi.id), rekap = rekapBulan(sesi.id, bulanDari(hariIni()));
+  el('sisaizinhari').textContent = izin.sisa;
+  el('jatahizinhari').textContent = 'dari ' + izin.jatah + ' hari';
+  el('masukhari').textContent = rekap.hadir + rekap.terlambat;
+  el('alpahari').textContent = 'hari, ' + rekap.alpa + ' alpa';
+}
+
+function tampilAlurHari() {
+  var hari = hariIni(), sel = selJadwal(sesi.id, hari), status = statusHari(sesi.id, hari);
+  var kerja = apakahKerja(sel) && status !== 'izin' && status !== 'sakit';
+  var absen = absenPada(sesi.id, hari), sudahAbsen = !!absen;
+  var bisaCek = kerja && sudahAbsen && sel !== 'C' && !!cariUnit(sel);
+  // Cek alat belum memiliki kontrak laporanKerja; penyelesaiannya dipasang di fitur/cek-alat.
+  var langkah = [
+    { judul: 'Absen di pos kumpul', detail: sudahAbsen ? labelStatus(absen.status) + ' · ' + absen.jam : kerja ? 'Sekarang' : 'Tidak perlu absen hari ini',
+      href: kerja ? 'absen.html' : '', selesai: sudahAbsen, aktif: kerja && !sudahAbsen },
+    { judul: 'Cek alat sebelum kerja', detail: !kerja ? 'Tidak ada tugas kerja hari ini' : sel === 'C' ? 'Menunggu penugasan unit' : !sudahAbsen ? 'Absen terlebih dahulu' : 'Foto meter + 10 item kondisi',
+      href: bisaCek ? 'cekalat.html' : '', aktif: bisaCek },
+    { judul: 'Cek alat setelah kerja', detail: !kerja ? 'Tidak ada tugas kerja hari ini' : sel === 'C' ? 'Menunggu penugasan unit' : 'Sebelum pulang · menunggu cek awal', href: '' }
+  ];
+  el('judulalurhari').textContent = 'Urutan kerja · ' + (sudahAbsen ? 1 : 0) + ' dari 3';
+  el('langkahhari').innerHTML = langkah.map(function (l, i) {
+    var isi = '<span class="nomorlangkah">' + (l.selesai ? ikon('centang', 16) + '<span class="sembunyi">Selesai</span>' : i + 1) + '</span>' +
+      '<span class="tekslangkah"><b>' + aman(l.judul) + '</b><small>' + aman(l.detail) + '</small></span>' +
+      (l.href ? ikon('kanan', 16) : '');
+    return '<li class="' + (l.aktif ? 'langkahaktif' : l.selesai ? 'langkahselesai' : '') + '">' +
+      (l.href ? '<a href="' + l.href + '"' + (l.aktif ? ' aria-current="step"' : '') + '>' + isi + '</a>' : '<div class="langkahterkunci">' + isi + '</div>') + '</li>';
+  }).join('');
+
+  var href = !kerja ? 'jadwal.html' : !sudahAbsen ? 'absen.html' : bisaCek ? 'cekalat.html' : 'absen.html';
+  var teks = !kerja ? 'Lihat jadwal' : !sudahAbsen ? 'Absen sekarang · <span id="jamabsenhari">' + aman(jamSekarang()) + '</span>' :
+    bisaCek ? 'Cek alat sebelum kerja' : 'Lihat absen hari ini';
+  el('aksihari').innerHTML = '<a class="tombol utama penuh" href="' + href + '">' + teks + '</a>';
 }
 
 function tampilRingkasanHari() {
