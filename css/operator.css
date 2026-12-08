@@ -77,6 +77,11 @@ body.hp { background: var(--latar); }
 .halamanabsen .buktiabsen { padding: 16px 18px; overflow-wrap: anywhere; }
 .halamanabsen .buktiabsen h2 { font-size: 16px; font-weight: 600; }
 .halamanabsen .buktiabsen p { margin-top: 8px; }
+.halamanabsen .riwayatabsen .daftar li { padding: 8px 0; align-items: flex-start; }
+.halamanabsen .tanggalriwayat { min-width: 0; overflow-wrap: anywhere; }
+.halamanabsen .tanggalriwayat time { font-size: 14px; }
+.halamanabsen .tanggalriwayat small { margin-top: 2px; }
+.halamanabsen .riwayatabsen .kosong { padding: 16px 0; }
 .halamanabsen [hidden], .aksiabsen [hidden] { display: none; }
 .aksiabsen { padding: 10px 14px; background: var(--latar-hp); border-top: 0; bottom: 63px; }
 .aksiabsen .tombol { min-height: 48px; font-size: 13.5px; white-space: normal; text-align: center; }

@@ -50,6 +50,27 @@ function tampilFormAbsen() {
     status.className = 'catatan biru';
     status.textContent = alasan;
   }
+  tampilRiwayatAbsen();
+}
+
+function tampilRiwayatAbsen() {
+  var hari = hariIni(), bulan = bulanDari(hari);
+  el('judulriwayatabsen').textContent = 'Riwayat ' + namaBulan(bulan);
+  var baris = semuaTanggal(bulan).filter(function (tanggal) {
+    if (tanggal > hari) return false;
+    var status = statusHari(sesi.id, tanggal);
+    // Hari ini belum menjadi alpa; tampilkan setelah absen atau izin disetujui.
+    if (tanggal === hari) return !!absenPada(sesi.id, tanggal) || status === 'izin' || status === 'sakit';
+    return !!selJadwal(sesi.id, tanggal) || !!absenPada(sesi.id, tanggal) || !!izinPada(sesi.id, tanggal);
+  }).reverse().map(function (tanggal) {
+    var absen = absenPada(sesi.id, tanggal), status = statusHari(sesi.id, tanggal);
+    return '<li><div class="tanggalriwayat"><time datetime="' + tanggal + '">' +
+      aman(HARI_PENDEK[hariKe(tanggal)] + ', ' + tglPendek(tanggal)) + '</time>' +
+      (absen ? '<small>' + aman(absen.jam) + ' · ' + aman(absen.pos) + '</small>' : '') +
+      '</div>' + pill(status) + '</li>';
+  });
+  el('isiriwayatabsen').innerHTML = baris.length ? '<ul class="daftar">' + baris.join('') + '</ul>' :
+    '<p class="kosong">Belum ada riwayat absensi bulan ini.</p>';
 }
 
 function kirimAbsen(e) {
