@@ -10,28 +10,77 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/umum.css" />
   <link rel="stylesheet" href="../css/operator.css" />
+  <link rel="stylesheet" href="../css/cekalat.css" />
 </head>
 <body class="hp">
   <a class="loncat" href="#isi">Langsung ke isi</a>
   <div class="layarhp">
     <header class="atas" id="atas"></header>
 
-    <main class="isihp" id="isi">
+    <main class="isihp halamancek" id="isi">
       <div class="judulhp">
-        <h1>Cek alat</h1>
+        <a class="kembali" href="hariini.html" id="kembalicek">Hari ini</a>
+        <p id="langkahcek"></p>
+        <h1 id="judulcek">Cek alat</h1>
       </div>
-      <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/cek-alat</code> oleh Orang 1.<br>
-        Isi: Angka meter, foto panel meter, checklist 10 item, kirim cek awal/akhir.
-      </div>
+
+      <!-- muncul kalau belum bisa cek alat (belum absen, libur, dll) -->
+      <div class="catatan biru" id="tidakbisacek" hidden></div>
+
+      <form id="formcek" novalidate hidden>
+        <section class="kartu" aria-labelledby="judulmeter">
+          <div class="kepalakartu"><h2 id="judulmeter">1. Angka meter</h2></div>
+          <div class="isikartu">
+            <div class="isian">
+              <label for="meter">Kilometer / hour meter sekarang <span class="wajib">*</span></label>
+              <input class="inputmeter" type="text" inputmode="numeric" id="meter" name="meter" autocomplete="off" aria-describedby="petunjukmeter salahmeter" />
+              <p class="petunjuk" id="petunjukmeter"></p>
+              <p class="pesansalah" id="salahmeter"></p>
+            </div>
+            <div class="isian">
+              <span class="label" id="labelfoto">Foto panel meter <span class="wajib">*</span></span>
+              <div class="ambilfoto">
+                <span id="ikonfoto"></span>
+                <span>Ambil foto</span>
+                <small>Pastikan angka terbaca jelas, tanpa silau.</small>
+                <input type="file" id="fotometer" name="foto" accept="image/*" capture="environment" aria-labelledby="labelfoto" aria-describedby="salahfoto" />
+              </div>
+              <div class="pratinjau" id="pratinjaufoto" hidden></div>
+              <p class="pesansalah" id="salahfoto"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="kartu" aria-labelledby="judulkondisi" style="margin-top:14px">
+          <div class="kepalakartu kepalacek">
+            <div>
+              <h2 id="judulkondisi">2. Kondisi alat</h2>
+              <p id="progrescek" aria-live="polite"></p>
+            </div>
+            <button type="button" class="tombol kedua" id="semuabaik">Semua baik</button>
+          </div>
+          <ul class="daftarcek" id="daftarcek"></ul>
+        </section>
+      </form>
+
+      <!-- ringkasan kalau cek awal & akhir sudah selesai -->
+      <div id="ringkasancek" hidden></div>
     </main>
 
+    <div class="tombolbawah aksicek">
+      <p id="infotemuan" hidden></p>
+      <button class="tombol utama penuh" id="kirimcek" type="submit" form="formcek" hidden>Kirim cek awal</button>
+      <a class="tombol utama penuh" id="balikcek" href="hariini.html" hidden>Kembali ke Hari ini</a>
+    </div>
     <nav class="menubawah" id="menubawah" aria-label="Menu operator"></nav>
   </div>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/cekalat.js"></script>
+  <script src="../js/laporanrusak.js"></script>
+  <script src="../js/operator/cekalat-meter.js"></script>
+  <script src="../js/operator/cekalat-checklist.js"></script>
   <script src="../js/operator/cekalat.js"></script>
 </body>
 </html>
