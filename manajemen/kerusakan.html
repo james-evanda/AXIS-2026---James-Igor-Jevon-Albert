@@ -19,17 +19,23 @@
     <div class="judulhalaman">
       <div>
         <h1>Kerusakan alat</h1>
+        <p>Perintahkan perbaikan atas laporan dari Admin, lalu verifikasi hasilnya sebelum unit kembali beroperasi.</p>
       </div>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/kerusakan</code> oleh Orang 1.<br>
-        Isi: Perlu keputusan/diproses/selesai, perintahkan perbaikan, setujui/kembalikan.
+    <section class="laporanarmada tumpuk" aria-label="Laporan kerusakan alat">
+      <div class="segmen" role="group" aria-label="Tampilan laporan kerusakan">
+        <button type="button" id="tabkerusakankeputusan" class="aktif" aria-pressed="true" aria-controls="daftarkerusakanmanajemen">Perlu keputusan <span id="jumlahkerusakankeputusan">0</span></button>
+        <button type="button" id="tabkerusakanproses" aria-pressed="false" aria-controls="daftarkerusakanmanajemen">Sedang diproses <span id="jumlahkerusakanproses">0</span></button>
+        <button type="button" id="tabkerusakanselesai" aria-pressed="false" aria-controls="daftarkerusakanmanajemen">Selesai <span id="jumlahkerusakanselesai">0</span></button>
       </div>
+      <p class="sembunyi" id="ringkasankerusakanmanajemen" role="status" aria-live="polite"></p>
+      <div class="tumpuk" id="daftarkerusakanmanajemen" role="region" aria-labelledby="tabkerusakankeputusan"></div>
+    </section>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/kerusakan.js"></script>
   <script src="../js/manajemen/kerusakan.js"></script>
 </body>
 </html>

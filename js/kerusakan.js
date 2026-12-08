@@ -1,0 +1,157 @@
+// Komponen laporan kerusakan yang dipakai halaman Admin dan Manajemen.
+var TAHAP_KERUSAKAN = ['dilaporkan', 'diteruskan', 'perbaikan', 'verifikasi', 'selesai'];
+var LABEL_TAHAP_KERUSAKAN = ['Dilaporkan', 'Diteruskan Admin', 'Perbaikan', 'Verifikasi', 'Selesai'];
+var PRIORITAS_KERUSAKAN = ['Rendah', 'Sedang', 'Tinggi'];
+
+function kartuKerusakan(laporan, opsi) {
+  opsi = opsi || {};
+  var unit = cariUnit(laporan.unitId), operator = cariOperator(laporan.opId);
+  var posisi = TAHAP_KERUSAKAN.indexOf(laporan.status);
+  var temuan = (laporan.temuan || []).map(function (item) {
+    return '<li><span>' + aman(item.item) + (item.ket ? '<small>' + aman(item.ket) + '</small>' : '') + '</span>' +
+      (item.kondisi === 'hilang' ? pill('menunggu', 'Hilang') : pill(item.kondisi, item.kondisi === 'rusak' ? 'Rusak' : item.kondisi)) + '</li>';
+  }).join('');
+  return '<article class="kartu laporankerusakan' + (laporan.status === 'selesai' ? ' laporanselesai' : '') + '" aria-label="Laporan ' + aman(laporan.id) + '">' +
+    '<div class="kepalakartu"><div class="judullaporankerusakan"><h2>' + aman(laporan.unitId) +
+    (unit ? ' · ' + aman(unit.model) : '') + '</h2><span class="kecil">' + aman(laporan.id) + '</span></div>' + pill(laporan.status) + '</div>' +
+    '<div class="isikartu tumpuk">' + (posisi >= 0 ? tracker(LABEL_TAHAP_KERUSAKAN, posisi) : '<p class="petunjuk">Tahap laporan belum dikenali.</p>') +
+    '<p class="teksbantu">Dilaporkan oleh ' + aman(operator ? operator.nama : laporan.opId) + ' pada <time datetime="' + aman(laporan.tanggal) + '">' + aman(tglLengkap(laporan.tanggal)) + '</time>.</p>' +
+    '<div class="detaillaporankerusakan"><div class="tumpuk">' +
+    (temuan ? '<ul class="temuanlaporan">' + temuan + '</ul>' : '<p class="petunjuk">Belum ada temuan pada laporan ini.</p>') +
+    rincianPerbaikan(laporan) +
+    '<div class="aksilaporankerusakan">' +
+    (laporan.foto ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) + '">Lihat foto<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '<p class="petunjuk">Foto bukti belum tersedia.</p>') +
+    (opsi.teruskan && laporan.status === 'dilaporkan' ? '<button type="button" class="tombol utama" data-teruskan-kerusakan="' + aman(laporan.id) + '">Teruskan ke Manajemen<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
+    (opsi.perbaiki && laporan.status === 'diteruskan' ? '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) + '">Perintahkan perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
+    (opsi.hasil && laporan.status === 'perbaikan' ? '<button type="button" class="tombol utama" data-hasil-kerusakan="' + aman(laporan.id) + '">Ajukan hasil perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
+    (opsi.kembalikan && laporan.status === 'verifikasi' ? '<button type="button" class="tombol kedua" data-kembalikan-kerusakan="' + aman(laporan.id) + '">Kembalikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
+    (opsi.setujui && laporan.status === 'verifikasi' ? '<button type="button" class="tombol utama" data-setujui-kerusakan="' + aman(laporan.id) + '">Setujui hasil<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') + '</div>' +
+    '</div>' + riwayatKerusakan(laporan) + '</div></div></article>';
+}
+
+// Transisi dibatasi menurut peran dan tahap laporan.
+function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
+  var aturan = {
+    teruskan: { peran: 'admin', awal: 'dilaporkan', akhir: 'diteruskan' },
+    perbaiki: { peran: 'manajemen', awal: 'diteruskan', akhir: 'perbaikan' },
+    ajukanhasil: { peran: 'admin', awal: 'perbaikan', akhir: 'verifikasi' },
+    setujui: { peran: 'manajemen', awal: 'verifikasi', akhir: 'selesai' },
+    kembalikan: { peran: 'manajemen', awal: 'verifikasi', akhir: 'perbaikan' }
+  };
+  var aturanAksi = Object.prototype.hasOwnProperty.call(aturan, aksi) ? aturan[aksi] : null;
+  if (!aturanAksi) throw new Error('Aksi laporan tidak dikenali.');
+  var aktif = ambilSesi();
+  if (!aktif || aktif.peran !== aturanAksi.peran || aktif.id !== idSesi) {
+    throw new Error('Sesi pengguna sudah berubah. Muat ulang halaman sebelum melanjutkan.');
+  }
+  var mentah = localStorage.getItem(KUNCI_DATA), terbaru;
+  try { terbaru = mentah ? JSON.parse(mentah) : null; }
+  catch (err) { throw new Error('Data tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.'); }
+  if (!terbaru || !Array.isArray(terbaru.kerusakan) || !Array.isArray(terbaru.unit) ||
+      !Array.isArray(terbaru.audit) || !terbaru.akun || !terbaru.akun[aturanAksi.peran]) {
+    throw new Error('Data tidak tersedia atau tidak lengkap. Muat ulang halaman sebelum mencoba lagi.');
+  }
+  var akun = terbaru.akun[aturanAksi.peran];
+  if (aktif.id !== akun.id) throw new Error('Akun tidak berwenang melakukan aksi ini.');
+  var laporan = terbaru.kerusakan.find(function (l) { return l.id === id; });
+  if (!laporan || laporan.status !== aturanAksi.awal) {
+    dataSekarang = terbaru;
+    var salah = new Error('Laporan sudah berubah atau tidak tersedia. Periksa kembali daftar laporan.');
+    salah.laporanBerubah = true;
+    throw salah;
+  }
+  var unit = terbaru.unit.find(function (u) { return u.id === laporan.unitId; });
+  if (!unit) throw new Error('Unit pada laporan tidak ditemukan. Muat ulang halaman sebelum melanjutkan.');
+  isian = isian || {};
+  var instruksi = typeof isian.instruksi === 'string' ? isian.instruksi.trim() : '';
+  if (aksi === 'perbaiki' && (instruksi.length < 5 || PRIORITAS_KERUSAKAN.indexOf(isian.prioritas) < 0)) {
+    throw new Error('Isi instruksi minimal 5 karakter dan pilih prioritas yang tersedia.');
+  }
+  var hasil = typeof isian.hasil === 'string' ? isian.hasil.trim() : '';
+  if (aksi === 'ajukanhasil' && (hasil.length < 5 || !Number.isSafeInteger(isian.biaya) || isian.biaya < 0)) {
+    throw new Error('Isi hasil perbaikan minimal 5 karakter dan biaya berupa rupiah bulat, minimal 0.');
+  }
+  var alasan = typeof isian.alasan === 'string' ? isian.alasan.trim() : '';
+  if (aksi === 'kembalikan' && alasan.length < 5) throw new Error('Tulis alasan pengembalian, minimal 5 karakter.');
+  var sebelum = JSON.parse(mentah), pelaku = akun.nama;
+  var teks = 'Meneruskan laporan ke Manajemen';
+  laporan.status = aturanAksi.akhir;
+  if (aksi === 'perbaiki') {
+    laporan.instruksi = instruksi;
+    laporan.prioritas = isian.prioritas;
+    teks = 'Memerintahkan perbaikan: ' + instruksi + ' Prioritas: ' + isian.prioritas + '.';
+  }
+  if (aksi === 'ajukanhasil') {
+    laporan.hasil = hasil;
+    laporan.biaya = isian.biaya;
+    teks = 'Mengajukan hasil perbaikan untuk verifikasi: ' + hasil + ' Biaya: ' + rupiah(isian.biaya) + '.';
+  }
+  if (aksi === 'setujui') teks = 'Menyetujui hasil perbaikan';
+  if (aksi === 'kembalikan') {
+    teks = 'Mengembalikan hasil perbaikan. Alasan: ' + alasan + '\nHasil pengajuan sebelumnya: ' + (laporan.hasil || 'Belum dicatat') +
+      '\nBiaya pengajuan sebelumnya: ' + (Number.isFinite(laporan.biaya) && laporan.biaya >= 0 ? rupiah(laporan.biaya) : 'Belum dicatat') + '.';
+  }
+  if (aksi === 'perbaiki' || aksi === 'ajukanhasil' || aksi === 'setujui' || aksi === 'kembalikan') {
+    if (unit.status !== 'mati') {
+      var belumDitangani = terbaru.kerusakan.some(function (l) {
+        return l.unitId === unit.id && (l.status === 'dilaporkan' || l.status === 'diteruskan');
+      });
+      var masihAktif = terbaru.kerusakan.some(function (l) { return l.unitId === unit.id && l.status !== 'selesai'; });
+      unit.status = belumDitangani ? 'rusak' : aksi === 'setujui' && !masihAktif ? 'siap' : 'diperbaiki';
+    }
+  }
+  laporan.riwayat = (laporan.riwayat || []).concat({ waktu: Date.now(), oleh: pelaku, teks: teks });
+  dataSekarang = terbaru;
+  try {
+    catat(pelaku, aturanAksi.peran, teks + ' — ' + laporan.id + ' (' + laporan.unitId + ')');
+    // Satu write menyimpan laporan, riwayat, audit, dan status unit.
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
+  } catch (err) {
+    dataSekarang = sebelum;
+    throw new Error('Perubahan belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
+  }
+}
+
+function rincianPerbaikan(laporan) {
+  var isi = '';
+  if (laporan.instruksi || laporan.prioritas) {
+    isi += '<div class="catatan biru"><div><b>Instruksi perbaikan</b>' +
+      (laporan.instruksi ? '<p>' + aman(laporan.instruksi) + '</p>' : '') +
+      (laporan.prioritas ? '<p>Prioritas: ' + aman(laporan.prioritas) + '</p>' : '') + '</div></div>';
+  }
+  var adaBiaya = typeof laporan.biaya === 'number' && Number.isFinite(laporan.biaya) && laporan.biaya >= 0;
+  if (laporan.hasil || adaBiaya) {
+    var sebelumnya = laporan.status === 'perbaikan';
+    isi += '<div class="catatan ' + (sebelumnya ? 'kuning' : 'hijau') + '">' + ikon(sebelumnya ? 'info' : 'centang', 18) + '<div><b>' +
+      (sebelumnya ? 'Hasil pengajuan sebelumnya' : 'Hasil perbaikan') + '</b>' +
+      (laporan.hasil ? '<p>' + aman(laporan.hasil) + '</p>' : '') +
+      '<p>' + (adaBiaya ? 'Biaya: ' + aman(rupiah(laporan.biaya)) : 'Biaya belum dicatat.') + '</p></div></div>';
+  }
+  return isi;
+}
+
+function riwayatKerusakan(laporan) {
+  var riwayat = (laporan.riwayat || []).slice().sort(function (a, b) {
+    return (Number.isFinite(a.waktu) ? a.waktu : Infinity) - (Number.isFinite(b.waktu) ? b.waktu : Infinity);
+  });
+  return '<section class="riwayatkerusakan" aria-label="Riwayat proses laporan ' + aman(laporan.id) + '"><h3>Riwayat proses</h3>' +
+    (riwayat.length ? '<ol>' + riwayat.map(function (r) {
+      var tanggal = new Date(r.waktu), valid = Number.isFinite(r.waktu) && Number.isFinite(tanggal.getTime());
+      return '<li><p>' + aman(r.oleh || 'Pelaku tidak tercatat') + ': ' + aman(r.teks || 'Keterangan belum tersedia') + '</p>' +
+        (valid ? '<time datetime="' + tanggal.toISOString() + '">' + aman(waktu(r.waktu)) + '</time>' : '<small>Waktu tidak tercatat</small>') + '</li>';
+    }).join('') + '</ol>' : '<p class="petunjuk">Belum ada riwayat proses.</p>') + '</section>';
+}
+
+// Delegasi tetap bekerja ketika kartu diganti lewat tab Admin atau Manajemen.
+document.addEventListener('click', function (e) {
+  var tombol = e.target.closest('[data-foto-kerusakan]');
+  if (!tombol) return;
+  var laporan = ambilData().kerusakan.find(function (l) { return l.id === tombol.getAttribute('data-foto-kerusakan'); });
+  if (!laporan || !laporan.foto) { kabari('Foto bukti belum tersedia.', 'info'); return; }
+  lihatGambar(aman(laporan.foto), 'Foto laporan ' + laporan.id + ' · ' + laporan.unitId);
+  var modal = el('modal');
+  modal.querySelector('img').addEventListener('error', function () {
+    if (!document.body.contains(modal)) return;
+    modal.querySelector('.isimodal').innerHTML = '<p class="teksbantu" role="status">Foto bukti tidak dapat dimuat.</p>';
+  });
+});
