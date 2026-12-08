@@ -1,0 +1,10 @@
+# file kerja lokal, bukan bagian karya
+figma/
+push-ke-github.bat
+
+# sistem
+.DS_Store
+Thumbs.db
+.vscode/
+.vercel/
+node_modules/
