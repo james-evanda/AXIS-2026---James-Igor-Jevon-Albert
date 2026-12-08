@@ -39,6 +39,42 @@ function tampilLapanganPagi() {
   el('kosonglapangan').hidden = hasil.terjadwal > 0;
 }
 
+function dataKehadiran14Hari() {
+  var d = ambilData(), hari = hariIni();
+  return rentang(tambahHari(hari, -14), tambahHari(hari, -1)).map(function (tanggal) {
+    var hasil = { tanggal: tanggal, hadir: 0, terlambat: 0, izin: 0, alpa: 0 };
+    d.operator.forEach(function (op) {
+      var status = statusAbsensiPada(op.id, tanggal);
+      if (status === 'sakit') status = 'izin';
+      if (Object.prototype.hasOwnProperty.call(hasil, status)) hasil[status]++;
+    });
+    return hasil;
+  });
+}
+
+function tampilGrafikKehadiran() {
+  var data = dataKehadiran14Hari(), kunci = ['hadir', 'terlambat', 'izin', 'alpa'];
+  var label = ['Hadir', 'Terlambat', 'Izin / sakit', 'Alpa'];
+  var maksimum = Math.max.apply(null, [1].concat(data.map(function (h) { return h.hadir + h.terlambat + h.izin + h.alpa; })));
+  el('rentanggrafikabsensi').textContent = tglLengkap(data[0].tanggal) + ' – ' + tglLengkap(data[13].tanggal) + ' · Semua operator';
+  el('batanggrafikabsensi').innerHTML = data.map(function (h) {
+    var tanggal = dariISO(h.tanggal);
+    return '<div class="harigrafik"><div class="tumpukangrafik">' + kunci.map(function (k) {
+      return '<span class="segmengrafik grafik' + k + '" style="height:' + (h[k] / maksimum * 160) + 'px"></span>';
+    }).join('') + '</div><span>' + tanggal.getDate() + '/' + (tanggal.getMonth() + 1) + '</span></div>';
+  }).join('');
+  el('legendagrafikabsensi').innerHTML = kunci.map(function (k, i) {
+    return '<li><span class="warnagrafik grafik' + k + '" aria-hidden="true"></span>' + label[i] + '</li>';
+  }).join('');
+  el('kosonggrafikabsensi').hidden = data.some(function (h) { return h.hadir + h.terlambat + h.izin + h.alpa > 0; });
+  el('rinciangrafikabsensi').innerHTML = tabel([['Tanggal'], ['Hadir', 'angka'], ['Terlambat', 'angka'], ['Izin / sakit', 'angka'], ['Alpa', 'angka']], data.map(function (h) {
+    return [aman(tglPanjang(h.tanggal)), String(h.hadir), String(h.terlambat), String(h.izin), String(h.alpa)];
+  }));
+  var caption = el('rinciangrafikabsensi').querySelector('table').createCaption();
+  caption.className = 'sembunyi';
+  caption.textContent = 'Rincian kehadiran semua operator selama 14 hari sebelum hari ini';
+}
+
 function pasangRekapAbsensi() {
   var d = ambilData(), bulan = bulanDari(hariIni());
   var daftarBulan = Object.keys(d.jadwal);
@@ -46,12 +82,19 @@ function pasangRekapAbsensi() {
   daftarBulan.sort().reverse();
   var status = ['hadir', 'terlambat', 'belum', 'izin', 'sakit', 'libur', 'nonaktif', 'tanpajadwal'];
   el('rekapabsensi').innerHTML =
-    '<section class="kartu lapanganabsensi" aria-labelledby="judullapangan"><div class="kepalakartu"><h2 id="judullapangan">Lapangan pagi ini</h2></div>' +
+    '<div class="ikhtisarabsensi"><section class="kartu lapanganabsensi" aria-labelledby="judullapangan"><div class="kepalakartu"><h2 id="judullapangan">Lapangan pagi ini</h2></div>' +
     '<div class="isikartu"><dl class="angkalapangan" aria-label="Semua operator hari ini; terlambat termasuk sudah absen">' +
     '<div><dt>Terjadwal</dt><dd id="lapanganterjadwal"></dd></div><div><dt>Sudah absen</dt><dd id="lapangansudah"></dd></div>' +
     '<div><dt>Terlambat</dt><dd class="telatlapangan" id="lapanganterlambat"></dd></div><div><dt>Belum absen</dt><dd class="belumlapangan" id="lapanganbelum"></dd></div></dl>' +
     '<p class="petunjuk" id="kosonglapangan" hidden>Tidak ada operator yang perlu absen hari ini.</p>' +
     '<button class="tombol tautan" type="button" id="lihatbelumabsen">Lihat siapa yang belum absen</button></div></section>' +
+    '<section class="kartu grafikabsensi" aria-labelledby="judulgrafikabsensi"><div class="kepalakartu"><h2 id="judulgrafikabsensi">Kehadiran 14 hari terakhir</h2></div>' +
+    '<div class="isikartu"><p class="petunjuk" id="rentanggrafikabsensi"></p>' +
+    '<div class="gulirgrafik" tabindex="0" role="region" aria-label="Grafik kehadiran; geser horizontal untuk melihat semua tanggal" aria-describedby="rentanggrafikabsensi petunjukgrafikabsensi">' +
+    '<div class="batanggrafik" id="batanggrafikabsensi" aria-hidden="true"></div></div>' +
+    '<ul class="legendagrafik" id="legendagrafikabsensi" aria-label="Kategori kehadiran"></ul>' +
+    '<p class="petunjuk" id="kosonggrafikabsensi" hidden>Belum ada data kehadiran pada rentang ini.</p>' +
+    '<details class="rinciangrafik"><summary id="petunjukgrafikabsensi">Lihat rincian per hari</summary><div id="rinciangrafikabsensi"></div></details></div></section></div>' +
     '<form class="kartu isikartu filterabsensi" id="filterabsensi" aria-label="Filter rekap absensi">' +
     '<div class="isian"><label for="bulanabsensi">Bulan rekap</label><select id="bulanabsensi" name="bulan">' +
     daftarBulan.map(function (b) { return '<option value="' + b + '"' + (b === bulan ? ' selected' : '') + '>' + aman(namaBulan(b)) + '</option>'; }).join('') + '</select></div>' +
@@ -86,6 +129,7 @@ function pasangRekapAbsensi() {
     el('cariabsensi').value = '';
     tampilRekapAbsensi();
   });
+  tampilGrafikKehadiran();
   tampilRekapAbsensi();
 }
 

@@ -32,8 +32,26 @@
 .rekapabsensi .belumlapangan { color: var(--merah); }
 .rekapabsensi .lapanganabsensi .tombol { margin-top: 12px; padding: 4px 2px; font-size: 13.5px; white-space: normal; text-align: left; }
 .rekapabsensi .lapanganabsensi .petunjuk { margin-top: 12px; }
+.rekapabsensi .ikhtisarabsensi { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
+.rekapabsensi .grafikabsensi { min-width: 0; }
+.rekapabsensi .gulirgrafik { overflow-x: auto; margin-top: 12px; }
+.rekapabsensi .batanggrafik { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 8px; min-width: 560px; height: 180px; }
+.rekapabsensi .harigrafik { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; font-size: 10.5px; line-height: 14px; color: var(--tinta3); }
+.rekapabsensi .tumpukangrafik { display: flex; flex-direction: column-reverse; justify-content: flex-start; height: 160px; width: 22px; }
+.rekapabsensi .segmengrafik { display: block; flex-shrink: 0; }
+.rekapabsensi .grafikhadir { background: var(--biru); }
+.rekapabsensi .grafikterlambat { background: var(--oranye); }
+.rekapabsensi .grafikizin { background: var(--ungu); }
+.rekapabsensi .grafikalpa { background: var(--merah); }
+.rekapabsensi .legendagrafik { display: flex; flex-wrap: wrap; gap: 8px 14px; list-style: none; padding: 0; margin: 12px 0 0; color: var(--tinta2); font-size: 12.5px; }
+.rekapabsensi .legendagrafik li { display: flex; align-items: center; gap: 6px; }
+.rekapabsensi .warnagrafik { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.rekapabsensi .rinciangrafik { margin-top: 12px; }
+.rekapabsensi .rinciangrafik summary { cursor: pointer; color: var(--biru); font-size: 13.5px; padding: 4px 0; }
+.rekapabsensi .rinciangrafik .bungkustabel { margin-top: 8px; }
 
 @media (max-width: 1000px) {
+  .rekapabsensi .ikhtisarabsensi { grid-template-columns: minmax(0, 1fr); }
   .duakolom { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
