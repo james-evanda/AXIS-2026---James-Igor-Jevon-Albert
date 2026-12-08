@@ -1,0 +1,74 @@
+// jadwal kerja: bulan yang bisa dilihat, isi sel, ubah sel, buat rotasi
+// rotasinya sendiri ada di data.js (buatJadwal + liburRotasi)
+
+// bulan yang ditampilkan: bulan ini dan bulan depan
+function daftarBulanJadwal() {
+  var ini = bulanDari(hariIni());
+  return [ini, tambahBulan(ini, 1)];
+}
+
+// ambil ?bulan=2026-12 dari url, kalau ga valid pakai bulan ini
+function bulanDariUrl() {
+  var b = new URLSearchParams(location.search).get('bulan');
+  return daftarBulanJadwal().indexOf(b) >= 0 ? b : bulanDari(hariIni());
+}
+
+function adaJadwal(bulan) { return !!ambilData().jadwal[bulan]; }
+
+// tampilan satu sel jadwal: kelas warna, teks pendek, label buat screen reader
+function isiSel(opId, tgl) {
+  var sel = selJadwal(opId, tgl), status = statusHari(opId, tgl);
+  var kodeUnit = function () { return sel === 'C' ? 'CAD' : sel.replace('-', '\n'); };
+  if (!sel) return { kelas: 'kosong', teks: '', label: 'belum ada jadwal' };
+  if (status === 'izin') return { kelas: 'izin', teks: 'I', label: 'izin' };
+  if (status === 'sakit') return { kelas: 'izin', teks: 'S', label: 'sakit' };
+  if (sel === 'X') return { kelas: 'sio', teks: '–', label: 'SIO habis, tidak bisa dijadwalkan' };
+  if (sel === 'L') return { kelas: 'libur', teks: 'L', label: 'libur' };
+  if (status === 'alpa') return { kelas: 'alpa', teks: 'A', label: 'alpa' };
+  var label = sel === 'C' ? 'cadangan' : 'kerja dengan ' + sel;
+  if (status === 'hadir' || status === 'terlambat') return { kelas: akhirPekan(tgl) ? 'akhirpekan' : 'hadir', teks: kodeUnit(), label: label + ', ' + labelStatus(status).toLowerCase() };
+  if (sel === 'C') return { kelas: 'cadangan', teks: 'CAD', label: label };
+  return { kelas: akhirPekan(tgl) ? 'akhirpekan' : 'kerja', teks: kodeUnit(), label: label + (akhirPekan(tgl) ? ', lembur akhir pekan' : '') };
+}
+
+// sel yang boleh diubah admin: hari ini ke depan, bukan SIO habis, bukan yang sudah izin/sakit
+function bisaDiubah(opId, tgl) {
+  if (tgl < hariIni()) return false;
+  var sel = selJadwal(opId, tgl), status = statusHari(opId, tgl);
+  if (!sel || sel === 'X' || status === 'izin' || status === 'sakit') return false;
+  if (tgl === hariIni() && absenPada(opId, tgl)) return false;
+  return true;
+}
+
+// unit jenis yang sama, siap pakai, dan belum dipegang orang lain di tanggal itu
+function unitTersedia(opId, tgl) {
+  var d = ambilData(), op = cariOperator(opId), jadwal = d.jadwal[bulanDari(tgl)];
+  var dipakai = {};
+  d.operator.forEach(function (o) { if (o.id !== opId) dipakai[jadwal[o.id][tgl]] = o; });
+  return d.unit.filter(function (u) { return u.jenis === op.jenis && u.status === 'siap' && !dipakai[u.id]; });
+}
+
+// nilai: kode unit, 'C' (cadangan), atau 'L' (libur)
+function ubahSelJadwal(opId, tgl, nilai, oleh) {
+  if (!bisaDiubah(opId, tgl)) return { ok: false, pesan: 'Jadwal di tanggal ini tidak bisa diubah.' };
+  var op = cariOperator(opId);
+  if (nilai !== 'C' && nilai !== 'L') {
+    var boleh = unitTersedia(opId, tgl).some(function (u) { return u.id === nilai; });
+    if (!boleh) return { ok: false, pesan: nilai + ' sudah dipakai operator lain atau sedang tidak siap.' };
+  }
+  var d = ambilData(), lama = d.jadwal[bulanDari(tgl)][opId][tgl];
+  d.jadwal[bulanDari(tgl)][opId][tgl] = nilai;
+  var teks = function (v) { return v === 'L' ? 'libur' : v === 'C' ? 'cadangan' : v; };
+  catat(oleh, 'admin', 'Mengubah jadwal ' + op.nama + ' ' + tglLengkap(tgl) + ': ' + teks(lama) + ' jadi ' + teks(nilai));
+  simpanData();
+  return { ok: true };
+}
+
+// buat (atau buat ulang) rotasi satu bulan. hari yang sudah lewat tidak diubah
+function buatRotasiBulan(bulan, oleh) {
+  ambilData();
+  var ulang = adaJadwal(bulan);
+  buatJadwal(bulan, true);
+  catat(oleh, 'admin', (ulang ? 'Membuat ulang' : 'Membuat') + ' jadwal ' + namaBulan(bulan));
+  simpanData();
+}
