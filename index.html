@@ -1,28 +1,91 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Sistem manajemen operator alat berat: absensi lapangan, laporan kondisi alat, izin, sertifikat SIO, penjadwalan, dan penggajian.">
-  <meta name="theme-color" content="#253247">
-  <title>Manajemen Operator Alat Berat</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230878D1'/%3E%3Cpath d='M7 21h18v3H7zM10 21v-5a6 6 0 0 1 12 0v5' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masuk · ALBERA</title>
+  <meta name="description" content="Manajemen operator alat berat: absensi, kondisi alat, izin, SIO, dan gaji dalam satu alur." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23243042%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-family=%27Arial%27 font-weight=%27700%27 font-size=%2716%27 fill=%27white%27 text-anchor=%27middle%27%3EA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/umum.css" />
+  <link rel="stylesheet" href="css/login.css" />
 </head>
 <body>
-  <noscript><p style="padding:24px">Aplikasi ini membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</p></noscript>
-  <div id="root"></div>
-  <div id="modal-root" hidden></div>
-  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/utils.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/views-pekerja.js"></script>
-  <script src="js/views-admin.js"></script>
-  <script src="js/views-manajemen.js"></script>
+  <header class="atas">
+    <div class="isiatas">
+      <span class="namaapp" id="namaapp">ALBERA</span>
+      <span class="spasi"></span>
+      <span class="perusahaan">PT Bangun Karya Persada</span>
+    </div>
+  </header>
+
+  <main class="tengah" id="isi">
+
+    <section class="kenalan" aria-labelledby="judulkenalan">
+      <p class="kecilatas">Manajemen operator alat berat</p>
+      <h1 id="judulkenalan">Absensi, kondisi alat, izin, SIO, dan gaji dalam satu alur.</h1>
+      <p class="penjelasan">Operator melapor dari lapangan, Admin memproses, Manajemen menyetujui. Setiap langkah tercatat dan bisa dilacak.</p>
+
+      <ul class="fitur">
+        <li>
+          <span class="bulatikon" id="ikon1"></span>
+          <div><b>Bukti kerja</b><p>Foto hour meter dan checklist 10 kondisi alat, sebelum dan sesudah kerja.</p></div>
+        </li>
+        <li>
+          <span class="bulatikon" id="ikon2"></span>
+          <div><b>Kepatuhan SIO</b><p>Peringatan 30 hari sebelum habis. Operator tanpa SIO aktif tidak dijadwalkan.</p></div>
+        </li>
+        <li>
+          <span class="bulatikon" id="ikon3"></span>
+          <div><b>Gaji dari kehadiran</b><p>Hari masuk dikali upah, lembur akhir pekan 1,5 kali, potongan terlambat.</p></div>
+        </li>
+      </ul>
+
+      <div class="kartu angkaringkas">
+        <div class="stat"><small>Operator</small><b id="jmlOperator">-</b></div>
+        <div class="stat"><small>Unit alat</small><b id="jmlUnit">-</b></div>
+        <div class="stat"><small>Unit siap</small><b id="jmlSiap">-</b></div>
+        <div class="stat"><small>Jadwal hari ini</small><b id="jmlJadwal">-</b></div>
+      </div>
+    </section>
+
+    <section class="kartu kotaklogin" aria-labelledby="judullogin">
+      <h2 id="judullogin">Masuk ke <span id="namaapp2">ALBERA</span></h2>
+      <p class="teksbantu">Gunakan ID pengguna dari Admin Operasional.</p>
+
+      <form id="formlogin" novalidate>
+        <div class="isian">
+          <label for="idpengguna">ID pengguna</label>
+          <input type="text" id="idpengguna" name="idpengguna" autocomplete="username" placeholder="contoh: OP001" aria-describedby="salahid" />
+          <p class="pesansalah" id="salahid"></p>
+        </div>
+        <div class="isian">
+          <label for="sandi">Kata sandi</label>
+          <input type="password" id="sandi" name="sandi" autocomplete="current-password" aria-describedby="salahsandi" />
+          <p class="pesansalah" id="salahsandi"></p>
+        </div>
+        <button type="submit" class="tombol utama besar penuh">Masuk</button>
+      </form>
+
+      <p class="kecil lupa">Lupa kata sandi? Hubungi Admin Operasional di kantor proyek.</p>
+
+      <div class="demo">
+        <p class="kecil">Coba cepat (data contoh):</p>
+        <div class="tombolDemo">
+          <button type="button" class="tombol kedua" onclick="isiDemo('OP001')">Operator</button>
+          <button type="button" class="tombol kedua" onclick="isiDemo('ADM01')">Admin</button>
+          <button type="button" class="tombol kedua" onclick="isiDemo('MGR01')">Manajemen</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="js/umum.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/login.js"></script>
 </body>
 </html>

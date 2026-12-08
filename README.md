@@ -1,4 +1,4 @@
-# [Nama Aplikasi] — Sistem Manajemen Operator Alat Berat
+# ALBERA — Sistem Manajemen Operator Alat Berat
 
 > AXIS 2026 | Frontend Development Competition | GALAKSI 2026
 
@@ -43,9 +43,25 @@ Pilih **satu** kategori yang sesuai:
 
 ## 4. Teknologi yang Digunakan
 
-- Teknologi frontend: HTML5, CSS3, dan JavaScript (vanilla, tanpa framework dan tanpa proses build).
+- Teknologi frontend: HTML5, CSS3, dan JavaScript tanpa framework dan tanpa proses build. Satu file HTML per layar.
 - Sumber data: data simulasi (50 operator, 36 unit alat berat, riwayat sekitar satu bulan) yang dibuat otomatis lalu disimpan di `localStorage` browser.
 - Hosting: [Nama layanan, contoh: Vercel].
+
+Struktur folder:
+
+```
+index.html              halaman login
+operator/               7 layar operator (tampilan HP)
+admin/                  8 layar admin (desktop)
+manajemen/              6 layar manajemen (desktop)
+css/umum.css            warna, tombol, kartu, form, tabel
+css/operator.css        layout HP
+css/kantor.css          layout desktop
+js/umum.js              fungsi bersama (tanggal, rupiah, validasi, menu)
+js/data.js              data contoh dan aturan (jadwal, absensi, jatah izin)
+js/<peran>/<layar>.js   kode tiap layar
+docs/                   panduan template, pembagian tugas, panduan GitHub
+```
 
 ## 5. Alur Pengguna
 
@@ -61,19 +77,21 @@ Tidak perlu instalasi atau runtime khusus. Pilih salah satu:
 - Buka `index.html` langsung di browser modern (Chrome, Edge, Firefox), atau
 - Jalankan server statis dari folder repository, misalnya `python -m http.server 8000`, lalu buka `http://localhost:8000`.
 
+Di halaman login, klik salah satu tombol **Coba cepat** (Operator, Admin, Manajemen) lalu **Masuk**.
+
 Deploy sebagai situs statis, misalnya dengan Vercel: `npm i -g vercel`, lalu `vercel --prod` dari folder repository.
 
-Data contoh dibuat otomatis saat aplikasi pertama kali dibuka. Untuk mengembalikan data ke kondisi awal, buka menu profil lalu pilih **Reset data demo**.
+Data contoh dibuat otomatis saat aplikasi pertama kali dibuka. Untuk mengembalikan data ke kondisi awal, buka menu akun lalu pilih **Reset data demo**.
 
 ## 7. Pengujian Fungsional
 
 | Skenario | Hasil yang diharapkan | Hasil aktual | Status |
 | --- | --- | --- | --- |
-| Buka menu utama | Halaman tujuan tampil | 18 halaman dari 3 peran tampil tanpa error konsol | Lulus |
-| Coba fitur utama | Hasil sesuai tugas pengguna | Absen, cek alat dengan temuan rusak, izin, verifikasi SIO, alur perbaikan 5 tahap, gaji ditolak lalu diajukan ulang dan disetujui | Lulus |
-| Validasi formulir | Pesan kesalahan tampil di samping field | Contoh: meter lebih kecil dari catatan terakhir, izin pribadi kurang dari H-1, izin sakit tanpa surat dokter, penolakan tanpa alasan | Lulus |
-| Navigasi papan ketik | Fokus dapat diikuti | Fokus terlihat; menu, tab, dropdown, dan dialog dapat dipakai dengan Tab, Enter, Esc, dan panah | Lulus |
-| Tampilan mobile | Antarmuka responsif | Lebar 390 px tanpa scroll horizontal; tabel berubah menjadi kartu | Lulus |
+| Buka menu utama | Halaman tujuan tampil | [Isi setelah semua fitur selesai] | [Lulus/Belum] |
+| Coba fitur utama | Hasil sesuai tugas pengguna | [Isi setelah semua fitur selesai] | [Lulus/Belum] |
+| Validasi formulir | Pesan kesalahan tampil di samping field | Login: ID kosong, ID tidak dikenal, kata sandi salah | Lulus |
+| Navigasi papan ketik | Fokus dapat diikuti | [Isi setelah semua fitur selesai] | [Lulus/Belum] |
+| Tampilan mobile | Antarmuka responsif | Login dan 21 kerangka halaman tanpa scroll horizontal di lebar 390 px | Lulus |
 
 ## 8. Tautan Karya
 
@@ -86,7 +104,7 @@ Pastikan seluruh tautan dapat diakses oleh dewan juri selama penjurian.
 
 ## 9. Akun Demonstrasi untuk Juri
 
-Aplikasi berjalan dalam mode demo tanpa password: pada halaman masuk, juri memilih peran Operator, Admin, atau Manajemen. Tidak ada kredensial yang perlu dikirim. Untuk mencoba peran Operator, pilih **Budi Santoso (OP001)** yang selalu terjadwal kerja pada hari pengujian.
+Halaman login menyediakan tombol **Coba cepat** untuk peran Operator (Budi Santoso, OP001), Admin (ADM01), dan Manajemen (MGR01), sehingga juri tidak perlu mengetik kredensial. Kata sandi akun demo dikirim lewat formulir pengumpulan resmi, tidak ditulis di README ini.
 
 ## 10. Tim Pengembang
 
@@ -96,7 +114,7 @@ Aplikasi berjalan dalam mode demo tanpa password: pada halaman masuk, juri memil
 
 - Kode sumber: MIT License (lihat `LICENSE`).
 - Ikon: [Lucide](https://lucide.dev), ISC License, disalin sebagai SVG inline.
-- Font: [Inter](https://rsms.me/inter/), SIL Open Font License 1.1, dimuat dari Google Fonts.
+- Font: [IBM Plex Sans dan IBM Plex Mono](https://github.com/IBM/plex), SIL Open Font License 1.1, dimuat dari Google Fonts.
 - Seluruh nama operator, nomor SIO, unit alat berat, dan angka lain di aplikasi adalah data simulasi.
 
 ---
