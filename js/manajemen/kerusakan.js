@@ -15,6 +15,10 @@ if (sesi) {
       tampilKerusakanManajemen();
     });
   });
+  el('daftarkerusakanmanajemen').addEventListener('click', function (e) {
+    var tombol = e.target.closest('[data-perbaiki-kerusakan]');
+    if (tombol) bukaPerintahPerbaikan(tombol.getAttribute('data-perbaiki-kerusakan'));
+  });
   tampilKerusakanManajemen();
 }
 
@@ -31,7 +35,43 @@ function tampilKerusakanManajemen() {
   });
   var kelompok = KELOMPOK_KERUSAKAN_MANAJEMEN[tampilanKerusakanManajemen];
   el('daftarkerusakanmanajemen').setAttribute('aria-labelledby', 'tabkerusakan' + tampilanKerusakanManajemen);
-  el('daftarkerusakanmanajemen').innerHTML = dipilih.length ? dipilih.map(kartuKerusakan).join('') :
+  el('daftarkerusakanmanajemen').innerHTML = dipilih.length ? dipilih.map(function (l) { return kartuKerusakan(l, { perbaiki: true }); }).join('') :
     '<p class="kartu kosong">' + aman(kelompok.kosong) + '</p>';
   el('ringkasankerusakanmanajemen').textContent = kelompok.label + ': ' + dipilih.length + ' laporan ditampilkan.';
+}
+
+function bukaPerintahPerbaikan(id) {
+  bukaModal('Perintahkan perbaikan', '<p class="teksbantu">Laporan ' + aman(id) + '. Unit tetap belum siap pakai sampai hasil perbaikan disetujui.</p>' +
+    '<form id="formperintahperbaikan" novalidate><div class="isian"><label for="instruksiperbaikan">Instruksi perbaikan <span class="wajib">*</span></label>' +
+    '<textarea id="instruksiperbaikan" name="instruksi" rows="4" required autofocus aria-describedby="salahinstruksi" placeholder="Jelaskan tindakan perbaikan yang harus dilakukan"></textarea><p class="pesansalah" id="salahinstruksi"></p></div>' +
+    '<div class="isian"><label for="prioritasperbaikan">Prioritas <span class="wajib">*</span></label><select id="prioritasperbaikan" name="prioritas" required aria-describedby="salahprioritas"><option value="">Pilih prioritas</option>' +
+    PRIORITAS_KERUSAKAN.map(function (p) { return '<option value="' + p + '">' + p + '</option>'; }).join('') + '</select><p class="pesansalah" id="salahprioritas"></p></div></form>',
+    '<button type="button" class="tombol kedua" onclick="tutupModal()">Batal</button><button type="submit" form="formperintahperbaikan" class="tombol utama">Perintahkan perbaikan</button>');
+  var form = el('formperintahperbaikan');
+  var aturan = {
+    instruksi: function (nilai) { return nilai.length < 5 ? 'Tulis instruksi perbaikan, minimal 5 karakter.' : ''; },
+    prioritas: function (nilai) { return PRIORITAS_KERUSAKAN.indexOf(nilai) < 0 ? 'Pilih prioritas yang tersedia.' : ''; }
+  };
+  pantauForm(form, aturan);
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!cekForm(form, aturan)) return;
+    try {
+      simpanTransisiKerusakan(id, 'perbaiki', sesi.id, { instruksi: form.elements.instruksi.value, prioritas: form.elements.prioritas.value });
+    } catch (err) {
+      if (err.laporanBerubah) {
+        tutupModal();
+        tampilKerusakanManajemen();
+        pasangAtasKantor('manajemen', 'kerusakan');
+        el('tabkerusakan' + tampilanKerusakanManajemen).focus();
+      }
+      kabari(err.message, 'gagal');
+      return;
+    }
+    tutupModal();
+    tampilKerusakanManajemen();
+    pasangAtasKantor('manajemen', 'kerusakan');
+    el('tabkerusakan' + tampilanKerusakanManajemen).focus();
+    kabari('Perintah perbaikan untuk laporan ' + id + ' berhasil disimpan.');
+  });
 }

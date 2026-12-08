@@ -1,6 +1,7 @@
 // Komponen laporan kerusakan yang dipakai halaman Admin dan Manajemen.
 var TAHAP_KERUSAKAN = ['dilaporkan', 'diteruskan', 'perbaikan', 'verifikasi', 'selesai'];
 var LABEL_TAHAP_KERUSAKAN = ['Dilaporkan', 'Diteruskan Admin', 'Perbaikan', 'Verifikasi', 'Selesai'];
+var PRIORITAS_KERUSAKAN = ['Rendah', 'Sedang', 'Tinggi'];
 
 function kartuKerusakan(laporan, opsi) {
   opsi = opsi || {};
@@ -20,39 +21,65 @@ function kartuKerusakan(laporan, opsi) {
     rincianPerbaikan(laporan) +
     '<div class="aksilaporankerusakan">' +
     (laporan.foto ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) + '">Lihat foto<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '<p class="petunjuk">Foto bukti belum tersedia.</p>') +
-    (opsi.teruskan && laporan.status === 'dilaporkan' ? '<button type="button" class="tombol utama" data-teruskan-kerusakan="' + aman(laporan.id) + '">Teruskan ke Manajemen<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') + '</div>' +
+    (opsi.teruskan && laporan.status === 'dilaporkan' ? '<button type="button" class="tombol utama" data-teruskan-kerusakan="' + aman(laporan.id) + '">Teruskan ke Manajemen<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
+    (opsi.perbaiki && laporan.status === 'diteruskan' ? '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) + '">Perintahkan perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') + '</div>' +
     '</div>' + riwayatKerusakan(laporan) + '</div></div></article>';
 }
 
 // Transisi dibatasi per aksi; aksi berikutnya ditambahkan saat micro-edit terkait disetujui.
-function simpanTransisiKerusakan(id, aksi, idSesi) {
+function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
+  var aturan = {
+    teruskan: { peran: 'admin', awal: 'dilaporkan', akhir: 'diteruskan' },
+    perbaiki: { peran: 'manajemen', awal: 'diteruskan', akhir: 'perbaikan' }
+  };
+  var aturanAksi = Object.prototype.hasOwnProperty.call(aturan, aksi) ? aturan[aksi] : null;
+  if (!aturanAksi) throw new Error('Aksi laporan tidak dikenali.');
   var aktif = ambilSesi();
-  if (aksi !== 'teruskan') throw new Error('Aksi laporan tidak dikenali.');
-  if (!aktif || aktif.peran !== 'admin' || aktif.id !== idSesi) {
-    throw new Error('Sesi Admin sudah berubah. Muat ulang halaman sebelum melanjutkan.');
+  if (!aktif || aktif.peran !== aturanAksi.peran || aktif.id !== idSesi) {
+    throw new Error('Sesi pengguna sudah berubah. Muat ulang halaman sebelum melanjutkan.');
   }
   var mentah = localStorage.getItem(KUNCI_DATA), terbaru;
   try { terbaru = mentah ? JSON.parse(mentah) : null; }
   catch (err) { throw new Error('Data tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.'); }
   if (!terbaru || !Array.isArray(terbaru.kerusakan) || !Array.isArray(terbaru.unit) ||
-      !Array.isArray(terbaru.audit) || !terbaru.akun || !terbaru.akun.admin) {
+      !Array.isArray(terbaru.audit) || !terbaru.akun || !terbaru.akun[aturanAksi.peran]) {
     throw new Error('Data tidak tersedia atau tidak lengkap. Muat ulang halaman sebelum mencoba lagi.');
   }
-  if (aktif.id !== terbaru.akun.admin.id) throw new Error('Aksi ini hanya dapat dilakukan oleh Admin.');
+  var akun = terbaru.akun[aturanAksi.peran];
+  if (aktif.id !== akun.id) throw new Error('Akun tidak berwenang melakukan aksi ini.');
   var laporan = terbaru.kerusakan.find(function (l) { return l.id === id; });
-  if (!laporan || laporan.status !== 'dilaporkan') {
+  if (!laporan || laporan.status !== aturanAksi.awal) {
     dataSekarang = terbaru;
-    throw new Error('Laporan sudah berubah atau tidak tersedia. Periksa kembali daftar laporan.');
+    var salah = new Error('Laporan sudah berubah atau tidak tersedia. Periksa kembali daftar laporan.');
+    salah.laporanBerubah = true;
+    throw salah;
   }
   var unit = terbaru.unit.find(function (u) { return u.id === laporan.unitId; });
   if (!unit) throw new Error('Unit pada laporan tidak ditemukan. Muat ulang halaman sebelum melanjutkan.');
-  var sebelum = JSON.parse(mentah), pelaku = terbaru.akun.admin.nama;
-  laporan.status = 'diteruskan';
-  laporan.riwayat = (laporan.riwayat || []).concat({ waktu: Date.now(), oleh: pelaku, teks: 'Meneruskan laporan ke Manajemen' });
+  isian = isian || {};
+  var instruksi = typeof isian.instruksi === 'string' ? isian.instruksi.trim() : '';
+  if (aksi === 'perbaiki' && (instruksi.length < 5 || PRIORITAS_KERUSAKAN.indexOf(isian.prioritas) < 0)) {
+    throw new Error('Isi instruksi minimal 5 karakter dan pilih prioritas yang tersedia.');
+  }
+  var sebelum = JSON.parse(mentah), pelaku = akun.nama;
+  var teks = 'Meneruskan laporan ke Manajemen';
+  laporan.status = aturanAksi.akhir;
+  if (aksi === 'perbaiki') {
+    laporan.instruksi = instruksi;
+    laporan.prioritas = isian.prioritas;
+    teks = 'Memerintahkan perbaikan: ' + instruksi + ' Prioritas: ' + isian.prioritas + '.';
+    if (unit.status !== 'mati') {
+      var belumDitangani = terbaru.kerusakan.some(function (l) {
+        return l.unitId === unit.id && (l.status === 'dilaporkan' || l.status === 'diteruskan');
+      });
+      unit.status = belumDitangani ? 'rusak' : 'diperbaiki';
+    }
+  }
+  laporan.riwayat = (laporan.riwayat || []).concat({ waktu: Date.now(), oleh: pelaku, teks: teks });
   dataSekarang = terbaru;
   try {
-    catat(pelaku, 'admin', 'Meneruskan laporan ' + laporan.id + ' (' + laporan.unitId + ') ke Manajemen');
-    // Satu write menyimpan laporan, riwayat, audit, dan status unit tanpa mengubahnya.
+    catat(pelaku, aturanAksi.peran, teks + ' — ' + laporan.id + ' (' + laporan.unitId + ')');
+    // Satu write menyimpan laporan, riwayat, audit, dan status unit.
     localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
   } catch (err) {
     dataSekarang = sebelum;
