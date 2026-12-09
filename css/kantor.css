@@ -84,6 +84,29 @@
 .rekapabsensi .rinciangrafik summary { cursor: pointer; color: var(--biru); font-size: 13.5px; padding: 4px 0; }
 .rekapabsensi .rinciangrafik .bungkustabel { margin-top: 8px; }
 
+/* daftar izin Admin, mengikuti tab dan tabel Figma v3 */
+.izinadmin .tabizinadmin { display: flex; gap: 4px; padding: 0 14px; overflow-x: auto; border-bottom: 1px solid var(--garis); }
+.izinadmin .tabizinadmin button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; border: 0; border-bottom: 2px solid transparent; background: none; padding: 12px 10px; min-height: 44px; font-size: 13.5px; font-weight: 600; color: var(--tinta3); cursor: pointer; white-space: nowrap; }
+.izinadmin .tabizinadmin button[aria-pressed=true] { border-bottom-color: var(--biru); color: var(--tinta); }
+.izinadmin .tabizinadmin button:hover { background: var(--biru-muda); }
+.izinadmin .tabizinadmin span { font-size: 12px; font-weight: 400; color: var(--tinta3); }
+.izinadmin .tabel { table-layout: fixed; font-size: 13.5px; }
+.izinadmin .tabel th:nth-child(1) { width: 17%; }
+.izinadmin .tabel th:nth-child(2) { width: 9%; }
+.izinadmin .tabel th:nth-child(3) { width: 17%; }
+.izinadmin .tabel th:nth-child(4) { width: 23%; }
+.izinadmin .tabel th:nth-child(5) { width: 12%; }
+.izinadmin .tabel th:nth-child(6) { width: 12%; }
+.izinadmin .tabel th:nth-child(7) { width: 10%; }
+.izinadmin .tabel td, .izinadmin .tabel td > * { min-width: 0; overflow-wrap: anywhere; }
+.izinadmin .rincianizinadmin { display: block; margin-top: 4px; font-size: 12px; color: var(--tinta3); }
+.izinadmin .alasanizinadmin { white-space: pre-line; }
+.izinadmin .penolakanizinadmin { display: block; margin-top: 6px; font-size: 12.5px; color: var(--merah); }
+.izinadmin .catatanizinadmin { padding: 12px 14px; border-top: 1px solid var(--garis); }
+@media (min-width: 761px) {
+  .izinadmin .tabel { min-width: 1000px; }
+}
+
 @media (max-width: 1000px) {
   .rekapabsensi .ikhtisarabsensi { grid-template-columns: minmax(0, 1fr); }
   .duakolom { grid-template-columns: minmax(0, 1fr); }

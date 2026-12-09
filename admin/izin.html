@@ -15,17 +15,24 @@
   <a class="loncat" href="#isi">Langsung ke isi</a>
   <header class="atas" id="atas"></header>
 
-  <main class="halaman" id="isi">
+  <main class="halaman izinadmin" id="isi">
     <div class="judulhalaman">
       <div>
         <h1>Persetujuan izin</h1>
+        <p id="petunjukizinadmin"></p>
       </div>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/izin</code> oleh Orang 2.<br>
-        Isi: Tab Menunggu/Disetujui/Ditolak/Semua, lihat surat, setujui/tolak.
+    <section class="kartu" aria-label="Pengajuan izin operator">
+      <div class="tabizinadmin" role="group" aria-label="Status pengajuan izin">
+        <button type="button" id="tabizinmenunggu" aria-pressed="true" aria-controls="daftarizinadmin">Menunggu <span id="jumlahizinmenunggu">0</span></button>
+        <button type="button" id="tabizindisetujui" aria-pressed="false" aria-controls="daftarizinadmin">Disetujui <span id="jumlahizindisetujui">0</span></button>
+        <button type="button" id="tabizinditolak" aria-pressed="false" aria-controls="daftarizinadmin">Ditolak <span id="jumlahizinditolak">0</span></button>
+        <button type="button" id="tabizinsemua" aria-pressed="false" aria-controls="daftarizinadmin">Semua <span id="jumlahizinsemua">0</span></button>
       </div>
+      <p class="sembunyi" id="ringkasanizinadmin" role="status" aria-live="polite"></p>
+      <div id="daftarizinadmin" role="region" aria-labelledby="tabizinmenunggu"></div>
+      <p class="petunjuk catatanizinadmin" id="petunjukjatahadmin">Jatah: hari izin pribadi disetujui / jatah tahunan. Pengajuan menunggu ikut mencadangkan jatah.</p>
+    </section>
   </main>
 
   <script src="../js/umum.js"></script>
