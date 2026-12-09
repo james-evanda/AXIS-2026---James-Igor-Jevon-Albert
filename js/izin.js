@@ -123,3 +123,39 @@ function setujuiPengajuanIzin(id, idAdmin) {
   }
   return izin;
 }
+
+function tolakPengajuanIzin(id, idAdmin, alasan) {
+  var aktif = ambilSesi();
+  if (!aktif || aktif.peran !== 'admin' || aktif.id !== idAdmin) {
+    throw new Error('Sesi Admin telah berubah. Masuk kembali sebelum menolak izin.');
+  }
+  alasan = typeof alasan === 'string' ? alasan.trim() : '';
+  if (alasan.length < 5) throw new Error('Tulis alasan penolakan minimal 5 karakter.');
+  var mentah, terbaru;
+  try { mentah = localStorage.getItem(KUNCI_DATA); terbaru = JSON.parse(mentah); }
+  catch (err) { throw new Error('Data izin tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.'); }
+  if (!terbaru || !Array.isArray(terbaru.izin) || !Array.isArray(terbaru.operator) || !Array.isArray(terbaru.audit) || !terbaru.akun || !terbaru.akun.admin) {
+    throw new Error('Data izin tidak tersedia atau tidak lengkap. Muat ulang halaman sebelum mencoba lagi.');
+  }
+  if (aktif.id !== terbaru.akun.admin.id) throw new Error('Akun tidak berwenang menolak izin.');
+  dataSekarang = terbaru;
+  var izin = terbaru.izin.find(function (i) { return i.id === id; });
+  if (!izin || izin.status !== 'menunggu') {
+    var salah = new Error('Pengajuan sudah diproses atau tidak tersedia. Periksa kembali daftar izin.');
+    salah.izinBerubah = true;
+    throw salah;
+  }
+  var op = terbaru.operator.find(function (o) { return o.id === izin.opId; });
+  // Penolakan tetap tersedia untuk menyelesaikan pengajuan bermasalah atau tanpa lampiran.
+  izin.status = 'ditolak';
+  izin.catatan = alasan;
+  izin.diputus = Date.now();
+  try {
+    catat(terbaru.akun.admin.nama, 'admin', 'Menolak izin ' + izin.jenis + ' ' + izin.id + ' · ' + (op ? op.nama : izin.opId) + '. Alasan: ' + alasan);
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
+  } catch (err) {
+    dataSekarang = JSON.parse(mentah);
+    throw new Error('Penolakan belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
+  }
+  return izin;
+}
