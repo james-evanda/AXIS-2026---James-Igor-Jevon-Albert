@@ -91,21 +91,23 @@
 .izinadmin .tabizinadmin button:hover { background: var(--biru-muda); }
 .izinadmin .tabizinadmin span { font-size: 12px; font-weight: 400; color: var(--tinta3); }
 .izinadmin .tabel { table-layout: fixed; font-size: 13.5px; }
-.izinadmin .tabel th:nth-child(1) { width: 17%; }
-.izinadmin .tabel th:nth-child(2) { width: 9%; }
-.izinadmin .tabel th:nth-child(3) { width: 17%; }
-.izinadmin .tabel th:nth-child(4) { width: 23%; }
-.izinadmin .tabel th:nth-child(5) { width: 12%; }
-.izinadmin .tabel th:nth-child(6) { width: 12%; }
+.izinadmin .tabel th:nth-child(1) { width: 16%; }
+.izinadmin .tabel th:nth-child(2) { width: 8%; }
+.izinadmin .tabel th:nth-child(3) { width: 16%; }
+.izinadmin .tabel th:nth-child(4) { width: 19%; }
+.izinadmin .tabel th:nth-child(5) { width: 10%; }
+.izinadmin .tabel th:nth-child(6) { width: 11%; }
 .izinadmin .tabel th:nth-child(7) { width: 10%; }
+.izinadmin .tabel th:nth-child(8) { width: 10%; }
 .izinadmin .tabel td, .izinadmin .tabel td > * { min-width: 0; overflow-wrap: anywhere; }
 .izinadmin .rincianizinadmin { display: block; margin-top: 4px; font-size: 12px; color: var(--tinta3); }
 .izinadmin .alasanizinadmin { white-space: pre-line; }
 .izinadmin .penolakanizinadmin { display: block; margin-top: 6px; font-size: 12.5px; color: var(--merah); }
 .izinadmin .catatanizinadmin { padding: 12px 14px; border-top: 1px solid var(--garis); }
 .izinadmin .lihatsuratizin { min-height: 44px; padding: 4px 2px; font-size: 13.5px; white-space: normal; text-align: left; }
+.izinadmin .setujuiizinadmin { font-size: 13.5px; min-height: 44px; }
 @media (min-width: 761px) {
-  .izinadmin .tabel { min-width: 1000px; }
+  .izinadmin .tabel { min-width: 1100px; }
 }
 
 @media (max-width: 1000px) {

@@ -75,3 +75,51 @@ function simpanPengajuanIzin(opId, isian) {
   }
   return pengajuan;
 }
+
+function setujuiPengajuanIzin(id, idAdmin) {
+  var aktif = ambilSesi();
+  if (!aktif || aktif.peran !== 'admin' || aktif.id !== idAdmin) {
+    throw new Error('Sesi Admin telah berubah. Masuk kembali sebelum menyetujui izin.');
+  }
+  var mentah, terbaru;
+  try { mentah = localStorage.getItem(KUNCI_DATA); terbaru = JSON.parse(mentah); }
+  catch (err) { throw new Error('Data izin tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.'); }
+  if (!terbaru || !Array.isArray(terbaru.izin) || !Array.isArray(terbaru.operator) || !Array.isArray(terbaru.absen) ||
+      !Array.isArray(terbaru.audit) || !terbaru.akun || !terbaru.akun.admin || !terbaru.kebijakan ||
+      !Number.isFinite(terbaru.kebijakan.jatahIzin) || terbaru.kebijakan.jatahIzin < 0) {
+    throw new Error('Data izin tidak tersedia atau tidak lengkap. Muat ulang halaman sebelum mencoba lagi.');
+  }
+  if (aktif.id !== terbaru.akun.admin.id) throw new Error('Akun tidak berwenang menyetujui izin.');
+  dataSekarang = terbaru;
+  var izin = terbaru.izin.find(function (i) { return i.id === id; });
+  if (!izin || izin.status !== 'menunggu') throw new Error('Pengajuan sudah diproses atau tidak tersedia. Periksa kembali daftar izin.');
+  var op = terbaru.operator.find(function (o) { return o.id === izin.opId; });
+  if (!op) throw new Error('Operator pada pengajuan tidak ditemukan. Periksa kembali data operator.');
+  if ((izin.jenis !== 'pribadi' && izin.jenis !== 'sakit') || !tanggalIzinValid(izin.mulai) || !tanggalIzinValid(izin.sampai) ||
+      izin.sampai < izin.mulai || izin.mulai.slice(0, 4) !== izin.sampai.slice(0, 4) || izin.hari !== selisihHari(izin.mulai, izin.sampai) + 1) {
+    throw new Error('Jenis, tanggal, atau jumlah hari pengajuan tidak valid. Periksa kembali pengajuan.');
+  }
+  if (izin.jenis === 'pribadi') {
+    var jatah = jatahIzin(izin.opId, izin.mulai.slice(0, 4));
+    // Pengajuan ini sudah termasuk dalam reservasi menunggu, jangan dihitung dua kali.
+    if (jatah.terpakai + jatah.menunggu > jatah.jatah) throw new Error('Jatah izin pribadi tidak mencukupi setelah memperhitungkan seluruh pengajuan menunggu.');
+  } else if (typeof izin.surat !== 'string' || !/^data:image\/(jpeg|png|svg\+xml)[;,]/.test(izin.surat)) {
+    throw new Error('Izin sakit wajib memiliki foto surat dokter. Periksa lampiran sebelum menyetujui.');
+  }
+  if (terbaru.izin.some(function (lain) {
+    return lain.id !== izin.id && lain.opId === izin.opId && (lain.status === 'menunggu' || lain.status === 'disetujui') && lain.mulai <= izin.sampai && lain.sampai >= izin.mulai;
+  })) throw new Error('Tanggal bertumpang tindih dengan izin lain yang menunggu atau disetujui.');
+  if (terbaru.absen.some(function (a) { return a.opId === izin.opId && a.tanggal >= izin.mulai && a.tanggal <= izin.sampai; })) {
+    throw new Error('Sudah ada catatan absen pada tanggal pengajuan. Izin belum dapat disetujui.');
+  }
+  izin.status = 'disetujui';
+  izin.diputus = Date.now();
+  try {
+    catat(terbaru.akun.admin.nama, 'admin', 'Menyetujui izin ' + izin.jenis + ' ' + izin.id + ' · ' + op.nama + ' (' + izin.opId + '): ' + izin.mulai + ' s.d. ' + izin.sampai + ' (' + izin.hari + ' hari).');
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
+  } catch (err) {
+    dataSekarang = JSON.parse(mentah);
+    throw new Error('Persetujuan belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
+  }
+  return izin;
+}

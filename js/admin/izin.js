@@ -12,7 +12,9 @@ if (sesi) {
   });
   el('daftarizinadmin').addEventListener('click', function (e) {
     var tombol = e.target.closest('[data-surat-izin]');
-    if (tombol) bukaSuratIzin(tombol.getAttribute('data-surat-izin'));
+    if (tombol) { bukaSuratIzin(tombol.getAttribute('data-surat-izin')); return; }
+    var setujui = e.target.closest('[data-setujui-izin]');
+    if (setujui) konfirmasiSetujuiIzin(setujui.getAttribute('data-setujui-izin'));
   });
   tampilIzinAdmin();
 }
@@ -28,7 +30,7 @@ function tampilIzinAdmin() {
     // Antrian menunggu: yang lebih dulu diajukan lebih dulu tampil. Riwayat: terbaru dulu.
     return tampilanIzinAdmin === 'menunggu' ? (a.dibuat || 0) - (b.dibuat || 0) : (b.dibuat || 0) - (a.dibuat || 0);
   });
-  var kolom = [['Operator'], ['Jenis'], ['Tanggal'], ['Alasan'], ['Lampiran'], ['Jatah'], ['Status']];
+  var kolom = [['Operator'], ['Jenis'], ['Tanggal'], ['Alasan'], ['Lampiran'], ['Jatah'], ['Status'], ['Aksi']];
   var baris = pengajuan.map(function (izin) {
     var op = cariOperator(izin.opId), sakit = izin.jenis === 'sakit';
     var tanggal = '<time datetime="' + aman(izin.mulai) + '">' + aman(tglLengkap(izin.mulai)) + '</time>' +
@@ -46,7 +48,9 @@ function tampilIzinAdmin() {
         '<span>Surat dokter belum tersedia</span>') : '<span>—</span>',
       sakit ? '<span>Tidak dipotong</span>' : '<span>' + aman(jatah.terpakai) + '/' + aman(jatah.jatah) +
         '<small class="rincianizinadmin">' + aman(tahun) + ' · ' + aman(jatah.menunggu) + ' hari menunggu</small></span>',
-      pill(izin.status)
+      pill(izin.status),
+      izin.status === 'menunggu' ? '<button type="button" class="tombol utama setujuiizinadmin" data-setujui-izin="' + aman(izin.id) +
+        '" aria-haspopup="dialog" aria-label="Setujui izin ' + aman(op ? op.nama : izin.opId) + ' · ' + aman(izin.id) + '">Setujui</button>' : '<span>—</span>'
     ];
   });
   var kosong = { menunggu: 'Tidak ada pengajuan izin yang menunggu.', disetujui: 'Belum ada pengajuan izin yang disetujui.', ditolak: 'Belum ada pengajuan izin yang ditolak.', semua: 'Belum ada pengajuan izin.' };
@@ -61,6 +65,24 @@ function tampilIzinAdmin() {
     caption.textContent = 'Pengajuan izin operator · ' + label[tampilanIzinAdmin];
   }
   el('ringkasanizinadmin').textContent = pengajuan.length + ' pengajuan ditampilkan · ' + label[tampilanIzinAdmin] + '.';
+}
+
+function konfirmasiSetujuiIzin(id) {
+  var izin = ambilData().izin.find(function (i) { return i.id === id; });
+  if (!izin || izin.status !== 'menunggu') { kabari('Pengajuan sudah diproses atau tidak tersedia.', 'info'); return; }
+  var op = cariOperator(izin.opId);
+  konfirmasi('Setujui pengajuan izin?', 'Izin ' + aman(izin.jenis) + ' ' + aman(id) + ' · ' + aman(op ? op.nama : izin.opId) +
+    ', ' + aman(tglLengkap(izin.mulai)) + ' s.d. ' + aman(tglLengkap(izin.sampai)) + ' (' + aman(izin.hari) + ' hari).' +
+    (izin.jenis === 'sakit' ? ' Pastikan surat dokter sudah diperiksa. Izin sakit tidak memotong jatah pribadi.' : ' Hari yang dicadangkan akan menjadi izin pribadi disetujui.'), 'Setujui', function () {
+    var pesan, gagal = false;
+    try { setujuiPengajuanIzin(id, sesi.id); pesan = 'Pengajuan ' + id + ' berhasil disetujui.'; }
+    catch (err) { pesan = err.message; gagal = true; }
+    tampilIzinAdmin();
+    pasangAtasKantor('admin', 'izin');
+    var tombol = Array.from(el('daftarizinadmin').querySelectorAll('[data-setujui-izin]')).find(function (b) { return b.getAttribute('data-setujui-izin') === id; });
+    (tombol || el('tabizin' + tampilanIzinAdmin)).focus();
+    kabari(pesan, gagal ? 'gagal' : 'sukses');
+  });
 }
 
 function bukaSuratIzin(id) {
