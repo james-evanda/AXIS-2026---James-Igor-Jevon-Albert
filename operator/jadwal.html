@@ -10,21 +10,38 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/umum.css" />
   <link rel="stylesheet" href="../css/operator.css" />
+  <link rel="stylesheet" href="../css/jadwal.css" />
 </head>
 <body class="hp">
   <a class="loncat" href="#isi">Langsung ke isi</a>
   <div class="layarhp">
     <header class="atas" id="atas"></header>
 
-    <main class="isihp" id="isi">
+    <main class="isihp halamanjadwal" id="isi">
       <div class="judulhp">
         <h1>Jadwal saya</h1>
+        <p>5 hari kerja, 2 hari libur. Hari libur bergeser tiap minggu. Kerja Sabtu dan Minggu dibayar lembur.</p>
       </div>
-      <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/jadwal</code> oleh Orang 1.<br>
-        Isi: Kalender bulan ini/depan, rekap bulan.
-      </div>
+
+      <nav class="pilihbulan" id="pilihbulan" aria-label="Pilih bulan"></nav>
+
+      <section class="kartu" aria-labelledby="judulkalender">
+        <div class="kepalakartu"><h2 id="judulkalender"></h2></div>
+        <div id="isikalender"></div>
+      </section>
+
+      <section class="kartu" aria-labelledby="judulrekapjadwal" id="kartrekap">
+        <div class="kepalakartu"><h2 id="judulrekapjadwal"></h2></div>
+        <div class="rekapjadwal">
+          <div class="barisstat">
+            <div class="stat"><small>Hadir</small><b id="rekaphadir">0</b></div>
+            <div class="stat"><small>Terlambat</small><b id="rekapterlambat">0</b></div>
+            <div class="stat"><small>Akhir pekan</small><b id="rekapakhirpekan">0</b></div>
+            <div class="stat"><small>Alpa</small><b id="rekapalpa">0</b></div>
+          </div>
+          <p class="petunjuk" style="margin-top:10px">Hanya menghitung hari yang sudah lewat.</p>
+        </div>
+      </section>
     </main>
 
     <nav class="menubawah" id="menubawah" aria-label="Menu operator"></nav>
@@ -32,6 +49,7 @@
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/jadwal.js"></script>
   <script src="../js/operator/jadwal.js"></script>
 </body>
 </html>

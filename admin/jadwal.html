@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/umum.css" />
   <link rel="stylesheet" href="../css/kantor.css" />
+  <link rel="stylesheet" href="../css/jadwal.css" />
 </head>
 <body>
   <a class="loncat" href="#isi">Langsung ke isi</a>
@@ -19,17 +20,75 @@
     <div class="judulhalaman">
       <div>
         <h1>Jadwal operator</h1>
+        <p>Rotasi otomatis 5 hari kerja dan 2 hari libur untuk 50 operator, termasuk Sabtu dan Minggu. Operator dengan SIO kedaluwarsa tidak dijadwalkan.</p>
       </div>
+      <nav class="pilihbulan" id="pilihbulan" aria-label="Pilih bulan"></nav>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/jadwal</code> oleh Orang 1.<br>
-        Isi: Tabel 50 operator x 31 hari, generate rotasi, ubah per sel, skema rotasi.
-      </div>
+
+    <div class="tumpuk">
+      <div id="belumjadwal" class="kartu belumjadwal" hidden></div>
+
+      <section class="kartu isikartu" id="kartustat" aria-label="Ringkasan jadwal">
+        <div class="barisstat">
+          <div class="stat"><small>SIO berlaku sebulan penuh</small><b id="statsio"></b></div>
+          <div class="stat"><small>Rata-rata masuk per hari</small><b id="statrata"></b></div>
+          <div class="stat"><small>Rentang per hari</small><b id="statrentang"></b></div>
+          <div class="stat"><small>Shift akhir pekan per operator</small><b id="statakhirpekan"></b></div>
+        </div>
+      </section>
+
+      <section class="kartu" id="kartujadwal" aria-labelledby="judultabeljadwal">
+        <div class="kepalajadwal">
+          <form class="filterjadwal" id="filterjadwal" role="search" onsubmit="return false">
+            <label class="sembunyi" for="jenisjadwal">Jenis alat</label>
+            <select id="jenisjadwal"></select>
+            <div class="kolomcari">
+              <span id="ikoncari"></span>
+              <label class="sembunyi" for="carijadwal">Cari operator</label>
+              <input type="text" id="carijadwal" placeholder="Cari nama atau ID" autocomplete="off" />
+            </div>
+          </form>
+          <ul class="legendajadwal" aria-label="Keterangan warna">
+            <li><i style="background:var(--biru-muda)"></i>Kerja</li>
+            <li><i style="background:var(--kuning-muda)"></i>Akhir pekan</li>
+            <li><i style="background:var(--hijau-muda)"></i>Hadir</li>
+            <li><i style="background:var(--abu)"></i>Cadangan</li>
+            <li><i style="background:var(--merah-muda)"></i>A = Alpa</li>
+            <li><i style="background:var(--ungu-muda)"></i>I/S = Izin/Sakit</li>
+          </ul>
+        </div>
+        <h2 class="sembunyi" id="judultabeljadwal">Tabel jadwal</h2>
+        <p class="petunjuk" style="padding:10px 16px 0">Klik sel hari ini atau setelahnya untuk mengubah jadwal.</p>
+        <div class="gulirjadwal" id="gulirjadwal" tabindex="0" role="region" aria-label="Tabel jadwal, geser ke samping untuk tanggal lain"></div>
+        <div class="kakijadwal">
+          <p class="kecil" id="jumlahjadwal" role="status" aria-live="polite"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="tombol kedua" id="tampilsemua"></button>
+            <button type="button" class="tombol kedua" id="buatulang">Buat ulang rotasi</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="kartu" aria-labelledby="judulskema">
+        <div class="kepalakartu"><h2 id="judulskema">Skema rotasi 1 bulan</h2></div>
+        <div class="isikartu">
+          <ol class="skema">
+            <li><span>1</span>Operator dibagi ke 7 grup libur, sekitar 7 orang per grup. Tiap grup libur 2 hari berurutan dalam seminggu.</li>
+            <li><span>2</span>Setiap hari sekitar 14 orang libur dan sekitar 36 orang masuk, sesuai 36 unit alat.</li>
+            <li><span>3</span>Minggu berikutnya semua grup bergeser 1 hari, jadi giliran Sabtu dan Minggu (lembur) terbagi rata.</li>
+            <li><span>4</span>Kelebihan operator per jenis alat menjadi cadangan untuk menggantikan yang izin, sakit, atau alpa.</li>
+          </ol>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/jadwal.js"></script>
+  <script src="../js/jadwal-statistik.js"></script>
+  <script src="../js/admin/jadwal-grid.js"></script>
+  <script src="../js/admin/jadwal-ubah.js"></script>
   <script src="../js/admin/jadwal.js"></script>
 </body>
 </html>
