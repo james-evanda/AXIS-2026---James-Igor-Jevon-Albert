@@ -108,6 +108,19 @@ body.hp { background: var(--latar); }
 .halamanizin .alasanriwayatizin { font-size: 13px; color: var(--tinta3); white-space: pre-line; }
 .halamanizin .penolakanriwayatizin { margin-top: 6px; font-size: 13px; color: var(--merah); white-space: pre-line; }
 .halamanizin .formizin h2 { font-size: 14px; font-weight: 600; }
+.halamanizin .jenisizin { border: 0; padding: 0; margin: 0 0 10px; min-width: 0; }
+.halamanizin .jenisizin legend { padding: 0; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; }
+.halamanizin .pilihanjenisizin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.halamanizin .pilihanjenisizin label { position: relative; min-width: 0; cursor: pointer; }
+.halamanizin .pilihanjenisizin span { display: block; height: 100%; padding: 11px 13px; border: 1px solid var(--garis2); border-radius: 8px; }
+.halamanizin .pilihanjenisizin b { display: block; font-size: 14.5px; font-weight: 600; }
+.halamanizin .pilihanjenisizin small { display: block; font-size: 12.5px; color: var(--tinta3); }
+.halamanizin .pilihanjenisizin input:checked + span { border-color: var(--biru); box-shadow: inset 0 0 0 .5px var(--biru); background: var(--biru-muda); }
+.halamanizin .pilihanjenisizin input:focus-visible + span { outline: 3px solid var(--biru); outline-offset: 3px; }
+.halamanizin [hidden] { display: none; }
+.halamanizin .suratizin { margin: 14px 0 0; }
+.halamanizin .suratizin .pratinjau { overflow-wrap: anywhere; }
+.halamanizin .suratizin .pratinjau img { flex-shrink: 0; object-fit: contain; }
 .halamanizin .tanggalizin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .halamanizin .tanggalizin .isian { min-width: 0; margin-bottom: 0; }
 .halamanizin .tanggalizin input { min-width: 0; font-size: 14px; }

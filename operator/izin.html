@@ -32,8 +32,16 @@
         <p class="petunjuk" id="habisjatahizin" hidden>Jatah izin pribadi sudah habis. Izin sakit tetap dapat diajukan dengan surat dokter.</p>
       </section>
       <form class="kartu isikartu formizin" id="formizin" novalidate aria-labelledby="judulformizin">
-        <h2 id="judulformizin">Izin pribadi</h2>
-        <p class="petunjuk">Pakai jatah, minimal H-1. Hitungan termasuk tanggal mulai dan sampai. Pisahkan pengajuan jika melewati pergantian tahun.</p>
+        <h2 class="sembunyi" id="judulformizin">Pengajuan izin</h2>
+        <fieldset class="jenisizin">
+          <legend>Jenis izin</legend>
+          <div class="pilihanjenisizin">
+            <label><input class="sembunyi" type="radio" name="jenis" value="pribadi" checked required aria-describedby="salahjenisizin" /><span><b>Pribadi</b><small>Pakai jatah, min. H-1</small></span></label>
+            <label><input class="sembunyi" type="radio" name="jenis" value="sakit" required aria-describedby="salahjenisizin" /><span><b>Sakit</b><small>Wajib surat dokter</small></span></label>
+          </div>
+          <p class="pesansalah" id="salahjenisizin"></p>
+        </fieldset>
+        <p class="petunjuk" id="petunjukjenisizin" role="status">Pakai jatah, minimal H-1. Hitungan termasuk tanggal mulai dan sampai. Pisahkan pengajuan jika melewati pergantian tahun.</p>
         <div class="tanggalizin">
           <div class="isian">
             <label for="mulaiizin">Mulai</label>
@@ -52,6 +60,18 @@
           <textarea id="alasanizin" name="alasan" rows="3" required minlength="5" placeholder="Tulis alasan izin" aria-describedby="petunjukalasanizin salahalasanizin"></textarea>
           <p class="petunjuk" id="petunjukalasanizin">Minimal 5 karakter.</p>
           <p class="pesansalah" id="salahalasanizin"></p>
+        </div>
+        <div class="isian suratizin" id="bungkussuratizin" hidden>
+          <label for="suratizin">Foto surat dokter</label>
+          <div class="ambilfoto">
+            <span>Pilih foto surat dokter</span>
+            <input type="file" id="suratizin" name="surat" accept="image/jpeg,image/png" disabled aria-describedby="petunjuksuratizin salahsuratizin" />
+          </div>
+          <p class="petunjuk" id="petunjuksuratizin">JPG atau PNG, maksimal 10 MB. Foto otomatis dikecilkan. Pastikan tulisan tetap terbaca.</p>
+          <p class="petunjuk" id="statussuratizin" role="status"></p>
+          <div class="pratinjau" id="pratinjausuratizin" hidden></div>
+          <button class="tombol" id="hapussuratizin" type="button" hidden>Hapus foto</button>
+          <p class="pesansalah" id="salahsuratizin"></p>
         </div>
         <p class="pesansalah" id="salahpengajuanizin" role="alert"></p>
       </form>
