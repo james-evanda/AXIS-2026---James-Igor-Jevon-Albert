@@ -99,3 +99,11 @@ body.hp { background: var(--latar); }
 .halamanizin progress::-webkit-progress-value { background: var(--biru); border-radius: 4px; }
 .halamanizin progress::-moz-progress-bar { background: var(--biru); border-radius: 4px; }
 .halamanizin #habisjatahizin { color: var(--kuning); }
+.halamanizin .riwayatizin > h2 { margin-bottom: 12px; font-size: 11.5px; font-weight: 600; letter-spacing: .69px; text-transform: uppercase; color: var(--tinta3); }
+.halamanizin .riwayatizin ul { list-style: none; margin: 0; padding: 4px 16px; }
+.halamanizin .riwayatizin li { padding: 8px 0; border-bottom: 1px solid var(--garis); overflow-wrap: anywhere; }
+.halamanizin .riwayatizin li:last-child { border-bottom: 0; }
+.halamanizin .kepalariwayatizin { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.halamanizin .kepalariwayatizin h3 { min-width: 0; font-size: 14px; font-weight: 600; }
+.halamanizin .alasanriwayatizin { font-size: 13px; color: var(--tinta3); white-space: pre-line; }
+.halamanizin .penolakanriwayatizin { margin-top: 6px; font-size: 13px; color: var(--merah); white-space: pre-line; }
