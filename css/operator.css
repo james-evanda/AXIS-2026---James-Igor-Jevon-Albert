@@ -85,3 +85,17 @@ body.hp { background: var(--latar); }
 .halamanabsen [hidden], .aksiabsen [hidden] { display: none; }
 .aksiabsen { padding: 10px 14px; background: var(--latar-hp); border-top: 0; bottom: 63px; }
 .aksiabsen .tombol { min-height: 48px; font-size: 13.5px; white-space: normal; text-align: center; }
+
+/* jatah izin operator mengikuti kartu Figma v3 */
+.halamanizin { padding: 16px 14px 20px; gap: 14px; }
+.halamanizin .kartujatahizin { display: flex; flex-direction: column; gap: 10px; }
+.halamanizin .kepalajatahizin { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.halamanizin .kepalajatahizin h2 { margin-right: auto; font-size: 14px; font-weight: 400; color: var(--tinta2); }
+.halamanizin .kepalajatahizin p { white-space: nowrap; }
+.halamanizin .kepalajatahizin b { font-size: 20px; font-weight: 600; }
+.halamanizin .kepalajatahizin span { color: var(--tinta3); font-size: 14px; }
+.halamanizin progress { display: block; appearance: none; border: 0; border-radius: 4px; width: 100%; height: 8px; overflow: hidden; background: var(--abu); color: var(--biru); }
+.halamanizin progress::-webkit-progress-bar { background: var(--abu); border-radius: 4px; }
+.halamanizin progress::-webkit-progress-value { background: var(--biru); border-radius: 4px; }
+.halamanizin progress::-moz-progress-bar { background: var(--biru); border-radius: 4px; }
+.halamanizin #habisjatahizin { color: var(--kuning); }

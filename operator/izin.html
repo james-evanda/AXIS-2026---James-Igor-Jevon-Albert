@@ -16,15 +16,21 @@
   <div class="layarhp">
     <header class="atas" id="atas"></header>
 
-    <main class="isihp" id="isi">
+    <main class="isihp halamanizin" id="isi">
       <div class="judulhp">
+        <a class="kembali" href="hariini.html" id="kembaliizin">Hari ini</a>
         <h1>Ajukan izin</h1>
       </div>
-      <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/izin</code> oleh Orang 2.<br>
-        Isi: Jatah izin, form pribadi/sakit, surat dokter, riwayat pengajuan.
-      </div>
+      <section class="kartu isikartu kartujatahizin" aria-labelledby="juduljatahizin">
+        <div class="kepalajatahizin">
+          <h2 id="juduljatahizin">Jatah izin pribadi</h2>
+          <p><b id="sisajatahizin"></b> <span id="totaljatahizin"></span></p>
+        </div>
+        <progress id="progresjatahizin" max="100" value="0" aria-labelledby="juduljatahizin" aria-describedby="rincianjatahizin"></progress>
+        <p class="petunjuk" id="rincianjatahizin"></p>
+        <p class="petunjuk">Jatah ditetapkan Manajemen. Kalau habis, kamu tidak bisa izin pribadi lagi tahun ini. Hari izin pribadi tidak dibayar.</p>
+        <p class="petunjuk" id="habisjatahizin" hidden>Jatah izin pribadi sudah habis. Izin sakit tetap dapat diajukan dengan surat dokter.</p>
+      </section>
     </main>
 
     <nav class="menubawah" id="menubawah" aria-label="Menu operator"></nav>
