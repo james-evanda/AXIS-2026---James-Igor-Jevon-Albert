@@ -107,3 +107,12 @@ body.hp { background: var(--latar); }
 .halamanizin .kepalariwayatizin h3 { min-width: 0; font-size: 14px; font-weight: 600; }
 .halamanizin .alasanriwayatizin { font-size: 13px; color: var(--tinta3); white-space: pre-line; }
 .halamanizin .penolakanriwayatizin { margin-top: 6px; font-size: 13px; color: var(--merah); white-space: pre-line; }
+.halamanizin .formizin h2 { font-size: 14px; font-weight: 600; }
+.halamanizin .tanggalizin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.halamanizin .tanggalizin .isian { min-width: 0; margin-bottom: 0; }
+.halamanizin .tanggalizin input { min-width: 0; font-size: 14px; }
+.halamanizin .alasanizin { margin: 14px 0 0; }
+.halamanizin #durasiizin { margin-top: 8px; }
+.halamanizin #salahpengajuanizin { margin-top: 8px; }
+.aksiizin { padding: 10px 14px; background: var(--latar-hp); border-top: 0; bottom: 63px; }
+.aksiizin .tombol { min-height: 48px; font-size: 13.5px; white-space: normal; text-align: center; }

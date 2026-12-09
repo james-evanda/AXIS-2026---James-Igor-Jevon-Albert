@@ -28,20 +28,48 @@
         </div>
         <progress id="progresjatahizin" max="100" value="0" aria-labelledby="juduljatahizin" aria-describedby="rincianjatahizin"></progress>
         <p class="petunjuk" id="rincianjatahizin"></p>
-        <p class="petunjuk">Jatah ditetapkan Manajemen. Kalau habis, kamu tidak bisa izin pribadi lagi tahun ini. Hari izin pribadi tidak dibayar.</p>
+        <p class="petunjuk">Jatah ditetapkan Manajemen dan berlaku per tahun. Hari izin pribadi tidak dibayar.</p>
         <p class="petunjuk" id="habisjatahizin" hidden>Jatah izin pribadi sudah habis. Izin sakit tetap dapat diajukan dengan surat dokter.</p>
       </section>
+      <form class="kartu isikartu formizin" id="formizin" novalidate aria-labelledby="judulformizin">
+        <h2 id="judulformizin">Izin pribadi</h2>
+        <p class="petunjuk">Pakai jatah, minimal H-1. Hitungan termasuk tanggal mulai dan sampai. Pisahkan pengajuan jika melewati pergantian tahun.</p>
+        <div class="tanggalizin">
+          <div class="isian">
+            <label for="mulaiizin">Mulai</label>
+            <input type="date" id="mulaiizin" name="mulai" required aria-describedby="salahmulaiizin" />
+            <p class="pesansalah" id="salahmulaiizin"></p>
+          </div>
+          <div class="isian">
+            <label for="sampaiizin">Sampai</label>
+            <input type="date" id="sampaiizin" name="sampai" required aria-describedby="salahsampaiizin durasiizin" />
+            <p class="pesansalah" id="salahsampaiizin"></p>
+          </div>
+        </div>
+        <p class="petunjuk" id="durasiizin" role="status">Pilih tanggal untuk melihat jumlah hari.</p>
+        <div class="isian alasanizin">
+          <label for="alasanizin">Alasan</label>
+          <textarea id="alasanizin" name="alasan" rows="3" required minlength="5" placeholder="Tulis alasan izin" aria-describedby="petunjukalasanizin salahalasanizin"></textarea>
+          <p class="petunjuk" id="petunjukalasanizin">Minimal 5 karakter.</p>
+          <p class="pesansalah" id="salahalasanizin"></p>
+        </div>
+        <p class="pesansalah" id="salahpengajuanizin" role="alert"></p>
+      </form>
       <section class="riwayatizin" aria-labelledby="judulriwayatizin">
         <h2 id="judulriwayatizin">Pengajuan terakhir</h2>
         <div class="kartu" id="daftarriwayatizin"></div>
       </section>
     </main>
 
+    <div class="tombolbawah aksiizin">
+      <button class="tombol utama penuh" id="kirimizin" type="submit" form="formizin">Kirim ke Admin</button>
+    </div>
     <nav class="menubawah" id="menubawah" aria-label="Menu operator"></nav>
   </div>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/izin.js"></script>
   <script src="../js/operator/izin.js"></script>
 </body>
 </html>
