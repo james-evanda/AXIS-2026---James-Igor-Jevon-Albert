@@ -10,6 +10,10 @@ if (sesi) {
       tampilIzinAdmin();
     });
   });
+  el('daftarizinadmin').addEventListener('click', function (e) {
+    var tombol = e.target.closest('[data-surat-izin]');
+    if (tombol) bukaSuratIzin(tombol.getAttribute('data-surat-izin'));
+  });
   tampilIzinAdmin();
 }
 
@@ -37,7 +41,9 @@ function tampilIzinAdmin() {
       '<span>' + tanggal + '<small class="rincianizinadmin">' + aman(izin.hari) + ' hari</small></span>',
       '<span class="alasanizinadmin">' + aman(izin.alasan) +
         (izin.status === 'ditolak' ? '<small class="penolakanizinadmin">Alasan penolakan: ' + aman(izin.catatan || 'Belum dicatat.') + '</small>' : '') + '</span>',
-      '<span>' + (sakit ? (izin.surat ? 'Surat dokter tersedia' : 'Surat dokter belum tersedia') : '—') + '</span>',
+      sakit ? (izin.surat ? '<button type="button" class="tombol tautan lihatsuratizin" data-surat-izin="' + aman(izin.id) +
+        '" aria-haspopup="dialog" aria-label="Lihat surat dokter ' + aman(op ? op.nama : izin.opId) + ' · ' + aman(izin.id) + '">Surat dokter</button>' :
+        '<span>Surat dokter belum tersedia</span>') : '<span>—</span>',
       sakit ? '<span>Tidak dipotong</span>' : '<span>' + aman(jatah.terpakai) + '/' + aman(jatah.jatah) +
         '<small class="rincianizinadmin">' + aman(tahun) + ' · ' + aman(jatah.menunggu) + ' hari menunggu</small></span>',
       pill(izin.status)
@@ -55,4 +61,35 @@ function tampilIzinAdmin() {
     caption.textContent = 'Pengajuan izin operator · ' + label[tampilanIzinAdmin];
   }
   el('ringkasanizinadmin').textContent = pengajuan.length + ' pengajuan ditampilkan · ' + label[tampilanIzinAdmin] + '.';
+}
+
+function bukaSuratIzin(id) {
+  var akun = ambilSesi();
+  if (!akun || akun.peran !== 'admin' || akun.id !== sesi.id) {
+    kabari('Sesi Admin telah berubah. Masuk kembali untuk melihat surat dokter.', 'gagal');
+    return;
+  }
+  // Baca ulang agar tombol lama tidak membuka lampiran yang sudah diganti atau dihapus.
+  var terbaru;
+  try { terbaru = JSON.parse(localStorage.getItem(KUNCI_DATA)); }
+  catch (err) { kabari('Data izin tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.', 'gagal'); return; }
+  var izin = terbaru && Array.isArray(terbaru.izin) ? terbaru.izin.find(function (i) { return i.id === id; }) : null;
+  if (!izin || izin.jenis !== 'sakit' || !izin.surat) {
+    kabari('Surat dokter belum tersedia. Muat ulang daftar untuk melihat data terbaru.', 'info');
+    return;
+  }
+  var op = Array.isArray(terbaru.operator) ? terbaru.operator.find(function (o) { return o.id === izin.opId; }) : null;
+  var judul = 'Surat dokter · ' + (op ? op.nama : izin.opId) + ' · ' + izin.id;
+  var pesan = '<p class="teksbantu" role="status">Foto surat dokter tidak dapat dimuat. Tutup dialog dan minta operator memeriksa foto surat.</p>';
+  if (typeof izin.surat !== 'string' || !/^data:image\/(jpeg|png|svg\+xml)[;,]/.test(izin.surat)) {
+    bukaModal(judul, pesan, '<button type="button" class="tombol utama" onclick="tutupModal()">Tutup</button>', true);
+    return;
+  }
+  lihatGambar(aman(izin.surat), judul);
+  var modal = el('modal'), gambar = modal.querySelector('img');
+  function gagalMemuat() {
+    if (document.body.contains(modal)) modal.querySelector('.isimodal').innerHTML = pesan;
+  }
+  gambar.addEventListener('error', gagalMemuat);
+  if (gambar.complete && !gambar.naturalWidth) gagalMemuat();
 }
