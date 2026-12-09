@@ -85,3 +85,47 @@ body.hp { background: var(--latar); }
 .halamanabsen [hidden], .aksiabsen [hidden] { display: none; }
 .aksiabsen { padding: 10px 14px; background: var(--latar-hp); border-top: 0; bottom: 63px; }
 .aksiabsen .tombol { min-height: 48px; font-size: 13.5px; white-space: normal; text-align: center; }
+
+/* jatah izin operator mengikuti kartu Figma v3 */
+.halamanizin { padding: 16px 14px 20px; gap: 14px; }
+.halamanizin .kartujatahizin { display: flex; flex-direction: column; gap: 10px; }
+.halamanizin .kepalajatahizin { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.halamanizin .kepalajatahizin h2 { margin-right: auto; font-size: 14px; font-weight: 400; color: var(--tinta2); }
+.halamanizin .kepalajatahizin p { white-space: nowrap; }
+.halamanizin .kepalajatahizin b { font-size: 20px; font-weight: 600; }
+.halamanizin .kepalajatahizin span { color: var(--tinta3); font-size: 14px; }
+.halamanizin progress { display: block; appearance: none; border: 0; border-radius: 4px; width: 100%; height: 8px; overflow: hidden; background: var(--abu); color: var(--biru); }
+.halamanizin progress::-webkit-progress-bar { background: var(--abu); border-radius: 4px; }
+.halamanizin progress::-webkit-progress-value { background: var(--biru); border-radius: 4px; }
+.halamanizin progress::-moz-progress-bar { background: var(--biru); border-radius: 4px; }
+.halamanizin #habisjatahizin { color: var(--kuning); }
+.halamanizin .riwayatizin > h2 { margin-bottom: 12px; font-size: 11.5px; font-weight: 600; letter-spacing: .69px; text-transform: uppercase; color: var(--tinta3); }
+.halamanizin .riwayatizin ul { list-style: none; margin: 0; padding: 4px 16px; }
+.halamanizin .riwayatizin li { padding: 8px 0; border-bottom: 1px solid var(--garis); overflow-wrap: anywhere; }
+.halamanizin .riwayatizin li:last-child { border-bottom: 0; }
+.halamanizin .kepalariwayatizin { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.halamanizin .kepalariwayatizin h3 { min-width: 0; font-size: 14px; font-weight: 600; }
+.halamanizin .alasanriwayatizin { font-size: 13px; color: var(--tinta3); white-space: pre-line; }
+.halamanizin .penolakanriwayatizin { margin-top: 6px; font-size: 13px; color: var(--merah); white-space: pre-line; }
+.halamanizin .formizin h2 { font-size: 14px; font-weight: 600; }
+.halamanizin .jenisizin { border: 0; padding: 0; margin: 0 0 10px; min-width: 0; }
+.halamanizin .jenisizin legend { padding: 0; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; }
+.halamanizin .pilihanjenisizin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.halamanizin .pilihanjenisizin label { position: relative; min-width: 0; cursor: pointer; }
+.halamanizin .pilihanjenisizin span { display: block; height: 100%; padding: 11px 13px; border: 1px solid var(--garis2); border-radius: 8px; }
+.halamanizin .pilihanjenisizin b { display: block; font-size: 14.5px; font-weight: 600; }
+.halamanizin .pilihanjenisizin small { display: block; font-size: 12.5px; color: var(--tinta3); }
+.halamanizin .pilihanjenisizin input:checked + span { border-color: var(--biru); box-shadow: inset 0 0 0 .5px var(--biru); background: var(--biru-muda); }
+.halamanizin .pilihanjenisizin input:focus-visible + span { outline: 3px solid var(--biru); outline-offset: 3px; }
+.halamanizin [hidden] { display: none; }
+.halamanizin .suratizin { margin: 14px 0 0; }
+.halamanizin .suratizin .pratinjau { overflow-wrap: anywhere; }
+.halamanizin .suratizin .pratinjau img { flex-shrink: 0; object-fit: contain; }
+.halamanizin .tanggalizin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.halamanizin .tanggalizin .isian { min-width: 0; margin-bottom: 0; }
+.halamanizin .tanggalizin input { min-width: 0; font-size: 14px; }
+.halamanizin .alasanizin { margin: 14px 0 0; }
+.halamanizin #durasiizin { margin-top: 8px; }
+.halamanizin #salahpengajuanizin { margin-top: 8px; }
+.aksiizin { padding: 10px 14px; background: var(--latar-hp); border-top: 0; bottom: 63px; }
+.aksiizin .tombol { min-height: 48px; font-size: 13.5px; white-space: normal; text-align: center; }
