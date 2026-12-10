@@ -407,3 +407,47 @@ test('pembayaran revisi yang disetujui mempertahankan seluruh arsip revisi ditol
   assert.equal(hasil.status, 'dibayar'); assert.equal(hasil.revisi, 2);
   assert.equal(JSON.stringify(hasil.arsipRevisi), JSON.stringify(siap.arsipRevisi));
 });
+
+test('alur lengkap pengajuan, penolakan, koreksi absensi, revisi, persetujuan dan pembayaran', () => {
+  const e = pengajuan(), d = JSON.parse(e.state.raw);
+  d.operator[0].sio = { nomor: 'SIO/EXC/2026/1001', sampai: '2027-12-31' };
+  d.ajuanSIO = [{ id: 'AS001', opId: 'OP001', status: 'menunggu' }];
+  d.izin = [{ id: 'IZ001', opId: 'OP001', jenis: 'pribadi', mulai: '2026-12-20', sampai: '2026-12-20', status: 'menunggu' }];
+  d.unit = [{ id: 'EXC-01', status: 'siap' }]; d.kerusakan = []; d.laporanKerja = [];
+  e.state.raw = JSON.stringify(d);
+  const bidang = ['operator', 'jadwal', 'izin', 'ajuanSIO', 'unit', 'kerusakan', 'laporanKerja', 'kebijakan'];
+  function sumberTetap() {
+    const data = JSON.parse(e.state.raw);
+    for (const key of bidang) assert.equal(JSON.stringify(data[key]), JSON.stringify(d[key]), key);
+  }
+  let g = e.kirim(); sumberTetap();
+  e.state.sesi = { id: 'MGR01', peran: 'manajemen' };
+  g = e.ctx.tolakGajiBulan('2026-11', 'MGR01', JSON.stringify(g), 'Periksa jam masuk tanggal 2.'); sumberTetap();
+  const ditolak = JSON.parse(JSON.stringify(g)), koreksi = JSON.parse(e.state.raw);
+  koreksi.absen[0].status = 'terlambat'; e.state.raw = JSON.stringify(koreksi);
+  e.state.sesi = { id: 'ADM01', peran: 'admin' };
+  const sebelum = e.state.raw, preview = e.ctx.siapkanRevisiGaji('2026-11', 'ADM01');
+  assert.equal(e.state.raw, sebelum); assert.equal(preview.hasil.total, 225000);
+  g = e.ctx.ajukanUlangGajiBulan('2026-11', 'ADM01', JSON.stringify(preview.hasil), preview.sebelumnya); sumberTetap();
+  e.state.sesi = { id: 'MGR01', peran: 'manajemen' };
+  g = e.ctx.setujuiGajiBulan('2026-11', 'MGR01', JSON.stringify(g)); sumberTetap();
+  e.state.sesi = { id: 'ADM01', peran: 'admin' };
+  g = e.ctx.tandaiGajiDibayar('2026-11', 'ADM01', JSON.stringify(g)); sumberTetap();
+  const simpan = JSON.parse(e.state.raw);
+  assert.equal(g.status, 'dibayar'); assert.equal(g.total, 225000); assert.equal(g.revisi, 2);
+  assert.equal(JSON.stringify(g.arsipRevisi[0]), JSON.stringify(ditolak)); assert.equal(g.arsipRevisi[0].total, 300000);
+  assert.equal(g.riwayat.length, 5); assert.equal(simpan.audit.length, 5); assert.equal(e.state.writes, 5);
+  assert.equal(simpan.gaji.length, 1); assert.equal(simpan.absen[0].status, 'terlambat');
+  assert.equal(g.total, g.rincian.reduce((total, r) => total + r.total, 0));
+  assert.ok(g.diajukan <= g.diputus && g.diputus <= g.dibayar);
+});
+
+test('arsip payroll bulan lain tetap utuh sepanjang keputusan dan pembayaran bulan terpilih', () => {
+  const e = persetujuan(), d = JSON.parse(e.state.raw), oktober = contoh('2026-10');
+  const arsip = JSON.parse(JSON.stringify(e.ctx.hitungGajiBulan('2026-10', oktober)));
+  Object.assign(arsip, { id: 'GJ-2026-10', status: 'dibayar', revisi: 1 });
+  d.gaji.push(arsip); e.state.raw = JSON.stringify(d);
+  const disetujui = e.setujui(); e.state.sesi = { id: 'ADM01', peran: 'admin' };
+  e.ctx.tandaiGajiDibayar('2026-11', 'ADM01', JSON.stringify(disetujui));
+  assert.equal(JSON.stringify(JSON.parse(e.state.raw).gaji.find(g => g.bulan === '2026-10')), JSON.stringify(arsip));
+});
