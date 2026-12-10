@@ -135,8 +135,15 @@ function ajukanGajiBulan(bulan, idAdmin, rekapDitinjau) {
   return pengajuan;
 }
 
-// Tampilan bersama menggunakan angka dari hasil/snapshot, bukan menghitung ulang sumbernya.
-function tampilTabelGaji(hasil, wadah) {
+// Validasi snapshot juga dipakai sebelum keputusan, tanpa DOM atau perhitungan ulang.
+function periksaRekapGaji(hasil) {
+  var r = hasil && hasil.ringkasan, k = hasil && hasil.kebijakan;
+  if (!r || !k || !Number.isSafeInteger(hasil.jumlahOperator) || hasil.jumlahOperator < 0 ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(hasil.bulan) || hasil.total !== r.total ||
+      !Number.isSafeInteger(k.upahHarian) || k.upahHarian < 0 || !Number.isFinite(k.pengaliLembur) || k.pengaliLembur < 1 ||
+      !Number.isFinite(k.potonganTelat) || k.potonganTelat < 0 || k.potonganTelat > 100 || typeof k.sakitDibayar !== 'boolean') {
+    throw new Error('Rekap gaji tidak lengkap atau tidak valid.');
+  }
   var bidang = ['hariBiasa', 'hariAkhirPekan', 'terlambat', 'tidakMasuk', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'];
   var jumlah = {}, id = new Set();
   bidang.forEach(function (nama) { jumlah[nama] = 0; });
@@ -154,16 +161,57 @@ function tampilTabelGaji(hasil, wadah) {
   if (!bidang.every(function (nama) { return jumlah[nama] === hasil.ringkasan[nama]; })) {
     throw new Error('Jumlah rincian operator tidak sesuai ringkasan gaji.');
   }
+}
+
+function setujuiGajiBulan(bulan, idManajemen, rekapDitinjau) {
+  var aktif = ambilSesi();
+  if (!aktif || aktif.peran !== 'manajemen' || aktif.id !== idManajemen) throw new Error('Sesi Manajemen telah berubah. Masuk kembali sebelum menyetujui gaji.');
+  var mentah, terbaru;
+  try { mentah = localStorage.getItem(KUNCI_DATA); terbaru = JSON.parse(mentah); }
+  catch (err) { throw new Error('Data gaji tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.'); }
+  if (!terbaru || !Array.isArray(terbaru.gaji) || !Array.isArray(terbaru.audit) || !terbaru.akun || !terbaru.akun.manajemen) {
+    throw new Error('Data gaji tidak tersedia atau tidak lengkap.');
+  }
+  var akun = terbaru.akun.manajemen;
+  if (aktif.id !== akun.id) throw new Error('Akun tidak berwenang menyetujui gaji.');
+  dataSekarang = terbaru;
+  var cocok = terbaru.gaji.filter(function (g) { return g.bulan === bulan; }), g = cocok[0];
+  if (cocok.length !== 1 || g.status !== 'diajukan') throw new Error('Pengajuan sudah berubah atau tidak tersedia. Periksa kembali daftar gaji.');
+  periksaRekapGaji(g);
+  if (!g.jumlahOperator || !g.lengkap || !g.selesai || g.bulan >= bulanDari(hariIni()) || !Array.isArray(g.riwayat)) throw new Error('Pengajuan gaji belum lengkap atau bulannya belum berakhir.');
+  if (typeof rekapDitinjau !== 'string' || JSON.stringify(g) !== rekapDitinjau) throw new Error('Pengajuan berubah sejak ditinjau. Periksa kembali rincian dan konfirmasikan ulang persetujuan.');
+  g.status = 'disetujui';
+  g.diputus = Date.now();
+  g.diputusOleh = { id: akun.id, nama: akun.nama };
+  g.riwayat.push({ waktu: g.diputus, oleh: akun.nama, teks: 'Menyetujui gaji ' + bulan + '.' });
+  try {
+    catat(akun.nama, 'manajemen', 'Menyetujui gaji ' + bulan + ' (' + g.id + ') untuk ' + g.jumlahOperator + ' operator: ' + rupiah(g.total) + '.');
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
+  } catch (err) {
+    dataSekarang = JSON.parse(mentah);
+    throw new Error('Persetujuan gaji belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
+  }
+  return g;
+}
+
+// Tampilan bersama menggunakan angka dari hasil/snapshot, bukan menghitung ulang sumbernya.
+function tampilTabelGaji(hasil, wadah, opsi) {
+  opsi = opsi || {};
+  periksaRekapGaji(hasil);
   var kolom = [['Operator'], ['Hari biasa', 'angka'], ['Sab/Min', 'angka'], ['Terlambat', 'angka'], ['Tidak masuk', 'angka'], ['Upah pokok', 'angka'], ['Lembur', 'angka']];
   if (hasil.kebijakan.sakitDibayar) kolom.push(['Upah sakit', 'angka']);
   kolom.push(['Potongan', 'angka potongantabelgaji'], ['Total', 'angka totaltabelgaji']);
+  if (opsi.ringkas) kolom = kolom.slice(0, 5).concat([['Total', 'angka totaltabelgaji']]);
   function sel(r, pertama) {
+    if (opsi.ringkas) return [pertama, String(r.hariBiasa), String(r.hariAkhirPekan), String(r.terlambat), String(r.tidakMasuk), rupiah(r.total)];
     var isi = [pertama, String(r.hariBiasa), String(r.hariAkhirPekan), String(r.terlambat), String(r.tidakMasuk), rupiah(r.upahPokok), rupiah(r.lembur)];
     if (hasil.kebijakan.sakitDibayar) isi.push(rupiah(r.upahSakit));
     isi.push(rupiah(-r.potongan), rupiah(r.total));
     return isi;
   }
-  var baris = hasil.rincian.slice().sort(function (a, b) { return b.total - a.total || a.opId.localeCompare(b.opId); }).map(function (r) {
+  var urutan = hasil.rincian.slice().sort(function (a, b) { return b.total - a.total || a.opId.localeCompare(b.opId); });
+  if (opsi.ringkas) urutan = urutan.slice(0, 5);
+  var baris = urutan.map(function (r) {
     var isi = sel(r, '<span class="orang"><b>' + aman(r.nama || r.opId) + '</b><small>' + aman(r.opId) + ' · ' + aman(namaJenis(r.jenis)) + '</small></span>');
     return isi.map(function (teks, i) { return i ? '<span>' + aman(teks) + '</span>' : teks; });
   });
@@ -171,10 +219,12 @@ function tampilTabelGaji(hasil, wadah) {
   var hasilTabel = wadah.querySelector('table');
   if (!hasilTabel) return;
   hasilTabel.classList.add('bisatumpuk');
-  hasilTabel.setAttribute('aria-describedby', 'kebijakangaji');
+  hasilTabel.setAttribute('aria-describedby', opsi.petunjuk || 'kebijakangaji');
+  if (opsi.ringkas) hasilTabel.classList.add('tabelringkasgaji');
   var caption = hasilTabel.createCaption();
   caption.className = 'sembunyi';
-  caption.textContent = 'Rincian gaji ' + namaBulan(hasil.bulan) + '. Hari biasa dan Sab/Min dihitung terpisah. Tidak masuk adalah hari yang tidak dibayar.';
+  caption.textContent = (opsi.ringkas ? 'Pratinjau maksimal 5 operator. ' : '') + 'Rincian gaji ' + namaBulan(hasil.bulan) + '. Hari biasa dan Sab/Min dihitung terpisah. Tidak masuk adalah hari yang tidak dibayar.';
+  if (opsi.ringkas) return;
   var total = sel(hasil.ringkasan, 'Total ' + hasil.jumlahOperator + ' operator');
   var footer = hasilTabel.createTFoot().insertRow();
   total.forEach(function (teks, i) {

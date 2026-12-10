@@ -1,6 +1,71 @@
 // Persetujuan (manajemen)
 var sesi = wajibLogin('manajemen');
+var gajiDitinjau = {};
 if (sesi) {
   pasangAtasKantor('manajemen', 'persetujuan');
   judulHalaman('Persetujuan');
+  el('daftarpersetujuangaji').addEventListener('click', function (e) {
+    var tombol = e.target.closest('[data-setujui-gaji]');
+    if (tombol) konfirmasiSetujuiGaji(tombol.getAttribute('data-setujui-gaji'));
+  });
+  tampilPersetujuanGaji();
+}
+
+function tampilPersetujuanGaji() {
+  var daftar = el('daftarpersetujuangaji');
+  daftar.replaceChildren();
+  gajiDitinjau = {};
+  var pengajuan = ambilData().gaji.filter(function (g) { return g.status === 'diajukan'; }).slice().sort(function (a, b) { return (a.diajukan || 0) - (b.diajukan || 0); });
+  el('jumlahpersetujuangaji').textContent = pengajuan.length + ' pengajuan gaji menunggu persetujuan.';
+  if (!pengajuan.length) { daftar.innerHTML = '<p class="kartu kosong">Tidak ada pengajuan gaji yang menunggu persetujuan.</p>'; return; }
+  pengajuan.forEach(function (g, i) {
+    var kartu = document.createElement('article');
+    kartu.className = 'kartu gajiadmin';
+    kartu.setAttribute('aria-label', 'Pengajuan gaji ' + g.bulan);
+    daftar.appendChild(kartu);
+    try {
+      periksaRekapGaji(g);
+      if (!g.jumlahOperator || !g.lengkap || !g.selesai || g.bulan >= bulanDari(hariIni()) || !Array.isArray(g.riwayat)) throw new Error('Pengajuan belum lengkap atau bulan belum berakhir.');
+      if (pengajuan.filter(function (lain) { return lain.bulan === g.bulan; }).length !== 1) throw new Error('Ada pengajuan gaji duplikat untuk bulan ini.');
+      var petunjuk = 'kebijakanpersetujuangaji' + i, k = g.kebijakan, r = g.ringkasan;
+      kartu.innerHTML = '<div class="kepalakartu"><div><h3>Gaji ' + aman(namaBulan(g.bulan)) + '</h3>' +
+        '<p class="petunjuk">Diajukan ' + aman(g.diajukanOleh ? g.diajukanOleh.nama : 'Admin') +
+        (Number.isFinite(g.diajukan) && Number.isFinite(new Date(g.diajukan).getTime()) ? ', ' + aman(waktu(g.diajukan)) : '') + '</p>' +
+        '<p><b>' + aman(rupiah(g.total)) + '</b> untuk ' + aman(g.jumlahOperator) + ' operator</p></div>' +
+        '<button type="button" class="tombol utama" data-setujui-gaji="' + aman(g.bulan) + '" aria-haspopup="dialog" aria-label="Setujui gaji ' + aman(namaBulan(g.bulan)) + '">Setujui gaji</button></div>' +
+        '<dl class="angkagaji"><div><dt>Upah hari biasa</dt><dd>' + aman(rupiah(r.upahPokok)) + '</dd></div>' +
+        '<div><dt>Lembur Sabtu–Minggu (×' + aman(String(k.pengaliLembur).replace('.', ',')) + ')</dt><dd>' + aman(rupiah(r.lembur)) + '</dd></div>' +
+        '<div><dt>Potongan terlambat (' + aman(k.potonganTelat) + '%)</dt><dd>' + aman(rupiah(-r.potongan)) + '</dd></div>' +
+        '<div><dt>Hari tidak dibayar</dt><dd>' + aman(r.tidakMasuk) + ' hari</dd></div>' +
+        (k.sakitDibayar ? '<div><dt>Upah sakit</dt><dd>' + aman(rupiah(r.upahSakit)) + '</dd></div>' : '') + '</dl>' +
+        '<p class="petunjuk kebijakangaji" id="' + petunjuk + '">Upah harian ' + aman(rupiah(k.upahHarian)) + ' · Sakit ' + (k.sakitDibayar ? 'dibayar sesuai upah dasar' : 'tidak dibayar') + '. Angka berasal dari pengajuan tersimpan.</p>' +
+        '<div class="pratinjaugajimanajemen"></div><details class="rincianpersetujuangaji"><summary>Lihat rincian ' + aman(g.jumlahOperator) + ' operator</summary><div class="tabelpersetujuangaji"></div></details>';
+      tampilTabelGaji(g, kartu.querySelector('.pratinjaugajimanajemen'), { ringkas: true, petunjuk: petunjuk });
+      tampilTabelGaji(g, kartu.querySelector('.tabelpersetujuangaji'), { petunjuk: petunjuk });
+      gajiDitinjau[g.bulan] = JSON.stringify(g);
+    } catch (err) {
+      var pesan = document.createElement('p');
+      pesan.className = 'isikartu';
+      pesan.setAttribute('role', 'status');
+      pesan.textContent = 'Pengajuan ' + g.bulan + ' belum dapat ditinjau: ' + err.message;
+      kartu.replaceChildren(pesan);
+    }
+  });
+}
+
+function konfirmasiSetujuiGaji(bulan) {
+  var g = ambilData().gaji.find(function (item) { return item.bulan === bulan; }), ditinjau = gajiDitinjau[bulan];
+  if (!g || !ditinjau) return;
+  konfirmasi('Setujui pengajuan gaji?', 'Gaji ' + aman(namaBulan(bulan)) + ': ' + aman(rupiah(g.total)) + ' untuk ' + aman(g.jumlahOperator) +
+    ' operator. Persetujuan memakai angka yang diajukan Admin. Pembayaran tetap dicatat oleh Admin setelah disetujui.', 'Setujui gaji', function () {
+    var pesan, gagal = false;
+    try { setujuiGajiBulan(bulan, sesi.id, ditinjau); pesan = 'Gaji ' + namaBulan(bulan) + ' disetujui. Menunggu pembayaran oleh Admin.'; }
+    catch (err) { pesan = err.message; gagal = true; }
+    tampilPersetujuanGaji();
+    pasangAtasKantor('manajemen', 'persetujuan');
+    var tombol = Array.from(el('daftarpersetujuangaji').querySelectorAll('[data-setujui-gaji]')).find(function (b) { return b.getAttribute('data-setujui-gaji') === bulan; });
+    if (tombol) tombol.focus();
+    else { el('judulpersetujuangaji').setAttribute('tabindex', '-1'); el('judulpersetujuangaji').focus(); }
+    kabari(pesan, gagal ? 'gagal' : 'sukses');
+  });
 }

@@ -141,10 +141,10 @@ test('data demo proyek yang sudah ditarik tetap lengkap, tanpa perubahan data/ca
 
 function pengajuan() {
   const d = contoh(); masuk(d, '2026-11-02');
-  Object.assign(d, { gaji: [], audit: [], akun: { admin: { id: 'ADM01', nama: 'Rina' } } });
-  const state = { raw: JSON.stringify(d), gagal: false, writes: 0 };
+  Object.assign(d, { gaji: [], audit: [], akun: { admin: { id: 'ADM01', nama: 'Rina' }, manajemen: { id: 'MGR01', nama: 'Hendra' } } });
+  const state = { raw: JSON.stringify(d), gagal: false, writes: 0, sesi: { id: 'ADM01', peran: 'admin' } };
   const ctx = vm.createContext({ document: { addEventListener() {} }, localStorage: {
-    getItem(key) { return key === 'albera:sesi' ? JSON.stringify({ id: 'ADM01', peran: 'admin' }) : state.raw; },
+    getItem(key) { return key === 'albera:sesi' ? JSON.stringify(state.sesi) : state.raw; },
     setItem(key, value) { if (state.gagal) throw new Error('full'); state.raw = value; state.writes++; }
   } });
   for (const file of ['js/umum.js', 'js/data.js', 'js/gaji.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), ctx);
@@ -196,4 +196,57 @@ test('write gagal mengembalikan cache tanpa payroll atau audit parsial, lalu dap
   assert.equal(e.ctx.dataSekarang.gaji.length, 0); assert.equal(e.ctx.dataSekarang.audit.length, 0);
   e.state.gagal = false; e.kirim(); assert.equal(e.state.writes, 1);
   assert.throws(e.kirim, /sudah tersimpan/); assert.equal(e.state.writes, 1);
+});
+
+function persetujuan() {
+  const e = pengajuan(), g = e.kirim();
+  e.state.sesi = { id: 'MGR01', peran: 'manajemen' };
+  e.snapshot = JSON.stringify(g);
+  e.setujui = () => e.ctx.setujuiGajiBulan('2026-11', 'MGR01', e.snapshot);
+  return e;
+}
+
+test('persetujuan memakai snapshot, mencatat keputusan, dan tidak menandai dibayar', () => {
+  const e = persetujuan(), d = JSON.parse(e.state.raw), awal = JSON.parse(e.snapshot);
+  d.kebijakan.upahHarian = 1; d.operator = []; d.absen = []; e.state.raw = JSON.stringify(d);
+  const hasil = e.setujui(), simpan = JSON.parse(e.state.raw);
+  assert.equal(hasil.status, 'disetujui'); assert.ok(hasil.diputus > 0); assert.equal(hasil.diputusOleh.id, 'MGR01');
+  assert.equal(hasil.dibayar, null); assert.equal(simpan.audit.length, 2); assert.equal(hasil.riwayat.length, 2);
+  assert.equal(e.state.writes, 2);
+  for (const key of ['rincian', 'ringkasan', 'kebijakan', 'total', 'diajukan', 'diajukanOleh']) assert.equal(JSON.stringify(hasil[key]), JSON.stringify(awal[key]));
+  assert.equal(simpan.operator.length, 0);
+});
+
+test('persetujuan memeriksa peran, akun Manajemen, dan status pengajuan terbaru', () => {
+  const e = persetujuan(); e.state.sesi = { id: 'ADM01', peran: 'admin' };
+  assert.throws(e.setujui, /Sesi Manajemen/);
+  e.state.sesi = { id: 'MGR01', peran: 'manajemen' };
+  let d = JSON.parse(e.state.raw); d.akun.manajemen.id = 'OTHER'; e.state.raw = JSON.stringify(d);
+  assert.throws(e.setujui, /tidak berwenang/);
+  for (const status of ['dihitung', 'ditolak', 'disetujui', 'dibayar']) {
+    const kasus = persetujuan(), data = JSON.parse(kasus.state.raw); data.gaji[0].status = status; kasus.state.raw = JSON.stringify(data);
+    assert.throws(kasus.setujui, /sudah berubah/); assert.equal(kasus.state.writes, 1);
+  }
+});
+
+test('snapshot berubah, rincian salah, atau bulan duplikat tidak bisa disetujui', () => {
+  const e = persetujuan(), d = JSON.parse(e.state.raw); d.gaji[0].revisi = 2; e.state.raw = JSON.stringify(d);
+  assert.throws(e.setujui, /berubah sejak ditinjau/);
+  const rusak = persetujuan(), data = JSON.parse(rusak.state.raw); data.gaji[0].rincian[0].total++; rusak.state.raw = JSON.stringify(data);
+  assert.throws(rusak.setujui, /tidak valid/);
+  const duplikat = persetujuan(), dua = JSON.parse(duplikat.state.raw); dua.gaji.push(dua.gaji[0]); duplikat.state.raw = JSON.stringify(dua);
+  assert.throws(duplikat.setujui, /sudah berubah/);
+});
+
+test('gagal menyimpan keputusan memulihkan status, riwayat dan audit; retry hanya sekali', () => {
+  const e = persetujuan(), sebelum = e.state.raw; e.state.gagal = true;
+  assert.throws(e.setujui, /belum tersimpan/); assert.equal(e.state.raw, sebelum);
+  assert.equal(e.ctx.dataSekarang.gaji[0].status, 'diajukan'); assert.equal(e.ctx.dataSekarang.gaji[0].diputus, null);
+  assert.equal(e.ctx.dataSekarang.gaji[0].riwayat.length, 1); assert.equal(e.ctx.dataSekarang.audit.length, 1);
+  e.state.gagal = false; e.setujui(); assert.throws(e.setujui, /sudah berubah/); assert.equal(e.state.writes, 2);
+});
+
+test('persetujuan tidak mereset penyimpanan rusak atau menerima snapshot kosong', () => {
+  const e = persetujuan(); e.state.raw = 'broken'; assert.throws(e.setujui, /tidak dapat dibaca/); assert.equal(e.state.raw, 'broken');
+  const kosong = persetujuan(); assert.throws(() => kosong.ctx.setujuiGajiBulan('2026-11', 'MGR01', ''), /berubah sejak ditinjau/);
 });

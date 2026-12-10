@@ -150,6 +150,13 @@
   .gajiadmin .tabel .orang { min-width: 0; }
 }
 .gajiadmin [hidden] { display: none; }
+.gajimanajemen #judulpersetujuangaji { font-size: 17px; }
+.gajimanajemen .jumlahpersetujuangaji { margin: 6px 0 16px; }
+.gajimanajemen .kepalakartu h3 { font-size: 13.5px; font-weight: 600; color: var(--kuning); }
+.gajimanajemen .kepalakartu p { overflow-wrap: anywhere; }
+.gajimanajemen .kepalakartu button { min-height: 44px; font-size: 13.5px; white-space: normal; }
+.gajimanajemen .rincianpersetujuangaji summary { padding: 12px 18px; font-size: 13.5px; color: var(--biru); cursor: pointer; }
+.gajimanajemen .tabelringkasgaji { min-width: 0; }
 
 @media (max-width: 1000px) {
   .rekapabsensi .ikhtisarabsensi { grid-template-columns: minmax(0, 1fr); }
