@@ -10,28 +10,89 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/umum.css" />
   <link rel="stylesheet" href="../css/operator.css" />
+  <link rel="stylesheet" href="../css/sio.css" />
 </head>
 <body class="hp">
   <a class="loncat" href="#isi">Langsung ke isi</a>
   <div class="layarhp">
     <header class="atas" id="atas"></header>
 
-    <main class="isihp" id="isi">
+    <main class="isihp halamansio" id="isi">
       <div class="judulhp">
         <h1>Sertifikat SIO</h1>
       </div>
-      <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/sio</code> oleh Orang 2.<br>
-        Isi: SIO aktif, cara memperbarui, unggah SIO baru.
-      </div>
+
+      <div id="peringatansio" role="status"></div>
+
+      <section class="kartu" aria-labelledby="judulsioaktif">
+        <div class="kepalakartu">
+          <h2 id="judulsioaktif">SIO aktif</h2>
+          <span id="statussio"></span>
+        </div>
+        <ul class="daftar">
+          <li><span>Nomor</span><b class="mono" id="nomorsio"></b></li>
+          <li><span>Jenis alat</span><b id="jenissio"></b></li>
+          <li><span>Berlaku sampai</span><b id="sampaisio"></b></li>
+          <li><span>Sisa</span><b id="sisasio"></b></li>
+        </ul>
+      </section>
+
+      <section class="kartu" aria-labelledby="judullangkahsio">
+        <div class="kepalakartu"><h2 id="judullangkahsio">Cara memperbarui SIO</h2></div>
+        <div class="isikartu">
+          <ol class="langkahsio" id="langkahsio"></ol>
+        </div>
+      </section>
+
+      <!-- form unggah, disembunyikan kalau masih ada yang ditinjau -->
+      <section class="kartu" id="kartuunggah" aria-labelledby="judulunggahsio">
+        <div class="kepalakartu"><h2 id="judulunggahsio">Unggah SIO baru</h2></div>
+        <form class="isikartu formsio" id="formsio" novalidate>
+          <div class="isian">
+            <label for="nomorsiobaru">Nomor SIO baru <span class="wajib">*</span></label>
+            <input type="text" id="nomorsiobaru" name="nomor" placeholder="SIO/EXC/2026/4421" autocomplete="off" aria-describedby="petunjuknomorsio salahnomorsio" />
+            <p class="petunjuk" id="petunjuknomorsio">Tulis persis seperti di kartu SIO.</p>
+            <p class="pesansalah" id="salahnomorsio"></p>
+          </div>
+          <div class="isian">
+            <label for="sampaisiobaru">Berlaku sampai <span class="wajib">*</span></label>
+            <input type="date" id="sampaisiobaru" name="sampai" aria-describedby="salahsampaisio" />
+            <p class="pesansalah" id="salahsampaisio"></p>
+          </div>
+          <div class="isian">
+            <span class="label" id="labelfotosio">Foto SIO baru <span class="wajib">*</span></span>
+            <div class="ambilfoto">
+              <span id="ikonfotosio"></span>
+              <span>Foto kartu SIO</span>
+              <small>Bagian depan, nomor dan tanggal harus terbaca.</small>
+              <input type="file" id="fotosio" name="foto" accept="image/*" aria-labelledby="labelfotosio" aria-describedby="salahfotosio" />
+            </div>
+            <div class="pratinjau" id="pratinjausio" hidden></div>
+            <p class="pesansalah" id="salahfotosio"></p>
+          </div>
+        </form>
+      </section>
+
+      <!-- tampil kalau SIO baru sudah dikirim dan menunggu admin -->
+      <section class="kartu" id="kartuditinjau" aria-labelledby="judulditinjau" hidden>
+        <div class="kepalakartu">
+          <h2 id="judulditinjau" tabindex="-1">SIO baru yang dikirim</h2>
+          <span id="pillditinjau"></span>
+        </div>
+        <div class="isikartu ajuansio" id="isiditinjau"></div>
+      </section>
     </main>
 
+    <div class="tombolbawah" id="bawahsio">
+      <button class="tombol utama penuh" type="submit" form="formsio" id="kirimsio">Kirim untuk verifikasi</button>
+    </div>
     <nav class="menubawah" id="menubawah" aria-label="Menu operator"></nav>
   </div>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/sio.js"></script>
+  <script src="../js/operator/sio-unggah.js"></script>
   <script src="../js/operator/sio.js"></script>
 </body>
 </html>
