@@ -4,6 +4,39 @@ if (sesi) {
   if (cariOperator(sesi.id)) pasangAtasOperator('gaji');
   judulHalaman('Gaji saya');
   tampilGajiLalu();
+  tampilEstimasiGaji();
+}
+
+function tampilEstimasiGaji() {
+  var bulan = bulanDari(hariIni()), isi = el('isiestimasigaji');
+  el('judulestimasigaji').textContent = 'Estimasi ' + namaBulan(bulan);
+  el('statusestimasigaji').replaceChildren();
+  isi.replaceChildren();
+  try {
+    var d = ambilData(), op = cariOperator(sesi.id);
+    if (!op) throw new Error('Data operator tidak ditemukan. Hubungi Admin untuk memeriksa akun kamu.');
+    var hasil = hitungGajiBulan(bulan, Object.assign({}, d, { operator: [op] })), r = hasil.rincian[0];
+    el('statusestimasigaji').innerHTML = hasil.lengkap ? pill('berjalan') : pill('menunggu', 'Data belum lengkap');
+    var baris = [
+      ['Hari kerja biasa · ' + r.hariBiasa + ' hari', rupiah(r.upahPokok)],
+      ['Lembur Sabtu/Minggu · ' + r.hariAkhirPekan + ' hari', rupiah(r.lembur)],
+      ['Potongan terlambat · ' + r.terlambat + ' kali', rupiah(-r.potongan)]
+    ];
+    if (hasil.kebijakan.sakitDibayar) baris.push(['Sakit dibayar · ' + r.sakitDibayar + ' hari', rupiah(r.upahSakit)]);
+    baris.push(['Total sementara', rupiah(r.total)]);
+    isi.innerHTML = '<dl class="rincianslip">' + baris.map(function (b) {
+      return '<div><dt>' + aman(b[0]) + '</dt><dd>' + aman(b[1]) + '</dd></div>';
+    }).join('') + '</dl><p class="petunjuk">Dihitung sampai <time datetime="' + aman(hasil.tanggalAcuan) + '">' +
+      aman(tglLengkap(hasil.tanggalAcuan)) + '</time>. Angka dapat berubah mengikuti absensi dan kebijakan. Pekerjaan mendatang belum dihitung.</p>' +
+      (!hasil.lengkap ? '<p class="pesanslip" role="status">Data jadwal atau absensi belum lengkap. Estimasi masih parsial; hubungi Admin untuk pemeriksaan.</p>' : '');
+  } catch (err) {
+    el('statusestimasigaji').innerHTML = pill('nonaktif', 'Belum tersedia');
+    var pesan = document.createElement('p');
+    pesan.className = 'pesanslip';
+    pesan.setAttribute('role', 'status');
+    pesan.textContent = err.message;
+    isi.replaceChildren(pesan);
+  }
 }
 
 function tampilGajiLalu() {
