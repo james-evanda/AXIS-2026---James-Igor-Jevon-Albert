@@ -271,6 +271,39 @@ function simpanKeputusanGaji(bulan, idManajemen, rekapDitinjau, status, catatan)
   return g;
 }
 
+function tandaiGajiDibayar(bulan, idAdmin, rekapDitinjau) {
+  var aktif = ambilSesi();
+  if (!aktif || aktif.peran !== 'admin' || aktif.id !== idAdmin) throw new Error('Sesi Admin telah berubah. Masuk kembali sebelum mencatat pembayaran.');
+  var mentah, terbaru;
+  try { mentah = localStorage.getItem(KUNCI_DATA); terbaru = JSON.parse(mentah); }
+  catch (err) { throw new Error('Data gaji tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.'); }
+  if (!terbaru || !Array.isArray(terbaru.gaji) || !Array.isArray(terbaru.audit) || !terbaru.akun || !terbaru.akun.admin) throw new Error('Data gaji tidak tersedia atau tidak lengkap.');
+  var admin = terbaru.akun.admin;
+  if (aktif.id !== admin.id) throw new Error('Akun tidak berwenang mencatat pembayaran gaji.');
+  dataSekarang = terbaru;
+  var cocok = terbaru.gaji.filter(function (g) { return g.bulan === bulan; }), g = cocok[0];
+  if (cocok.length !== 1 || g.status !== 'disetujui') throw new Error('Hanya gaji disetujui yang dapat ditandai dibayar. Periksa status terbaru.');
+  periksaRekapGaji(g);
+  if (!g.jumlahOperator || !g.lengkap || !g.selesai || g.bulan >= bulanDari(hariIni()) || !Array.isArray(g.riwayat) ||
+      !Number.isFinite(g.diputus) || g.diputus <= 0 || !Number.isFinite(new Date(g.diputus).getTime()) ||
+      !g.diputusOleh || typeof g.diputusOleh.id !== 'string' || !g.diputusOleh.id || g.dibayar != null) {
+    throw new Error('Data persetujuan atau pembayaran gaji tidak valid. Periksa kembali rekap.');
+  }
+  if (typeof rekapDitinjau !== 'string' || JSON.stringify(g) !== rekapDitinjau) throw new Error('Rekap berubah sejak ditinjau. Periksa kembali rincian dan konfirmasikan ulang pembayaran.');
+  g.status = 'dibayar';
+  g.dibayar = Date.now();
+  g.dibayarOleh = { id: admin.id, nama: admin.nama };
+  g.riwayat.push({ waktu: g.dibayar, oleh: admin.nama, teks: 'Menandai gaji ' + bulan + ' sudah dibayar.' });
+  try {
+    catat(admin.nama, 'admin', 'Menandai gaji ' + bulan + ' (' + g.id + '), revisi ' + g.revisi + ' sudah dibayar: ' + rupiah(g.total) + ' untuk ' + g.jumlahOperator + ' operator.');
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
+  } catch (err) {
+    dataSekarang = JSON.parse(mentah);
+    throw new Error('Status pembayaran belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
+  }
+  return g;
+}
+
 // Tampilan bersama menggunakan angka dari hasil/snapshot, bukan menghitung ulang sumbernya.
 function tampilTabelGaji(hasil, wadah, opsi) {
   opsi = opsi || {};

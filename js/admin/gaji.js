@@ -2,6 +2,7 @@
 var sesi = wajibLogin('admin');
 var rekapGajiDitinjau = null;
 var pratinjauRevisiGaji = null;
+var pembayaranGajiDitinjau = null;
 if (sesi) {
   pasangAtasKantor('admin', 'gaji');
   judulHalaman('Penggajian');
@@ -15,6 +16,7 @@ if (sesi) {
   });
   el('bulangaji').addEventListener('change', function () { pratinjauRevisiGaji = null; tampilGajiAdmin(); });
   el('ajukangaji').addEventListener('click', konfirmasiAjukanGaji);
+  el('bayargaji').addEventListener('click', konfirmasiBayarGaji);
   el('hitungulanggaji').addEventListener('click', function () {
     try { pratinjauRevisiGaji = siapkanRevisiGaji(el('bulangaji').value, sesi.id); }
     catch (err) { pratinjauRevisiGaji = null; kabari(err.message, 'gagal'); }
@@ -25,6 +27,8 @@ if (sesi) {
 }
 
 function tampilGajiAdmin() {
+  pembayaranGajiDitinjau = null;
+  el('bayargaji').hidden = true;
   rekapGajiDitinjau = null;
   el('ajukangaji').hidden = true;
   el('ajukangaji').textContent = 'Ajukan ke Manajemen';
@@ -83,6 +87,12 @@ function tampilGajiAdmin() {
     } else if (tersimpan) {
       judul = 'Rekap ' + namaBulan(bulan) + ' · ' + labelStatus(status);
       pesan = status === 'ditolak' ? 'Catatan Manajemen: ' + (hasil.catatan || 'Belum dicatat.') + '\nAngka yang ditinjau tetap disimpan. Periksa catatan sebelum perbaikan.' : 'Menampilkan angka dan kebijakan dari rekap tersimpan.';
+      if (status === 'disetujui') pesan = 'Sudah disetujui Manajemen. Tandai dibayar setelah pembayaran selesai; angka yang disetujui tetap terkunci.';
+      if (status === 'dibayar') {
+        pesan = 'Sudah dibayar' + (Number.isFinite(hasil.dibayar) && Number.isFinite(new Date(hasil.dibayar).getTime()) ? ' ' + waktu(hasil.dibayar) : '') +
+          (hasil.dibayarOleh ? ' · Dicatat oleh ' + hasil.dibayarOleh.nama : '') + '. Angka dan riwayat revisi tetap tersimpan.';
+        el('keterangangaji').className = 'catatan hijau keterangangaji';
+      }
     } else if (!hasil.jumlahOperator) {
       judul = 'Belum ada operator'; pesan = 'Belum ada operator untuk dihitung pada periode ini.';
     } else if (!lengkap) {
@@ -98,6 +108,10 @@ function tampilGajiAdmin() {
     el('ringkasangaji').hidden = false;
     el('hitungulanggaji').hidden = !tersimpan || tersimpan.status !== 'ditolak';
     el('batalrevisigaji').hidden = !revisi;
+    if (tersimpan && !revisi && status === 'disetujui') {
+      pembayaranGajiDitinjau = tersimpan;
+      el('bayargaji').hidden = false;
+    }
     if ((!tersimpan || revisi) && hasil.dapatDiajukan) {
       rekapGajiDitinjau = hasil;
       el('ajukangaji').hidden = false;
@@ -109,6 +123,21 @@ function tampilGajiAdmin() {
     el('keterangangaji').className = 'catatan merah keterangangaji';
     el('keterangangaji').setAttribute('role', 'alert');
   }
+}
+
+function konfirmasiBayarGaji() {
+  if (!pembayaranGajiDitinjau) return;
+  var g = pembayaranGajiDitinjau, ditinjau = JSON.stringify(g), bulan = g.bulan;
+  konfirmasi('Tandai gaji sudah dibayar?', 'Gaji ' + aman(namaBulan(bulan)) + ': ' + aman(rupiah(g.total)) + ' untuk ' + aman(g.jumlahOperator) +
+    ' operator. Pastikan pembayaran telah selesai. Tindakan ini mencatat status pembayaran dan tidak mengubah angka yang disetujui.', 'Tandai dibayar', function () {
+    var pesan, gagal = false;
+    try { tandaiGajiDibayar(bulan, sesi.id, ditinjau); pesan = 'Gaji ' + namaBulan(bulan) + ' ditandai sudah dibayar.'; }
+    catch (err) { pesan = err.message; gagal = true; }
+    tampilGajiAdmin();
+    pasangAtasKantor('admin', 'gaji');
+    (el('bayargaji').hidden ? el('bulangaji') : el('bayargaji')).focus();
+    kabari(pesan, gagal ? 'gagal' : 'sukses');
+  });
 }
 
 function konfirmasiAjukanGaji() {
