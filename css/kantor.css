@@ -131,6 +131,22 @@
 .gajiadmin .angkagaji dd { margin: 2px 0 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .gajiadmin #potongangaji { color: var(--merah); }
 .gajiadmin .kebijakangaji { padding: 0 18px 16px; }
+.gajiadmin .tabel { font-size: 13px; }
+.gajiadmin .tabel .orang { display: block; min-width: 130px; }
+.gajiadmin .tabel .orang small { display: block; }
+.gajiadmin .tabel td > *, .gajiadmin .tabel tfoot th { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.gajiadmin .tabel .potongantabelgaji { color: var(--merah); }
+.gajiadmin .tabel .totaltabelgaji { font-weight: 600; }
+.gajiadmin .tabel tfoot th { background: var(--putih2); padding: 12px 14px; border-top: 1px solid var(--garis); text-align: left; }
+@media (min-width: 761px) {
+  .gajiadmin .tabel { min-width: 1050px; }
+}
+@media (max-width: 760px) {
+  .gajiadmin .tabel.bisatumpuk tfoot { display: block; }
+  .gajiadmin .tabel.bisatumpuk tfoot th { display: block; width: 100%; }
+  .gajiadmin .tabel.bisatumpuk td { white-space: normal; }
+  .gajiadmin .tabel .orang { min-width: 0; }
+}
 .gajiadmin [hidden] { display: none; }
 
 @media (max-width: 1000px) {

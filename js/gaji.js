@@ -97,3 +97,57 @@ function hitungGajiBulan(bulan, data, tanggalAcuan) {
     kebijakan: kebijakan, jumlahOperator: rincian.length, rincian: rincian, ringkasan: ringkasan, total: ringkasan.total, masalah: masalah
   };
 }
+
+// Tampilan bersama menggunakan angka dari hasil/snapshot, bukan menghitung ulang sumbernya.
+function tampilTabelGaji(hasil, wadah) {
+  var bidang = ['hariBiasa', 'hariAkhirPekan', 'terlambat', 'tidakMasuk', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'];
+  var jumlah = {}, id = new Set();
+  bidang.forEach(function (nama) { jumlah[nama] = 0; });
+  if (!Array.isArray(hasil.rincian) || hasil.rincian.length !== hasil.jumlahOperator) throw new Error('Rincian operator gaji tidak lengkap.');
+  hasil.rincian.forEach(function (r) {
+    if (!r || typeof r.opId !== 'string' || !r.opId || id.has(r.opId) ||
+        !bidang.every(function (nama) { return Number.isSafeInteger(r[nama]) && r[nama] >= 0; }) ||
+        r.total !== r.upahPokok + r.lembur + r.upahSakit - r.potongan || (!hasil.kebijakan.sakitDibayar && r.upahSakit !== 0)) throw new Error('Rincian operator gaji tidak valid.');
+    id.add(r.opId);
+    bidang.forEach(function (nama) {
+      jumlah[nama] += r[nama];
+      if (!Number.isSafeInteger(jumlah[nama])) throw new Error('Jumlah rincian gaji melampaui batas angka yang aman.');
+    });
+  });
+  if (!bidang.every(function (nama) { return jumlah[nama] === hasil.ringkasan[nama]; })) {
+    throw new Error('Jumlah rincian operator tidak sesuai ringkasan gaji.');
+  }
+  var kolom = [['Operator'], ['Hari biasa', 'angka'], ['Sab/Min', 'angka'], ['Terlambat', 'angka'], ['Tidak masuk', 'angka'], ['Upah pokok', 'angka'], ['Lembur', 'angka']];
+  if (hasil.kebijakan.sakitDibayar) kolom.push(['Upah sakit', 'angka']);
+  kolom.push(['Potongan', 'angka potongantabelgaji'], ['Total', 'angka totaltabelgaji']);
+  function sel(r, pertama) {
+    var isi = [pertama, String(r.hariBiasa), String(r.hariAkhirPekan), String(r.terlambat), String(r.tidakMasuk), rupiah(r.upahPokok), rupiah(r.lembur)];
+    if (hasil.kebijakan.sakitDibayar) isi.push(rupiah(r.upahSakit));
+    isi.push(rupiah(-r.potongan), rupiah(r.total));
+    return isi;
+  }
+  var baris = hasil.rincian.slice().sort(function (a, b) { return b.total - a.total || a.opId.localeCompare(b.opId); }).map(function (r) {
+    var isi = sel(r, '<span class="orang"><b>' + aman(r.nama || r.opId) + '</b><small>' + aman(r.opId) + ' · ' + aman(namaJenis(r.jenis)) + '</small></span>');
+    return isi.map(function (teks, i) { return i ? '<span>' + aman(teks) + '</span>' : teks; });
+  });
+  wadah.innerHTML = tabel(kolom, baris, 'Belum ada operator untuk periode ini.');
+  var hasilTabel = wadah.querySelector('table');
+  if (!hasilTabel) return;
+  hasilTabel.classList.add('bisatumpuk');
+  hasilTabel.setAttribute('aria-describedby', 'kebijakangaji');
+  var caption = hasilTabel.createCaption();
+  caption.className = 'sembunyi';
+  caption.textContent = 'Rincian gaji ' + namaBulan(hasil.bulan) + '. Hari biasa dan Sab/Min dihitung terpisah. Tidak masuk adalah hari yang tidak dibayar.';
+  var total = sel(hasil.ringkasan, 'Total ' + hasil.jumlahOperator + ' operator');
+  var footer = hasilTabel.createTFoot().insertRow();
+  total.forEach(function (teks, i) {
+    var cell = document.createElement(i ? 'td' : 'th');
+    if (!i) cell.setAttribute('scope', 'row');
+    cell.setAttribute('data-label', kolom[i][0]);
+    cell.className = kolom[i][1] || '';
+    var isi = document.createElement('span');
+    isi.textContent = teks;
+    cell.appendChild(isi);
+    footer.appendChild(cell);
+  });
+}

@@ -24,6 +24,7 @@ function tampilGajiAdmin() {
     el(id).classList.toggle('aktif', aktif);
   });
   el('ringkasangaji').hidden = true;
+  el('rincianoperatorgaji').replaceChildren();
   el('trackergaji').replaceChildren();
   el('keterangangaji').className = 'catatan kuning keterangangaji';
   el('keterangangaji').setAttribute('role', 'status');
@@ -40,6 +41,7 @@ function tampilGajiAdmin() {
       throw new Error('Rekap gaji tidak lengkap atau tidak valid. Periksa data sebelum melanjutkan.');
     }
     var lengkap = tersimpan ? true : hasil.lengkap;
+    tampilTabelGaji(hasil, el('rincianoperatorgaji'));
     el('trackergaji').innerHTML = lengkap ? tracker(['Dihitung', 'Diajukan Admin', 'Disetujui Manajemen', 'Dibayar'], tahap[status]) : '';
     el('trackergaji').classList.toggle('gajidibayar', status === 'dibayar');
     el('judulringkasangaji').textContent = (bulan === kini && !tersimpan ? 'Estimasi ' : 'Rekap ') + namaBulan(bulan);
