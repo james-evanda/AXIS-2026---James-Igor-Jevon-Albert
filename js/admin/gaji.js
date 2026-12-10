@@ -1,5 +1,6 @@
 // Penggajian (admin)
 var sesi = wajibLogin('admin');
+var rekapGajiDitinjau = null;
 if (sesi) {
   pasangAtasKantor('admin', 'gaji');
   judulHalaman('Penggajian');
@@ -11,10 +12,13 @@ if (sesi) {
     });
   });
   el('bulangaji').addEventListener('change', tampilGajiAdmin);
+  el('ajukangaji').addEventListener('click', konfirmasiAjukanGaji);
   tampilGajiAdmin();
 }
 
 function tampilGajiAdmin() {
+  rekapGajiDitinjau = null;
+  el('ajukangaji').hidden = true;
   var bulan = el('bulangaji').value, kini = bulanDari(hariIni()), lalu = tambahBulan(kini, -1);
   el('bulangaji').max = kini;
   ['gajibulanlalu', 'gajibulanini'].forEach(function (id, i) {
@@ -68,15 +72,34 @@ function tampilGajiAdmin() {
     } else if (bulan === kini) {
       judul = 'Estimasi ' + namaBulan(bulan) + ' masih berjalan'; pesan = 'Dihitung sampai ' + tglLengkap(hasil.tanggalAcuan) + '. Pekerjaan mendatang belum dihitung. Pengajuan hanya tersedia setelah bulan berakhir.';
     } else {
-      judul = 'Rekap ' + namaBulan(bulan) + ' lengkap, belum diajukan'; pesan = 'Angka mengikuti data absensi dan kebijakan saat ini. Belum ada pengajuan tersimpan.';
+      judul = 'Rekap ' + namaBulan(bulan) + ' lengkap, belum diajukan'; pesan = 'Periksa rincian di bawah. Setelah diajukan, angka dan kebijakan dikunci untuk ditinjau Manajemen.';
     }
     el('judulpesangaji').textContent = judul;
     el('pesangaji').textContent = pesan;
     el('ringkasangaji').hidden = false;
+    if (!tersimpan && hasil.dapatDiajukan) {
+      rekapGajiDitinjau = hasil;
+      el('ajukangaji').hidden = false;
+    }
   } catch (err) {
     el('judulpesangaji').textContent = 'Rekap belum dapat ditampilkan';
     el('pesangaji').textContent = err.message;
     el('keterangangaji').className = 'catatan merah keterangangaji';
     el('keterangangaji').setAttribute('role', 'alert');
   }
+}
+
+function konfirmasiAjukanGaji() {
+  if (!rekapGajiDitinjau) return;
+  var bulan = rekapGajiDitinjau.bulan, ditinjau = JSON.stringify(rekapGajiDitinjau);
+  konfirmasi('Ajukan gaji ke Manajemen?', 'Gaji ' + aman(namaBulan(bulan)) + ': ' + aman(rupiah(rekapGajiDitinjau.total)) +
+    ' untuk ' + aman(rekapGajiDitinjau.jumlahOperator) + ' operator. Angka, rincian absensi, identitas operator, dan kebijakan akan dikunci. Pengajuan ini belum menandai gaji disetujui atau dibayar.', 'Ajukan', function () {
+    var pesan, gagal = false;
+    try { ajukanGajiBulan(bulan, sesi.id, ditinjau); pesan = 'Gaji ' + namaBulan(bulan) + ' diajukan ke Manajemen.'; }
+    catch (err) { pesan = err.message; gagal = true; }
+    tampilGajiAdmin();
+    pasangAtasKantor('admin', 'gaji');
+    (el('ajukangaji').hidden ? el('bulangaji') : el('ajukangaji')).focus();
+    kabari(pesan, gagal ? 'gagal' : 'sukses');
+  });
 }

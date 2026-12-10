@@ -138,3 +138,62 @@ test('data demo proyek yang sudah ditarik tetap lengkap, tanpa perubahan data/ca
     assert.equal(JSON.stringify(d), sebelum); assert.equal(app.dataSekarang, cache); assert.equal(d.gaji.length, 0);
   } finally { app.hariIni = hariAsli; }
 });
+
+function pengajuan() {
+  const d = contoh(); masuk(d, '2026-11-02');
+  Object.assign(d, { gaji: [], audit: [], akun: { admin: { id: 'ADM01', nama: 'Rina' } } });
+  const state = { raw: JSON.stringify(d), gagal: false, writes: 0 };
+  const ctx = vm.createContext({ document: { addEventListener() {} }, localStorage: {
+    getItem(key) { return key === 'albera:sesi' ? JSON.stringify({ id: 'ADM01', peran: 'admin' }) : state.raw; },
+    setItem(key, value) { if (state.gagal) throw new Error('full'); state.raw = value; state.writes++; }
+  } });
+  for (const file of ['js/umum.js', 'js/data.js', 'js/gaji.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), ctx);
+  ctx.hariIni = () => '2026-12-10';
+  const ditinjau = JSON.stringify(ctx.hitungGajiBulan('2026-11', d));
+  return { ctx, state, ditinjau, kirim: () => ctx.ajukanGajiBulan('2026-11', 'ADM01', ditinjau) };
+}
+
+test('pengajuan menyimpan snapshot, metadata, riwayat dan satu audit dalam satu write', () => {
+  const e = pengajuan(), r = e.kirim(), simpan = JSON.parse(e.state.raw);
+  assert.equal(e.state.writes, 1); assert.equal(simpan.gaji.length, 1); assert.equal(simpan.audit.length, 1);
+  assert.equal(r.status, 'diajukan'); assert.equal(r.total, 300000); assert.equal(r.revisi, 1);
+  assert.equal(r.diajukanOleh.id, 'ADM01'); assert.equal(r.diajukanOleh.nama, 'Rina');
+  assert.ok(r.diajukan > 0); assert.equal(r.diputus, null); assert.equal(r.dibayar, null);
+  assert.equal(r.riwayat.length, 1); assert.match(simpan.audit[0].teks, /GJ-2026-11/);
+  simpan.operator[0].nama = 'Diubah'; simpan.kebijakan.upahHarian = 1; simpan.absen = [];
+  assert.equal(simpan.gaji[0].rincian[0].nama, 'Budi'); assert.equal(simpan.gaji[0].kebijakan.upahHarian, 300000);
+  assert.equal(simpan.gaji[0].total, 300000);
+});
+
+test('pengajuan tidak menduplikasi atau menimpa bulan tersimpan pada status apa pun', () => {
+  for (const status of ['dihitung', 'diajukan', 'disetujui', 'ditolak', 'dibayar']) {
+    const e = pengajuan(), d = JSON.parse(e.state.raw); d.gaji.push({ bulan: '2026-11', status }); e.state.raw = JSON.stringify(d);
+    const sebelum = e.state.raw; assert.throws(e.kirim, /sudah tersimpan/); assert.equal(e.state.raw, sebelum); assert.equal(e.state.writes, 0);
+  }
+});
+
+test('perubahan kebijakan atau identitas setelah peninjauan perlu konfirmasi ulang', () => {
+  for (const ubah of [d => { d.kebijakan.upahHarian = 200000; }, d => { d.operator[0].nama = 'Nama baru'; }, d => { d.absen[0].status = 'terlambat'; }]) {
+    const e = pengajuan(), d = JSON.parse(e.state.raw); ubah(d); e.state.raw = JSON.stringify(d);
+    assert.throws(e.kirim, /Rekap berubah/); assert.equal(e.state.writes, 0);
+  }
+});
+
+test('pengajuan memeriksa bulan selesai, kelengkapan, izin Admin, dan data rusak', () => {
+  const e = pengajuan();
+  assert.throws(() => e.ctx.ajukanGajiBulan('2026-12', 'ADM01', ''), /setelah bulan/);
+  assert.throws(() => e.ctx.ajukanGajiBulan('2027-01', 'ADM01', ''), /belum dimulai/);
+  assert.throws(() => e.ctx.ajukanGajiBulan('2026-11', 'OP001', e.ditinjau), /Sesi Admin/);
+  let d = JSON.parse(e.state.raw); delete d.jadwal['2026-11']; e.state.raw = JSON.stringify(d);
+  assert.throws(e.kirim, /belum lengkap/);
+  e.state.raw = 'broken'; assert.throws(e.kirim, /tidak dapat dibaca/); assert.equal(e.state.raw, 'broken');
+  assert.equal(e.state.writes, 0);
+});
+
+test('write gagal mengembalikan cache tanpa payroll atau audit parsial, lalu dapat dicoba lagi', () => {
+  const e = pengajuan(), sebelum = e.state.raw; e.state.gagal = true;
+  assert.throws(e.kirim, /belum tersimpan/); assert.equal(e.state.raw, sebelum);
+  assert.equal(e.ctx.dataSekarang.gaji.length, 0); assert.equal(e.ctx.dataSekarang.audit.length, 0);
+  e.state.gagal = false; e.kirim(); assert.equal(e.state.writes, 1);
+  assert.throws(e.kirim, /sudah tersimpan/); assert.equal(e.state.writes, 1);
+});

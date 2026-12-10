@@ -98,6 +98,43 @@ function hitungGajiBulan(bulan, data, tanggalAcuan) {
   };
 }
 
+function ajukanGajiBulan(bulan, idAdmin, rekapDitinjau) {
+  var aktif = ambilSesi();
+  if (!aktif || aktif.peran !== 'admin' || aktif.id !== idAdmin) throw new Error('Sesi Admin telah berubah. Masuk kembali sebelum mengajukan gaji.');
+  var mentah, terbaru;
+  try { mentah = localStorage.getItem(KUNCI_DATA); terbaru = JSON.parse(mentah); }
+  catch (err) { throw new Error('Data gaji tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.'); }
+  if (!terbaru || !Array.isArray(terbaru.gaji) || !Array.isArray(terbaru.audit) || !terbaru.akun || !terbaru.akun.admin) {
+    throw new Error('Data gaji tidak tersedia atau tidak lengkap. Muat ulang halaman sebelum mencoba lagi.');
+  }
+  var admin = terbaru.akun.admin;
+  if (aktif.id !== admin.id) throw new Error('Akun tidak berwenang mengajukan gaji.');
+  dataSekarang = terbaru;
+  if (terbaru.gaji.some(function (g) { return g.bulan === bulan; })) throw new Error('Rekap bulan ini sudah tersimpan. Pengajuan tidak boleh diduplikasi atau ditimpa.');
+  var hasil = hitungGajiBulan(bulan, terbaru);
+  if (!hasil.selesai) throw new Error('Pengajuan hanya tersedia setelah bulan penggajian berakhir.');
+  if (!hasil.dapatDiajukan) throw new Error('Rekap belum lengkap. Periksa jadwal, absensi, dan daftar operator sebelum mengajukan.');
+  if (typeof rekapDitinjau !== 'string' || JSON.stringify(hasil) !== rekapDitinjau) {
+    throw new Error('Rekap berubah sejak ditinjau. Periksa angka terbaru dan konfirmasikan kembali pengajuan.');
+  }
+  var sekarang = Date.now();
+  var pengajuan = Object.assign({}, hasil, {
+    id: 'GJ-' + bulan, status: 'diajukan', revisi: 1, dibuat: sekarang, diajukan: sekarang,
+    diajukanOleh: { id: admin.id, nama: admin.nama }, diputus: null, dibayar: null, catatan: '',
+    riwayat: [{ waktu: sekarang, oleh: admin.nama, teks: 'Mengajukan gaji ' + bulan + ' untuk ' + hasil.jumlahOperator + ' operator.' }]
+  });
+  terbaru.gaji.push(pengajuan);
+  try {
+    catat(admin.nama, 'admin', 'Mengajukan gaji ' + bulan + ' (' + pengajuan.id + ') untuk ' + hasil.jumlahOperator + ' operator: ' + rupiah(hasil.total) + '.');
+    // Angka, kebijakan, identitas, riwayat, dan audit disimpan dalam satu write.
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
+  } catch (err) {
+    dataSekarang = JSON.parse(mentah);
+    throw new Error('Pengajuan gaji belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
+  }
+  return pengajuan;
+}
+
 // Tampilan bersama menggunakan angka dari hasil/snapshot, bukan menghitung ulang sumbernya.
 function tampilTabelGaji(hasil, wadah) {
   var bidang = ['hariBiasa', 'hariAkhirPekan', 'terlambat', 'tidakMasuk', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'];
