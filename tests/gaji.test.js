@@ -294,3 +294,62 @@ test('penolakan gagal simpan tidak meninggalkan catatan, keputusan, riwayat atau
   e.state.gagal = false; e.ctx.tolakGajiBulan('2026-11', 'MGR01', e.snapshot, 'Periksa kembali rekap');
   assert.equal(e.state.writes, 2);
 });
+
+function revisiGaji() {
+  const e = persetujuan();
+  e.ctx.tolakGajiBulan('2026-11', 'MGR01', e.snapshot, 'Periksa absensi tanggal 2.');
+  e.state.sesi = { id: 'ADM01', peran: 'admin' };
+  e.lama = JSON.parse(e.state.raw).gaji[0];
+  e.preview = () => e.ctx.siapkanRevisiGaji('2026-11', 'ADM01');
+  e.ulang = p => e.ctx.ajukanUlangGajiBulan('2026-11', 'ADM01', JSON.stringify(p.hasil), p.sebelumnya);
+  return e;
+}
+
+test('pratinjau revisi memakai data terbaru tanpa mengubah gaji ditolak atau audit', () => {
+  const e = revisiGaji(), d = JSON.parse(e.state.raw); d.kebijakan.upahHarian = 200000; e.state.raw = JSON.stringify(d);
+  const sebelum = e.state.raw, p = e.preview();
+  assert.equal(p.hasil.total, 200000); assert.equal(JSON.parse(p.sebelumnya).total, 300000);
+  assert.equal(e.state.raw, sebelum); assert.equal(e.state.writes, 2);
+});
+
+test('pengajuan ulang mengarsipkan revisi ditolak lengkap dan menghapus keputusan aktif', () => {
+  const e = revisiGaji(), d = JSON.parse(e.state.raw); d.kebijakan.upahHarian = 200000; d.operator[0].nama = 'Budi Baru'; e.state.raw = JSON.stringify(d);
+  const hasil = e.ulang(e.preview());
+  assert.equal(hasil.status, 'diajukan'); assert.equal(hasil.revisi, 2); assert.equal(hasil.total, 200000);
+  assert.equal(hasil.rincian[0].nama, 'Budi Baru'); assert.equal(hasil.id, e.lama.id); assert.equal(hasil.dibuat, e.lama.dibuat);
+  assert.equal(hasil.catatan, ''); assert.equal(hasil.diputus, null); assert.equal(hasil.diputusOleh, null); assert.equal(hasil.dibayar, null);
+  assert.equal(JSON.stringify(hasil.arsipRevisi[0]), JSON.stringify(e.lama));
+  assert.equal(hasil.riwayat.length, 3); assert.equal(JSON.parse(e.state.raw).audit.length, 3);
+  assert.equal(JSON.parse(e.state.raw).gaji.length, 1);
+});
+
+test('revisi berulang mempertahankan arsip berurutan tanpa arsip bersarang', () => {
+  const e = revisiGaji(); e.ulang(e.preview()); e.state.sesi = { id: 'MGR01', peran: 'manajemen' };
+  const g = JSON.parse(e.state.raw).gaji[0]; e.ctx.tolakGajiBulan('2026-11', 'MGR01', JSON.stringify(g), 'Periksa rincian sekali lagi.');
+  e.state.sesi = { id: 'ADM01', peran: 'admin' }; const hasil = e.ulang(e.preview());
+  assert.equal(hasil.revisi, 3); assert.equal(hasil.arsipRevisi.length, 2);
+  assert.equal(hasil.arsipRevisi[0].revisi, 1); assert.equal(hasil.arsipRevisi[1].revisi, 2);
+  assert.equal(hasil.arsipRevisi[1].arsipRevisi, undefined);
+});
+
+test('sumber atau penolakan berubah setelah preview harus ditinjau ulang', () => {
+  const e = revisiGaji(), p = e.preview(), d = JSON.parse(e.state.raw); d.kebijakan.upahHarian = 200000; e.state.raw = JSON.stringify(d);
+  assert.throws(() => e.ulang(p), /Perhitungan berubah/);
+  const lain = revisiGaji(), q = lain.preview(), data = JSON.parse(lain.state.raw); data.gaji[0].catatan = 'Catatan terbaru.'; lain.state.raw = JSON.stringify(data);
+  assert.throws(() => lain.ulang(q), /Revisi gaji berubah/);
+  assert.equal(e.state.writes, 2); assert.equal(lain.state.writes, 2);
+});
+
+test('revisi membatasi status/peran, memblokir data parsial, dan memulihkan kegagalan simpan', () => {
+  for (const status of ['diajukan', 'disetujui', 'dibayar', 'dihitung']) {
+    const e = revisiGaji(), d = JSON.parse(e.state.raw); d.gaji[0].status = status; e.state.raw = JSON.stringify(d);
+    assert.throws(e.preview, /Hanya gaji ditolak/); assert.equal(e.state.writes, 2);
+  }
+  const salah = revisiGaji(); salah.state.sesi = { id: 'MGR01', peran: 'manajemen' }; assert.throws(salah.preview, /Sesi Admin/);
+  const parsial = revisiGaji(), d = JSON.parse(parsial.state.raw); delete d.jadwal['2026-11']; parsial.state.raw = JSON.stringify(d);
+  const p = parsial.preview(); assert.equal(p.hasil.lengkap, false); assert.throws(() => parsial.ulang(p), /belum lengkap/);
+  const e = revisiGaji(), q = e.preview(), sebelum = e.state.raw; e.state.gagal = true;
+  assert.throws(() => e.ulang(q), /belum tersimpan/); assert.equal(e.state.raw, sebelum);
+  assert.equal(e.ctx.dataSekarang.gaji[0].status, 'ditolak'); assert.equal(e.ctx.dataSekarang.gaji[0].arsipRevisi, undefined);
+  assert.equal(e.ctx.dataSekarang.audit.length, 2); e.state.gagal = false; e.ulang(q); assert.equal(e.state.writes, 3);
+});

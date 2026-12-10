@@ -135,6 +135,61 @@ function ajukanGajiBulan(bulan, idAdmin, rekapDitinjau) {
   return pengajuan;
 }
 
+function bacaGajiDitolak(bulan, idAdmin) {
+  var aktif = ambilSesi();
+  if (!aktif || aktif.peran !== 'admin' || aktif.id !== idAdmin) throw new Error('Sesi Admin telah berubah. Masuk kembali sebelum memperbaiki gaji.');
+  var mentah, data;
+  try { mentah = localStorage.getItem(KUNCI_DATA); data = JSON.parse(mentah); }
+  catch (err) { throw new Error('Data gaji tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.'); }
+  if (!data || !Array.isArray(data.gaji) || !Array.isArray(data.audit) || !data.akun || !data.akun.admin) throw new Error('Data gaji tidak tersedia atau tidak lengkap.');
+  if (aktif.id !== data.akun.admin.id) throw new Error('Akun tidak berwenang memperbaiki gaji.');
+  dataSekarang = data;
+  var cocok = data.gaji.filter(function (g) { return g.bulan === bulan; }), g = cocok[0];
+  if (cocok.length !== 1 || g.status !== 'ditolak') throw new Error('Hanya gaji ditolak yang dapat dihitung dan diajukan ulang. Periksa status terbaru.');
+  periksaRekapGaji(g);
+  if (!Number.isSafeInteger(g.revisi) || g.revisi < 1 || !Number.isSafeInteger(g.revisi + 1) || !Array.isArray(g.riwayat) ||
+      (g.arsipRevisi !== undefined && !Array.isArray(g.arsipRevisi))) throw new Error('Riwayat revisi gaji tidak valid.');
+  var arsip = g.arsipRevisi || [];
+  if (arsip.length !== g.revisi - 1) throw new Error('Riwayat revisi gaji tidak lengkap.');
+  arsip.forEach(function (lama, i) {
+    periksaRekapGaji(lama);
+    if (lama.bulan !== bulan || lama.revisi !== i + 1 || lama.status !== 'ditolak') throw new Error('Urutan arsip revisi gaji tidak valid.');
+  });
+  return { mentah: mentah, data: data, gaji: g };
+}
+
+function siapkanRevisiGaji(bulan, idAdmin) {
+  var sumber = bacaGajiDitolak(bulan, idAdmin);
+  return { sebelumnya: JSON.stringify(sumber.gaji), hasil: hitungGajiBulan(bulan, sumber.data) };
+}
+
+function ajukanUlangGajiBulan(bulan, idAdmin, rekapDitinjau, revisiDitinjau) {
+  var sumber = bacaGajiDitolak(bulan, idAdmin), data = sumber.data, lama = sumber.gaji;
+  if (JSON.stringify(lama) !== revisiDitinjau) throw new Error('Revisi gaji berubah sejak ditinjau. Periksa kembali status dan catatan Manajemen.');
+  var hasil = hitungGajiBulan(bulan, data);
+  if (!hasil.dapatDiajukan) throw new Error('Rekap belum lengkap atau bulan belum berakhir. Periksa sumber data sebelum mengajukan ulang.');
+  if (JSON.stringify(hasil) !== rekapDitinjau) throw new Error('Perhitungan berubah sejak ditinjau. Hitung ulang dan periksa angka terbaru sebelum mengajukan.');
+  // Arsip berisi satu snapshot per revisi, tanpa menyalin ulang arsip di dalam arsip.
+  var arsip = Object.assign({}, lama);
+  delete arsip.arsipRevisi;
+  var admin = data.akun.admin, sekarang = Date.now(), revisi = lama.revisi + 1;
+  var baru = Object.assign({}, hasil, {
+    id: lama.id, status: 'diajukan', revisi: revisi, dibuat: lama.dibuat, diajukan: sekarang,
+    diajukanOleh: { id: admin.id, nama: admin.nama }, diputus: null, diputusOleh: null, dibayar: null, catatan: '',
+    arsipRevisi: (lama.arsipRevisi || []).concat(arsip),
+    riwayat: lama.riwayat.concat({ waktu: sekarang, oleh: admin.nama, teks: 'Mengajukan ulang gaji ' + bulan + ', revisi ' + revisi + '.' })
+  });
+  data.gaji[data.gaji.indexOf(lama)] = baru;
+  try {
+    catat(admin.nama, 'admin', 'Mengajukan ulang gaji ' + bulan + ' (' + baru.id + '), revisi ' + revisi + ': ' + rupiah(baru.total) + ' untuk ' + baru.jumlahOperator + ' operator.');
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(data));
+  } catch (err) {
+    dataSekarang = JSON.parse(sumber.mentah);
+    throw new Error('Pengajuan ulang belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
+  }
+  return baru;
+}
+
 // Validasi snapshot juga dipakai sebelum keputusan, tanpa DOM atau perhitungan ulang.
 function periksaRekapGaji(hasil) {
   var r = hasil && hasil.ringkasan, k = hasil && hasil.kebijakan;
