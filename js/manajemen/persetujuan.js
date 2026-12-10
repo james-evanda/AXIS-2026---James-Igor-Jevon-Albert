@@ -6,7 +6,9 @@ if (sesi) {
   judulHalaman('Persetujuan');
   el('daftarpersetujuangaji').addEventListener('click', function (e) {
     var tombol = e.target.closest('[data-setujui-gaji]');
-    if (tombol) konfirmasiSetujuiGaji(tombol.getAttribute('data-setujui-gaji'));
+    if (tombol) { konfirmasiSetujuiGaji(tombol.getAttribute('data-setujui-gaji')); return; }
+    var tolak = e.target.closest('[data-tolak-gaji]');
+    if (tolak) bukaTolakGaji(tolak.getAttribute('data-tolak-gaji'));
   });
   tampilPersetujuanGaji();
 }
@@ -32,7 +34,8 @@ function tampilPersetujuanGaji() {
         '<p class="petunjuk">Diajukan ' + aman(g.diajukanOleh ? g.diajukanOleh.nama : 'Admin') +
         (Number.isFinite(g.diajukan) && Number.isFinite(new Date(g.diajukan).getTime()) ? ', ' + aman(waktu(g.diajukan)) : '') + '</p>' +
         '<p><b>' + aman(rupiah(g.total)) + '</b> untuk ' + aman(g.jumlahOperator) + ' operator</p></div>' +
-        '<button type="button" class="tombol utama" data-setujui-gaji="' + aman(g.bulan) + '" aria-haspopup="dialog" aria-label="Setujui gaji ' + aman(namaBulan(g.bulan)) + '">Setujui gaji</button></div>' +
+        '<div class="aksipersetujuangaji"><button type="button" class="tombol kedua" data-tolak-gaji="' + aman(g.bulan) + '" aria-haspopup="dialog" aria-label="Tolak gaji ' + aman(namaBulan(g.bulan)) + ' dengan catatan">Tolak dengan catatan</button>' +
+        '<button type="button" class="tombol utama" data-setujui-gaji="' + aman(g.bulan) + '" aria-haspopup="dialog" aria-label="Setujui gaji ' + aman(namaBulan(g.bulan)) + '">Setujui gaji</button></div></div>' +
         '<dl class="angkagaji"><div><dt>Upah hari biasa</dt><dd>' + aman(rupiah(r.upahPokok)) + '</dd></div>' +
         '<div><dt>Lembur Sabtu–Minggu (×' + aman(String(k.pengaliLembur).replace('.', ',')) + ')</dt><dd>' + aman(rupiah(r.lembur)) + '</dd></div>' +
         '<div><dt>Potongan terlambat (' + aman(k.potonganTelat) + '%)</dt><dd>' + aman(rupiah(-r.potongan)) + '</dd></div>' +
@@ -50,6 +53,50 @@ function tampilPersetujuanGaji() {
       pesan.textContent = 'Pengajuan ' + g.bulan + ' belum dapat ditinjau: ' + err.message;
       kartu.replaceChildren(pesan);
     }
+  });
+}
+
+function bukaTolakGaji(bulan) {
+  var g = ambilData().gaji.find(function (item) { return item.bulan === bulan; }), ditinjau = gajiDitinjau[bulan];
+  if (!g || !ditinjau) return;
+  bukaModal('Tolak pengajuan gaji?', '<p class="teksbantu">Gaji ' + aman(namaBulan(bulan)) + ': ' + aman(rupiah(g.total)) + ' untuk ' + aman(g.jumlahOperator) +
+    ' operator. Catatan akan terlihat oleh Admin dan operator. Angka yang diajukan tetap disimpan.</p>' +
+    '<form id="formtolakgaji" novalidate><div class="isian"><label for="catatantolakgaji">Catatan penolakan <span class="wajib">*</span></label>' +
+    '<textarea id="catatantolakgaji" name="catatan" rows="4" required minlength="5" autofocus aria-describedby="petunjuktolakgaji salahtolakgaji"></textarea>' +
+    '<p class="petunjuk" id="petunjuktolakgaji">Minimal 5 karakter. Jelaskan bagian yang perlu diperiksa atau diperbaiki.</p><p class="pesansalah" id="salahtolakgaji"></p></div>' +
+    '<p class="pesansalah" id="gagaltolakgaji" role="alert"></p></form>',
+    '<button type="button" class="tombol kedua" onclick="tutupModal()">Batal</button><button type="submit" form="formtolakgaji" class="tombol bahaya" id="simpantolakgaji">Tolak pengajuan</button>');
+  var form = el('formtolakgaji'), mengirim = false;
+  var aturan = { catatan: function (nilai) { return nilai.length < 5 ? 'Tulis catatan penolakan minimal 5 karakter.' : ''; } };
+  pantauForm(form, aturan);
+  form.addEventListener('input', function () { el('gagaltolakgaji').textContent = ''; });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (mengirim || !cekForm(form, aturan)) return;
+    mengirim = true;
+    el('simpantolakgaji').disabled = true;
+    try { tolakGajiBulan(bulan, sesi.id, ditinjau, form.elements.catatan.value); }
+    catch (err) {
+      if (err.gajiBerubah) {
+        tutupModal();
+        tampilPersetujuanGaji();
+        pasangAtasKantor('manajemen', 'persetujuan');
+        el('judulpersetujuangaji').setAttribute('tabindex', '-1');
+        el('judulpersetujuangaji').focus();
+        kabari(err.message, 'gagal');
+      } else {
+        el('gagaltolakgaji').textContent = err.message;
+        mengirim = false;
+        el('simpantolakgaji').disabled = false;
+      }
+      return;
+    }
+    tutupModal();
+    tampilPersetujuanGaji();
+    pasangAtasKantor('manajemen', 'persetujuan');
+    el('judulpersetujuangaji').setAttribute('tabindex', '-1');
+    el('judulpersetujuangaji').focus();
+    kabari('Gaji ' + namaBulan(bulan) + ' dikembalikan dengan catatan.', 'sukses');
   });
 }
 

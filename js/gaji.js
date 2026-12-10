@@ -164,8 +164,19 @@ function periksaRekapGaji(hasil) {
 }
 
 function setujuiGajiBulan(bulan, idManajemen, rekapDitinjau) {
+  return simpanKeputusanGaji(bulan, idManajemen, rekapDitinjau, 'disetujui', '');
+}
+
+function tolakGajiBulan(bulan, idManajemen, rekapDitinjau, catatan) {
+  return simpanKeputusanGaji(bulan, idManajemen, rekapDitinjau, 'ditolak', catatan);
+}
+
+function simpanKeputusanGaji(bulan, idManajemen, rekapDitinjau, status, catatan) {
+  if (status !== 'disetujui' && status !== 'ditolak') throw new Error('Keputusan gaji tidak valid.');
   var aktif = ambilSesi();
-  if (!aktif || aktif.peran !== 'manajemen' || aktif.id !== idManajemen) throw new Error('Sesi Manajemen telah berubah. Masuk kembali sebelum menyetujui gaji.');
+  if (!aktif || aktif.peran !== 'manajemen' || aktif.id !== idManajemen) throw new Error('Sesi Manajemen telah berubah. Masuk kembali sebelum memproses gaji.');
+  catatan = typeof catatan === 'string' ? catatan.trim() : '';
+  if (status === 'ditolak' && catatan.length < 5) throw new Error('Tulis catatan penolakan minimal 5 karakter.');
   var mentah, terbaru;
   try { mentah = localStorage.getItem(KUNCI_DATA); terbaru = JSON.parse(mentah); }
   catch (err) { throw new Error('Data gaji tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.'); }
@@ -173,23 +184,34 @@ function setujuiGajiBulan(bulan, idManajemen, rekapDitinjau) {
     throw new Error('Data gaji tidak tersedia atau tidak lengkap.');
   }
   var akun = terbaru.akun.manajemen;
-  if (aktif.id !== akun.id) throw new Error('Akun tidak berwenang menyetujui gaji.');
+  if (aktif.id !== akun.id) throw new Error('Akun tidak berwenang memproses gaji.');
   dataSekarang = terbaru;
   var cocok = terbaru.gaji.filter(function (g) { return g.bulan === bulan; }), g = cocok[0];
-  if (cocok.length !== 1 || g.status !== 'diajukan') throw new Error('Pengajuan sudah berubah atau tidak tersedia. Periksa kembali daftar gaji.');
+  if (cocok.length !== 1 || g.status !== 'diajukan') {
+    var berubah = new Error('Pengajuan sudah berubah atau tidak tersedia. Periksa kembali daftar gaji.');
+    berubah.gajiBerubah = true;
+    throw berubah;
+  }
   periksaRekapGaji(g);
   if (!g.jumlahOperator || !g.lengkap || !g.selesai || g.bulan >= bulanDari(hariIni()) || !Array.isArray(g.riwayat)) throw new Error('Pengajuan gaji belum lengkap atau bulannya belum berakhir.');
-  if (typeof rekapDitinjau !== 'string' || JSON.stringify(g) !== rekapDitinjau) throw new Error('Pengajuan berubah sejak ditinjau. Periksa kembali rincian dan konfirmasikan ulang persetujuan.');
-  g.status = 'disetujui';
+  if (typeof rekapDitinjau !== 'string' || JSON.stringify(g) !== rekapDitinjau) {
+    var kedaluwarsa = new Error('Pengajuan berubah sejak ditinjau. Periksa kembali rincian dan konfirmasikan ulang keputusan.');
+    kedaluwarsa.gajiBerubah = true;
+    throw kedaluwarsa;
+  }
+  g.status = status;
+  g.catatan = status === 'ditolak' ? catatan : '';
   g.diputus = Date.now();
   g.diputusOleh = { id: akun.id, nama: akun.nama };
-  g.riwayat.push({ waktu: g.diputus, oleh: akun.nama, teks: 'Menyetujui gaji ' + bulan + '.' });
+  var teks = (status === 'ditolak' ? 'Menolak' : 'Menyetujui') + ' gaji ' + bulan;
+  var alasan = status === 'ditolak' ? ' Catatan: ' + catatan : '';
+  g.riwayat.push({ waktu: g.diputus, oleh: akun.nama, teks: teks + '.' + alasan });
   try {
-    catat(akun.nama, 'manajemen', 'Menyetujui gaji ' + bulan + ' (' + g.id + ') untuk ' + g.jumlahOperator + ' operator: ' + rupiah(g.total) + '.');
+    catat(akun.nama, 'manajemen', teks + ' (' + g.id + ') untuk ' + g.jumlahOperator + ' operator: ' + rupiah(g.total) + '.' + alasan);
     localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
   } catch (err) {
     dataSekarang = JSON.parse(mentah);
-    throw new Error('Persetujuan gaji belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
+    throw new Error('Keputusan gaji belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
   }
   return g;
 }

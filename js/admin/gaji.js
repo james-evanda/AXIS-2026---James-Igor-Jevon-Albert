@@ -64,7 +64,7 @@ function tampilGajiAdmin() {
     var judul, pesan;
     if (tersimpan) {
       judul = 'Rekap ' + namaBulan(bulan) + ' · ' + labelStatus(status);
-      pesan = status === 'ditolak' ? 'Catatan Manajemen: ' + (hasil.catatan || 'Belum dicatat.') : 'Menampilkan angka dan kebijakan dari rekap tersimpan.';
+      pesan = status === 'ditolak' ? 'Catatan Manajemen: ' + (hasil.catatan || 'Belum dicatat.') + '\nAngka yang ditinjau tetap disimpan. Periksa catatan sebelum perbaikan.' : 'Menampilkan angka dan kebijakan dari rekap tersimpan.';
     } else if (!hasil.jumlahOperator) {
       judul = 'Belum ada operator'; pesan = 'Belum ada operator untuk dihitung pada periode ini.';
     } else if (!lengkap) {

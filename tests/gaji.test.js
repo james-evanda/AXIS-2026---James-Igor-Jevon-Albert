@@ -250,3 +250,47 @@ test('persetujuan tidak mereset penyimpanan rusak atau menerima snapshot kosong'
   const e = persetujuan(); e.state.raw = 'broken'; assert.throws(e.setujui, /tidak dapat dibaca/); assert.equal(e.state.raw, 'broken');
   const kosong = persetujuan(); assert.throws(() => kosong.ctx.setujuiGajiBulan('2026-11', 'MGR01', ''), /berubah sejak ditinjau/);
 });
+
+test('penolakan wajib catatan terpangkas, tanpa keputusan atau write untuk isian tidak valid', () => {
+  for (const catatan of ['', '    ', ' a ', null, 123]) {
+    const e = persetujuan(), sebelum = e.state.raw;
+    assert.throws(() => e.ctx.tolakGajiBulan('2026-11', 'MGR01', e.snapshot, catatan), /minimal 5 karakter/);
+    assert.equal(e.state.raw, sebelum); assert.equal(e.state.writes, 1);
+  }
+});
+
+test('penolakan mencatat keputusan dan alasan sambil menjaga semua angka pengajuan', () => {
+  const e = persetujuan(), awal = JSON.parse(e.snapshot);
+  const g = e.ctx.tolakGajiBulan('2026-11', 'MGR01', e.snapshot, '  Periksa absensi tanggal 2.  ');
+  assert.equal(g.status, 'ditolak'); assert.equal(g.catatan, 'Periksa absensi tanggal 2.');
+  assert.ok(g.diputus > 0); assert.equal(g.diputusOleh.id, 'MGR01'); assert.equal(g.dibayar, null);
+  assert.equal(g.revisi, awal.revisi); assert.equal(g.riwayat.length, 2);
+  assert.match(g.riwayat[1].teks, /Periksa absensi tanggal 2/);
+  const data = JSON.parse(e.state.raw); assert.equal(data.audit.length, 2); assert.match(data.audit[0].teks, /Menolak gaji/);
+  assert.match(data.audit[0].teks, /Periksa absensi tanggal 2/);
+  for (const key of ['rincian', 'ringkasan', 'kebijakan', 'total', 'diajukan', 'diajukanOleh']) assert.equal(JSON.stringify(g[key]), JSON.stringify(awal[key]));
+  assert.throws(() => e.ctx.tolakGajiBulan('2026-11', 'MGR01', e.snapshot, 'Catatan kedua'), /sudah berubah/);
+  assert.equal(e.state.writes, 2);
+});
+
+test('penolakan memeriksa sesi dan menandai snapshot atau status yang berubah', () => {
+  const e = persetujuan(); e.state.sesi = { id: 'ADM01', peran: 'admin' };
+  assert.throws(() => e.ctx.tolakGajiBulan('2026-11', 'MGR01', e.snapshot, 'Catatan valid'), /Sesi Manajemen/);
+  for (const status of ['dihitung', 'disetujui', 'dibayar', 'ditolak']) {
+    const kasus = persetujuan(), d = JSON.parse(kasus.state.raw); d.gaji[0].status = status; kasus.state.raw = JSON.stringify(d);
+    assert.throws(() => kasus.ctx.tolakGajiBulan('2026-11', 'MGR01', kasus.snapshot, 'Catatan valid'), err => err.gajiBerubah === true);
+    assert.equal(kasus.state.writes, 1);
+  }
+  const beda = persetujuan(), d = JSON.parse(beda.state.raw); d.gaji[0].revisi++; beda.state.raw = JSON.stringify(d);
+  assert.throws(() => beda.ctx.tolakGajiBulan('2026-11', 'MGR01', beda.snapshot, 'Catatan valid'), err => err.gajiBerubah === true);
+});
+
+test('penolakan gagal simpan tidak meninggalkan catatan, keputusan, riwayat atau audit parsial', () => {
+  const e = persetujuan(), sebelum = e.state.raw; e.state.gagal = true;
+  assert.throws(() => e.ctx.tolakGajiBulan('2026-11', 'MGR01', e.snapshot, 'Periksa kembali rekap'), /belum tersimpan/);
+  assert.equal(e.state.raw, sebelum); assert.equal(e.ctx.dataSekarang.gaji[0].status, 'diajukan');
+  assert.equal(e.ctx.dataSekarang.gaji[0].catatan, ''); assert.equal(e.ctx.dataSekarang.gaji[0].diputus, null);
+  assert.equal(e.ctx.dataSekarang.gaji[0].riwayat.length, 1); assert.equal(e.ctx.dataSekarang.audit.length, 1);
+  e.state.gagal = false; e.ctx.tolakGajiBulan('2026-11', 'MGR01', e.snapshot, 'Periksa kembali rekap');
+  assert.equal(e.state.writes, 2);
+});
