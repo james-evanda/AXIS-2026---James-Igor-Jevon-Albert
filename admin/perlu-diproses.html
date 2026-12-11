@@ -15,21 +15,28 @@
   <a class="loncat" href="#isi">Langsung ke isi</a>
   <header class="atas" id="atas"></header>
 
-  <main class="halaman" id="isi">
+  <main class="halaman antrianadmin" id="isi">
     <div class="judulhalaman">
       <div>
-        <h1>Perlu diproses</h1>
+        <p class="tanggalantrian" id="tanggalantrian"></p>
+        <h1 id="judulantrian" aria-live="polite" aria-atomic="true">Perlu diproses</h1>
       </div>
+      <p class="urutanantrian" id="urutanantrian">Urutan: paling mendesak dulu</p>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/antrian</code> oleh Orang 2.<br>
-        Isi: Antrian semua yang perlu keputusan, lapangan pagi ini, armada, SIO habis, grafik kehadiran.
-      </div>
+    <p class="catatan merah" id="galatantrian" role="alert" hidden></p>
+    <div class="duakolom">
+      <section class="kartu" aria-labelledby="juduldaftarantrian">
+        <h2 class="sembunyi" id="juduldaftarantrian">Antrian yang perlu diproses</h2>
+        <ul class="daftarantrian" id="daftarantrianadmin" aria-describedby="urutanantrian" hidden></ul>
+        <p class="kosong" id="kosongantrian" hidden>Tidak ada hal yang perlu diproses. Semua keputusan sudah ditangani.</p>
+      </section>
+    </div>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/gaji.js"></script>
+  <script src="../js/antrian.js"></script>
   <script src="../js/admin/perlu-diproses.js"></script>
 </body>
 </html>
