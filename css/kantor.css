@@ -15,7 +15,7 @@
 .duakolom { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 .tumpuk { display: flex; flex-direction: column; gap: 16px; }
 
-/* antrian Admin mengikuti kolom utama dashboard v3; panel kanan menyusul */
+/* dashboard antrian Admin mengikuti dua kolom Figma v3 */
 .antrianadmin .duakolom { grid-template-columns: minmax(0, 1fr) 320px; }
 .antrianadmin .duakolom > * { min-width: 0; }
 .antrianadmin .judulhalaman .tanggalantrian,
@@ -29,6 +29,20 @@
 .antrianadmin .antrian.abu .kategori { color: var(--tinta3); }
 .antrianadmin #galatantrian { margin-bottom: 20px; }
 .antrianadmin #galatantrian[hidden] { display: none; }
+.antrianadmin .tumpuk { gap: 20px; }
+.antrianadmin .rekapabsensi .lapanganabsensi { width: 100%; }
+.antrianadmin #galatpanelantrian { margin-bottom: 20px; }
+.antrianadmin #galatpanelantrian[hidden],
+.antrianadmin #panelantrian[hidden],
+.antrianadmin #grafikantrian[hidden] { display: none; }
+.antrianadmin .daftararmadaantrian { margin: 0; }
+.antrianadmin .daftararmadaantrian > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--garis); }
+.antrianadmin .daftararmadaantrian > div:last-child { border-bottom: 0; }
+.antrianadmin .daftararmadaantrian dd { margin: 0; font-weight: 600; }
+.antrianadmin .rusakantrian { color: var(--merah); }
+.antrianadmin .sioantrian p { overflow-wrap: anywhere; }
+.antrianadmin #panelantrian .tombol.tautan { align-self: flex-start; white-space: normal; text-align: left; font-size: 13.5px; }
+.antrianadmin .rinciangrafik .tabel { min-width: 560px; }
 
 /* statistik armada sesuai kartu ringkasan Figma v3 */
 .statistikarmada dl { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }

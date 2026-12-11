@@ -24,12 +24,62 @@
       <p class="urutanantrian" id="urutanantrian">Urutan: paling mendesak dulu</p>
     </div>
     <p class="catatan merah" id="galatantrian" role="alert" hidden></p>
+    <p class="catatan merah" id="galatpanelantrian" role="alert" hidden></p>
     <div class="duakolom">
-      <section class="kartu" aria-labelledby="juduldaftarantrian">
-        <h2 class="sembunyi" id="juduldaftarantrian">Antrian yang perlu diproses</h2>
-        <ul class="daftarantrian" id="daftarantrianadmin" aria-describedby="urutanantrian" hidden></ul>
-        <p class="kosong" id="kosongantrian" hidden>Tidak ada hal yang perlu diproses. Semua keputusan sudah ditangani.</p>
-      </section>
+      <div class="tumpuk rekapabsensi">
+        <section class="kartu" aria-labelledby="juduldaftarantrian">
+          <h2 class="sembunyi" id="juduldaftarantrian">Antrian yang perlu diproses</h2>
+          <ul class="daftarantrian" id="daftarantrianadmin" aria-describedby="urutanantrian" hidden></ul>
+          <p class="kosong" id="kosongantrian" hidden>Tidak ada hal yang perlu diproses. Semua keputusan sudah ditangani.</p>
+        </section>
+        <section class="kartu grafikabsensi" id="grafikantrian" aria-labelledby="judulgrafikabsensi" hidden>
+          <div class="kepalakartu"><h2 id="judulgrafikabsensi">Kehadiran 14 hari terakhir</h2></div>
+          <div class="isikartu">
+            <p class="petunjuk" id="rentanggrafikabsensi"></p>
+            <div class="gulirgrafik" tabindex="0" role="region" aria-label="Grafik kehadiran; geser horizontal untuk melihat semua tanggal" aria-describedby="rentanggrafikabsensi petunjukgrafikabsensi">
+              <div class="batanggrafik" id="batanggrafikabsensi" aria-hidden="true"></div>
+            </div>
+            <ul class="legendagrafik" id="legendagrafikabsensi" aria-label="Kategori kehadiran"></ul>
+            <p class="petunjuk" id="kosonggrafikabsensi" hidden>Belum ada data kehadiran pada rentang ini.</p>
+            <details class="rinciangrafik"><summary id="petunjukgrafikabsensi">Lihat rincian per hari</summary><div id="rinciangrafikabsensi"></div></details>
+          </div>
+        </section>
+      </div>
+      <aside class="tumpuk rekapabsensi" id="panelantrian" aria-label="Ringkasan operasional" hidden>
+        <section class="kartu lapanganabsensi" aria-labelledby="judullapangan">
+          <div class="kepalakartu"><h2 id="judullapangan">Lapangan pagi ini</h2></div>
+          <div class="isikartu">
+            <dl class="angkalapangan" aria-label="Semua operator hari ini; terlambat termasuk sudah absen">
+              <div><dt>Terjadwal</dt><dd id="lapanganterjadwal"></dd></div>
+              <div><dt>Sudah absen</dt><dd id="lapangansudah"></dd></div>
+              <div><dt>Terlambat</dt><dd class="telatlapangan" id="lapanganterlambat"></dd></div>
+              <div><dt>Belum absen</dt><dd class="belumlapangan" id="lapanganbelum"></dd></div>
+            </dl>
+            <p class="petunjuk" id="kosonglapangan" hidden>Tidak ada operator yang perlu absen hari ini.</p>
+            <a class="tombol tautan" href="absensi.html?status=belum#filterabsensi">Lihat siapa yang belum absen</a>
+          </div>
+        </section>
+        <section class="kartu armadaantrian" aria-labelledby="judularmadaantrian">
+          <div class="kepalakartu"><h2 id="judularmadaantrian">Armada</h2></div>
+          <div class="isikartu">
+            <dl class="daftararmadaantrian">
+              <div><dt>Siap pakai</dt><dd id="antrianarmadasiap"></dd></div>
+              <div><dt>Dalam perbaikan</dt><dd id="antrianarmadadiperbaiki"></dd></div>
+              <div class="rusakantrian"><dt>Rusak, belum ditangani</dt><dd id="antrianarmadarusak"></dd></div>
+              <div><dt>Nonaktif</dt><dd id="antrianarmadamati"></dd></div>
+            </dl>
+            <p class="petunjuk" id="kosongarmadaantrian" hidden>Belum ada unit armada.</p>
+            <a class="tombol tautan" href="armada.html">Lihat armada</a>
+          </div>
+        </section>
+        <section class="kartu sioantrian" aria-labelledby="judulsioantrian">
+          <div class="kepalakartu"><h2 id="judulsioantrian">Peringatan SIO</h2></div>
+          <div class="isikartu">
+            <p id="daftarsioantrian"></p>
+            <a class="tombol tautan" href="sio.html#judulsemuasio">Lihat SIO operator</a>
+          </div>
+        </section>
+      </aside>
     </div>
   </main>
 
@@ -37,6 +87,8 @@
   <script src="../js/data.js"></script>
   <script src="../js/gaji.js"></script>
   <script src="../js/antrian.js"></script>
+  <script src="../js/absensi.js"></script>
+  <script src="../js/ringkasan.js"></script>
   <script src="../js/admin/perlu-diproses.js"></script>
 </body>
 </html>

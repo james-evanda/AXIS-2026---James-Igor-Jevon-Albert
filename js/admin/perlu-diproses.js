@@ -3,6 +3,39 @@ var sesi = wajibLogin('admin');
 if (sesi) {
   judulHalaman('Perlu diproses');
   tampilAntrianAdmin();
+  tampilPanelAntrianAdmin();
+}
+
+function tampilPanelAntrianAdmin() {
+  try {
+    var data = ambilData(), hari = hariIni(), armada = ringkasanArmada();
+    tampilLapanganPagi();
+    tampilGrafikKehadiran();
+    el('judularmadaantrian').textContent = 'Armada · ' + armada.total + ' unit';
+    ['siap', 'diperbaiki', 'rusak', 'mati'].forEach(function (status) {
+      el('antrianarmada' + status).textContent = armada[status];
+    });
+    el('kosongarmadaantrian').hidden = armada.total > 0;
+    var batas = data.kebijakan.peringatanSIO;
+    var segera = data.operator.filter(function (op) {
+      var sisa = selisihHari(hari, op.sio.sampai);
+      return sisa >= 0 && sisa <= batas;
+    }).sort(function (a, b) {
+      return a.sio.sampai < b.sio.sampai ? -1 : a.sio.sampai > b.sio.sampai ? 1 : a.id.localeCompare(b.id);
+    });
+    el('judulsioantrian').textContent = 'SIO habis dalam ' + batas + ' hari';
+    el('daftarsioantrian').textContent = segera.length ? segera.map(function (op) {
+      return op.nama + ' (' + tglLengkap(op.sio.sampai) + ')';
+    }).join(', ') + '.' : 'Tidak ada SIO yang akan habis dalam ' + batas + ' hari.';
+    el('grafikantrian').hidden = false;
+    el('panelantrian').hidden = false;
+    el('galatpanelantrian').hidden = true;
+  } catch (err) {
+    el('grafikantrian').hidden = true;
+    el('panelantrian').hidden = true;
+    el('galatpanelantrian').textContent = 'Ringkasan operasional tidak dapat ditampilkan. Muat ulang halaman untuk mencoba lagi.';
+    el('galatpanelantrian').hidden = false;
+  }
 }
 
 function tampilAntrianAdmin() {
