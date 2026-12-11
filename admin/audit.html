@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/umum.css" />
   <link rel="stylesheet" href="../css/kantor.css" />
+  <link rel="stylesheet" href="../css/laporan.css" />
 </head>
 <body>
   <a class="loncat" href="#isi">Langsung ke isi</a>
@@ -19,17 +20,32 @@
     <div class="judulhalaman">
       <div>
         <h1>Jejak audit</h1>
+        <p>Catatan semua aktivitas di ALBERA: absen, izin, laporan kerusakan, jadwal, SIO, dan gaji. Catatan tidak bisa diubah atau dihapus.</p>
       </div>
+      <button type="button" class="tombol kedua" id="unduhaudit">Unduh CSV</button>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/kebijakan-audit</code> oleh Orang 2.<br>
-        Isi: Daftar siapa melakukan apa dan kapan.
-      </div>
+
+    <section class="kartu" aria-labelledby="judulaudit">
+      <h2 class="sembunyi" id="judulaudit">Daftar aktivitas</h2>
+      <form class="saringaudit" role="search" onsubmit="return false">
+        <div class="segmen" id="peranaudit" role="group" aria-label="Saring menurut peran"></div>
+        <label class="sembunyi" for="rentangaudit">Rentang waktu</label>
+        <select id="rentangaudit"></select>
+        <div class="kolomcari">
+          <span id="ikoncariaudit"></span>
+          <label class="sembunyi" for="cariaudit">Cari aktivitas</label>
+          <input type="text" id="cariaudit" placeholder="Cari nama, unit, atau aktivitas" autocomplete="off" />
+        </div>
+      </form>
+      <p class="kecil" id="jumlahaudit" role="status" aria-live="polite"></p>
+      <div class="isiaudit" id="daftaraudit"></div>
+      <div class="kakiaudit"><button type="button" class="tombol kedua" id="lebihaudit" hidden></button></div>
+    </section>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/audit.js"></script>
   <script src="../js/admin/audit.js"></script>
 </body>
 </html>

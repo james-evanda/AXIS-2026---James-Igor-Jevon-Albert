@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/umum.css" />
   <link rel="stylesheet" href="../css/kantor.css" />
+  <link rel="stylesheet" href="../css/laporan.css" />
 </head>
 <body>
   <a class="loncat" href="#isi">Langsung ke isi</a>
@@ -18,18 +19,70 @@
   <main class="halaman" id="isi">
     <div class="judulhalaman">
       <div>
+        <p class="kecil" id="tanggalringkasan"></p>
         <h1>Ringkasan</h1>
+        <p>Keadaan operator, alat, dan biaya proyek dalam satu halaman.</p>
       </div>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/kebijakan-audit</code> oleh Orang 2.<br>
-        Isi: Angka utama: kehadiran, armada, gaji, kepatuhan SIO.
+
+    <div class="tumpuk">
+      <section class="kartu" id="kartuperhatian" aria-labelledby="judulperhatian">
+        <div class="kepalakartu"><h2 id="judulperhatian">Perlu perhatian</h2></div>
+        <ul class="daftarperhatian" id="daftarperhatian"></ul>
+      </section>
+
+      <div class="gridringkasan">
+        <section class="kartu" aria-labelledby="judulhariini">
+          <div class="kepalakartu"><h2 id="judulhariini">Hari ini</h2><a href="absensi.html" class="kecil">Lihat absensi</a></div>
+          <div class="isikartu barisstat" id="stathariini"></div>
+        </section>
+        <section class="kartu" aria-labelledby="judularmada">
+          <div class="kepalakartu"><h2 id="judularmada">Armada</h2><a href="kerusakan.html" class="kecil">Kerusakan alat</a></div>
+          <div class="isikartu barisstat" id="statarmada"></div>
+        </section>
       </div>
+
+      <section class="kartu" aria-labelledby="judulgrafik">
+        <div class="kepalakartu">
+          <h2 id="judulgrafik">Kehadiran 14 hari terakhir</h2>
+          <div class="segmen" role="group" aria-label="Tampilan">
+            <button type="button" id="lihatgrafik" class="aktif" aria-pressed="true">Grafik</button>
+            <button type="button" id="lihattabel" aria-pressed="false">Tabel</button>
+          </div>
+        </div>
+        <div class="isikartu">
+          <ul class="legendagrafik" aria-hidden="true">
+            <li><i class="hadir"></i>Hadir tepat waktu</li>
+            <li><i class="terlambat"></i>Terlambat</li>
+            <li><i class="izin"></i>Izin / sakit</li>
+            <li><i class="alpa"></i>Alpa</li>
+          </ul>
+          <div class="grafikhadir" id="grafikhadir"></div>
+          <div class="bungkustabel" id="tabelhadir" hidden></div>
+        </div>
+      </section>
+
+      <div class="gridringkasan">
+        <section class="kartu" aria-labelledby="judulbulan">
+          <div class="kepalakartu"><h2 id="judulbulan">Bulan ini</h2></div>
+          <div class="isikartu barisstat" id="statbulan"></div>
+          <div class="isikartu garisatas">
+            <h3 class="subjudul">Paling sering terlambat</h3>
+            <ol class="daftartelat" id="daftartelat"></ol>
+          </div>
+        </section>
+        <section class="kartu" aria-labelledby="judulbiaya">
+          <div class="kepalakartu"><h2 id="judulbiaya">Biaya gaji</h2><a href="persetujuan.html" class="kecil">Persetujuan</a></div>
+          <div class="isikartu" id="isibiaya"></div>
+        </section>
+      </div>
+    </div>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/gaji.js"></script>
+  <script src="../js/ringkasan.js"></script>
   <script src="../js/manajemen/ringkasan.js"></script>
 </body>
 </html>
