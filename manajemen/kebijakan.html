@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/umum.css" />
   <link rel="stylesheet" href="../css/kantor.css" />
+  <link rel="stylesheet" href="../css/laporan.css" />
 </head>
 <body>
   <a class="loncat" href="#isi">Langsung ke isi</a>
@@ -19,17 +20,79 @@
     <div class="judulhalaman">
       <div>
         <h1>Kebijakan</h1>
+        <p>Dipakai untuk jatah izin, absensi, peringatan SIO, dan perhitungan gaji. Gaji yang sudah diajukan tidak berubah.</p>
       </div>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/kebijakan-audit</code> oleh Orang 2.<br>
-        Isi: Jatah izin, jam masuk, peringatan SIO, upah, lembur, potongan, sakit dibayar.
+
+    <form id="formkebijakan" novalidate>
+      <div class="gridkebijakan">
+        <section class="kartu" aria-labelledby="judulizinabsen">
+          <div class="kepalakartu"><h2 id="judulizinabsen">Izin dan absensi</h2></div>
+          <div class="isikartu formkebijakan">
+          <div class="isian">
+            <label for="jatahIzin">Jatah izin pribadi per tahun (hari)</label>
+            <input type="text" id="jatahIzin" name="jatahIzin" inputmode="numeric" autocomplete="off" aria-describedby="petunjukjatahIzin salahjatahIzin" />
+            <p class="petunjuk" id="petunjukjatahIzin">Jika habis, operator tidak bisa izin pribadi.</p>
+            <p class="pesansalah" id="salahjatahIzin"></p>
+          </div>
+          <div class="isian">
+            <label for="jamMasuk">Jam masuk</label>
+            <input type="time" id="jamMasuk" name="jamMasuk" aria-describedby="petunjukjamMasuk salahjamMasuk" />
+            <p class="petunjuk" id="petunjukjamMasuk">Absen setelah jam ini tercatat terlambat.</p>
+            <p class="pesansalah" id="salahjamMasuk"></p>
+          </div>
+          <div class="isian">
+            <label for="peringatanSIO">Peringatan SIO sebelum habis (hari)</label>
+            <input type="text" id="peringatanSIO" name="peringatanSIO" inputmode="numeric" autocomplete="off" aria-describedby="petunjukperingatanSIO salahperingatanSIO" />
+            <p class="petunjuk" id="petunjukperingatanSIO">Operator dan Admin mendapat peringatan.</p>
+            <p class="pesansalah" id="salahperingatanSIO"></p>
+          </div>
+          </div>
+        </section>
+
+        <section class="kartu" aria-labelledby="judulpenggajian">
+          <div class="kepalakartu"><h2 id="judulpenggajian">Penggajian</h2></div>
+          <div class="isikartu formkebijakan">
+          <div class="isian">
+            <label for="upahHarian">Upah harian (Rp)</label>
+            <input type="text" id="upahHarian" name="upahHarian" inputmode="numeric" autocomplete="off" aria-describedby="petunjukupahHarian salahupahHarian" />
+            <p class="petunjuk" id="petunjukupahHarian">Sama untuk semua jenis alat.</p>
+            <p class="pesansalah" id="salahupahHarian"></p>
+          </div>
+          <div class="isian">
+            <label for="pengaliLembur">Pengali lembur Sabtu dan Minggu</label>
+            <input type="text" id="pengaliLembur" name="pengaliLembur" inputmode="decimal" autocomplete="off" aria-describedby="petunjukpengaliLembur salahpengaliLembur" />
+            <p class="petunjuk" id="petunjukpengaliLembur">Upah dikali <span id="contohlembur">1,5</span>.</p>
+            <p class="pesansalah" id="salahpengaliLembur"></p>
+          </div>
+          <div class="isian">
+            <label for="potonganTelat">Potongan terlambat (% upah harian)</label>
+            <input type="text" id="potonganTelat" name="potonganTelat" inputmode="numeric" autocomplete="off" aria-describedby="petunjukpotonganTelat salahpotonganTelat" />
+            <p class="petunjuk" id="petunjukpotonganTelat">Dipotong dari upah hari itu.</p>
+            <p class="pesansalah" id="salahpotonganTelat"></p>
+          </div>
+            <fieldset class="isian">
+              <legend class="label">Sakit dengan surat dokter</legend>
+              <div class="segmen pilihsakit">
+                <label><input type="radio" name="sakitDibayar" value="tidak" /> Tidak dibayar</label>
+                <label><input type="radio" name="sakitDibayar" value="ya" /> Tetap dibayar</label>
+              </div>
+            </fieldset>
+          </div>
+        </section>
       </div>
+
+      <div class="kakikebijakan">
+        <p class="kecil" id="statuskebijakan" role="status" aria-live="polite"></p>
+        <button type="button" class="tombol kedua" id="batalkebijakan" hidden>Batalkan perubahan</button>
+        <button type="submit" class="tombol utama">Simpan kebijakan</button>
+      </div>
+    </form>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/kebijakan.js"></script>
   <script src="../js/manajemen/kebijakan.js"></script>
 </body>
 </html>
