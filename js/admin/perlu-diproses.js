@@ -4,6 +4,23 @@ if (sesi) {
   judulHalaman('Perlu diproses');
   tampilAntrianAdmin();
   tampilPanelAntrianAdmin();
+  el('daftarantrianadmin').addEventListener('click', function (e) {
+    var surat = e.target.closest('[data-surat-izin]');
+    if (surat) { bukaSuratIzin(surat.getAttribute('data-surat-izin'), sesi.id); return; }
+    var setujui = e.target.closest('[data-setujui-izin]');
+    if (setujui) { konfirmasiSetujuiIzin(setujui.getAttribute('data-setujui-izin'), sesi.id, selesaiTinjauIzinAntrian); return; }
+    var tolak = e.target.closest('[data-tolak-izin]');
+    if (tolak) bukaTolakIzin(tolak.getAttribute('data-tolak-izin'), sesi.id, selesaiTinjauIzinAntrian);
+  });
+}
+
+function selesaiTinjauIzinAntrian(id) {
+  tampilAntrianAdmin();
+  tampilPanelAntrianAdmin();
+  var tombol = Array.from(el('daftarantrianadmin').querySelectorAll('[data-setujui-izin]')).find(function (b) {
+    return b.getAttribute('data-setujui-izin') === id;
+  });
+  (tombol || el('judulantrian')).focus();
 }
 
 function tampilPanelAntrianAdmin() {
@@ -60,9 +77,9 @@ function tampilAntrianAdmin() {
   }
 }
 
-// Link membuka halaman fitur yang sudah ada. Keputusan langsung ditambahkan bertahap.
+// Izin memakai dialog bersama; fitur lain membuka halaman yang sudah ada.
 function kartuAntrianAdmin(item, data) {
-  var warna, kategori, judul, detail, link, label;
+  var warna, kategori, judul, detail, link, label, tombol;
   function namaOperator(id) {
     var op = data.operator.find(function (o) { return o.id === id; });
     return op ? op.nama : 'Operator ' + id;
@@ -90,6 +107,13 @@ function kartuAntrianAdmin(item, data) {
       'Pengajuan menunggu persetujuan. Izin pribadi yang disetujui memakai jatah tahunan.';
     link = 'izin.html#daftarizinadmin';
     label = 'Lihat pengajuan';
+    var nama = namaOperator(izin.opId) + ' · ' + izin.id;
+    tombol = (sakit && izin.surat ? '<button type="button" class="tombol kedua" data-surat-izin="' + aman(izin.id) +
+      '" aria-haspopup="dialog" aria-label="Lihat surat dokter ' + aman(nama) + '">Surat dokter</button>' : '') +
+      '<button type="button" class="tombol kedua" data-tolak-izin="' + aman(izin.id) +
+      '" aria-haspopup="dialog" aria-label="Tolak izin ' + aman(nama) + '">Tolak</button>' +
+      '<button type="button" class="tombol utama" data-setujui-izin="' + aman(izin.id) +
+      '" aria-haspopup="dialog" aria-label="Setujui izin ' + aman(nama) + '">Setujui</button>';
   } else if (item.jenis === 'sio') {
     var ajuan = data.ajuanSIO.find(function (a) { return a.id === item.recordId; });
     warna = 'biru';
@@ -119,6 +143,6 @@ function kartuAntrianAdmin(item, data) {
   }
   return kartuAntrian({
     warna: warna, kategori: kategori, judul: aman(judul), detail: detail,
-    tombol: '<a class="tombol kedua" href="' + aman(link) + '" aria-label="' + aman(label + ': ' + judul) + '">' + aman(label) + '</a>'
+    tombol: tombol || '<a class="tombol kedua" href="' + aman(link) + '" aria-label="' + aman(label + ': ' + judul) + '">' + aman(label) + '</a>'
   });
 }
