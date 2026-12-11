@@ -15,21 +15,49 @@
   <a class="loncat" href="#isi">Langsung ke isi</a>
   <header class="atas" id="atas"></header>
 
-  <main class="halaman" id="isi">
+  <main class="halaman gajiadmin" id="isi">
     <div class="judulhalaman">
       <div>
         <h1>Penggajian</h1>
+        <p>Gaji dihitung otomatis dari rekap absensi, diajukan ke Manajemen, lalu ditandai dibayar setelah disetujui.</p>
+      </div>
+      <div class="pilihbulangaji">
+        <div class="segmen" role="group" aria-label="Periode penggajian">
+          <button type="button" id="gajibulanlalu" aria-pressed="true"></button>
+          <button type="button" id="gajibulanini" aria-pressed="false"></button>
+        </div>
+        <div class="isian"><label for="bulangaji">Pilih bulan</label><input type="month" id="bulangaji" required aria-describedby="pesangaji" /></div>
       </div>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/gaji</code> oleh Orang 2.<br>
-        Isi: Pilih bulan, tracker, ringkasan, tabel rincian, ajukan, tandai dibayar.
+    <div id="trackergaji"></div>
+    <div class="catatan kuning keterangangaji" id="keterangangaji" role="status" aria-live="polite">
+      <div><b id="judulpesangaji"></b><p id="pesangaji"></p></div>
+      <button type="button" class="tombol utama" id="ajukangaji" aria-haspopup="dialog" hidden>Ajukan ke Manajemen</button>
+      <button type="button" class="tombol kedua" id="hitungulanggaji" hidden>Hitung ulang</button>
+      <button type="button" class="tombol kedua" id="batalrevisigaji" hidden>Kembali ke rekap ditolak</button>
+      <button type="button" class="tombol utama" id="bayargaji" aria-haspopup="dialog" hidden>Tandai dibayar</button>
+    </div>
+    <section class="kartu" id="ringkasangaji" aria-labelledby="judulringkasangaji" hidden>
+      <div class="kepalakartu">
+        <div><h2 id="judulringkasangaji"></h2><p><b id="totalgaji"></b> <span id="jumlahoperatorgaji"></span></p></div>
+        <span id="statusgaji"></span>
       </div>
+      <dl class="angkagaji">
+        <div><dt>Upah hari biasa</dt><dd id="upahpokokgaji"></dd></div>
+        <div><dt id="labellemburgaji">Lembur Sabtu–Minggu</dt><dd id="lemburgaji"></dd></div>
+        <div><dt id="labelpotongangaji">Potongan terlambat</dt><dd id="potongangaji"></dd></div>
+        <div><dt>Hari tidak dibayar</dt><dd id="tidakmasukgaji"></dd></div>
+        <div id="ringkasansakitgaji" hidden><dt>Upah sakit</dt><dd id="upahsakitgaji"></dd></div>
+      </dl>
+      <p class="petunjuk kebijakangaji" id="kebijakangaji"></p>
+      <div id="rincianoperatorgaji"></div>
+    </section>
+    <section class="kartu riwayatrevisigaji" id="riwayatrevisigaji" aria-label="Riwayat revisi penggajian" hidden></section>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/gaji.js"></script>
   <script src="../js/admin/gaji.js"></script>
 </body>
 </html>

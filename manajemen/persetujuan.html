@@ -15,21 +15,23 @@
   <a class="loncat" href="#isi">Langsung ke isi</a>
   <header class="atas" id="atas"></header>
 
-  <main class="halaman" id="isi">
+  <main class="halaman gajimanajemen" id="isi">
     <div class="judulhalaman">
       <div>
         <h1>Persetujuan</h1>
+        <p>Tinjau pengajuan gaji dari Admin berdasarkan angka dan kebijakan yang dikunci saat pengajuan.</p>
       </div>
     </div>
-    <div class="kerangka">
-        <b>Halaman ini belum dibuat</b>
-        Dikerjakan di branch <code>fitur/antrian</code> oleh Orang 2.<br>
-        Isi: Gaji yang diajukan, perbaikan menunggu verifikasi, kerusakan diteruskan.
-      </div>
+    <section aria-labelledby="judulpersetujuangaji">
+      <h2 id="judulpersetujuangaji">Pengajuan gaji</h2>
+      <p class="petunjuk jumlahpersetujuangaji" id="jumlahpersetujuangaji" role="status" aria-live="polite"></p>
+      <div class="tumpuk" id="daftarpersetujuangaji"></div>
+    </section>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/gaji.js"></script>
   <script src="../js/manajemen/persetujuan.js"></script>
 </body>
 </html>
