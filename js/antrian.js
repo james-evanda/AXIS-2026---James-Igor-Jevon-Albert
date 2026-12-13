@@ -83,3 +83,84 @@ function hitungAntrianManajemen(data) {
   });
   return urutkanAntrian(daftar);
 }
+
+// Satu pemasangan per halaman kantor. Halaman fitur hanya memperbarui badge;
+// dua halaman antrian memberikan callback untuk memperbarui isi juga.
+var pembaruanAntrian = null;
+function pasangPembaruanAntrian(peran, tampil) {
+  if (pembaruanAntrian) {
+    if (tampil) pembaruanAntrian.tampil = tampil;
+    return;
+  }
+  var mentah = null;
+  try { mentah = localStorage.getItem(KUNCI_DATA); } catch (err) { /* coba lagi saat fokus kembali */ }
+  pembaruanAntrian = { peran: peran, id: ambilSesi().id, tampil: tampil, mentah: mentah, hari: hariIni(), tertunda: false };
+  window.addEventListener('storage', function (e) {
+    if (e.key === KUNCI_DATA || e.key === 'albera:sesi' || e.key === null) perbaruiAntrianKantor();
+  });
+  window.addEventListener('focus', perbaruiAntrianKantor);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) perbaruiAntrianKantor();
+  });
+  // Penutupan modal/menu bisa terjadi dalam handler klik atau submit yang sama.
+  function lanjutkan() {
+    if (pembaruanAntrian.tertunda) setTimeout(perbaruiAntrianKantor, 0);
+  }
+  document.addEventListener('click', lanjutkan);
+  document.addEventListener('keydown', lanjutkan);
+}
+
+function perbaruiAntrianKantor() {
+  var p = pembaruanAntrian, sesiAktif = ambilSesi();
+  if (!p) return;
+  if (!sesiAktif || sesiAktif.peran !== p.peran || sesiAktif.id !== p.id) {
+    location.href = '../index.html'; return;
+  }
+  var mentah;
+  try { mentah = localStorage.getItem(KUNCI_DATA); }
+  catch (err) { return; }
+  if (mentah === p.mentah && hariIni() === p.hari && !p.tertunda) return;
+  if (el('modal') || el('tutorial') || document.querySelector('.drop:not([hidden])')) {
+    p.tertunda = true; return;
+  }
+  var d, antrian;
+  try {
+    d = JSON.parse(mentah);
+    if (!d || !d.akun || !d.akun[p.peran] || !d.jadwal || !d.kebijakan ||
+        !['operator', 'unit', 'izin', 'absen', 'ajuanSIO', 'gaji', 'kerusakan', 'audit'].every(function (k) { return Array.isArray(d[k]); })) return;
+    if (d.akun[p.peran].id !== sesiAktif.id) { location.href = '../index.html'; return; }
+    antrian = p.peran === 'admin' ? hitungAntrianAdmin(d) : hitungAntrianManajemen(d);
+  } catch (err) { return; }
+  var fokus = document.activeElement;
+  var id = fokus.id, label = fokus.getAttribute('aria-label'), href = fokus.getAttribute('href');
+  var terbuka = Array.from(document.querySelectorAll('details[open]')).map(function (detail) {
+    var kartu = detail.closest('article');
+    return [kartu ? kartu.getAttribute('aria-label') : '', detail.className].join('|');
+  });
+  dataSekarang = d;
+  p.mentah = mentah;
+  p.hari = hariIni();
+  p.tertunda = false;
+  if (p.tampil) {
+    p.tampil();
+    Array.from(document.querySelectorAll('details')).forEach(function (detail) {
+      var kartu = detail.closest('article');
+      if (terbuka.indexOf([kartu ? kartu.getAttribute('aria-label') : '', detail.className].join('|')) >= 0) detail.open = true;
+    });
+    if (!document.body.contains(fokus)) {
+      var pengganti = id ? el(id) : null;
+      if (!pengganti && label) pengganti = Array.from(document.querySelectorAll('[aria-label]')).find(function (node) { return node.getAttribute('aria-label') === label; });
+      if (!pengganti && href) pengganti = Array.from(document.querySelectorAll('a[href]')).find(function (node) { return node.getAttribute('href') === href; });
+      (pengganti || el(p.peran === 'admin' ? 'judulantrian' : 'judulpersetujuan')).focus();
+    }
+  }
+  // Mengubah badge di tempat menjaga isian, filter, dan fokus halaman fitur lain.
+  MENU[p.peran].forEach(function (menu) {
+    var link = document.querySelector('.barismenu a[href="' + menu[0] + '.html"]');
+    if (!link) return;
+    var jumlah = menu[2] ? menu[2](d, antrian) : 0, badge = link.querySelector('.angkamerah');
+    if (!jumlah) { if (badge) badge.remove(); return; }
+    if (!badge) { badge = document.createElement('span'); badge.className = 'angkamerah'; link.appendChild(badge); }
+    badge.textContent = jumlah;
+  });
+}

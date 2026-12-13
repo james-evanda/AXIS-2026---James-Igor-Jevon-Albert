@@ -4,6 +4,7 @@ if (sesi) {
   judulHalaman('Perlu diproses');
   tampilAntrianAdmin();
   tampilPanelAntrianAdmin();
+  pasangPembaruanAntrian('admin', function () { tampilAntrianAdmin(); tampilPanelAntrianAdmin(); });
   pasangTinjauSIO(el('daftarantrianadmin'), sesi.id, selesaiTinjauSIOAntrian);
   el('daftarantrianadmin').addEventListener('click', function (e) {
     var jadwal = e.target.closest('[data-buat-jadwal]');

@@ -12,6 +12,7 @@ if (sesi) {
     if (tolak) bukaTolakGaji(tolak.getAttribute('data-tolak-gaji'));
   });
   tampilPersetujuan();
+  pasangPembaruanAntrian('manajemen', function () { tampilPersetujuan(); pasangAtasKantor('manajemen', 'persetujuan'); });
 }
 
 function selesaiTinjauKerusakanPersetujuan(id) {
