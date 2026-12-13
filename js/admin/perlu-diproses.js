@@ -6,6 +6,8 @@ if (sesi) {
   tampilPanelAntrianAdmin();
   pasangTinjauSIO(el('daftarantrianadmin'), sesi.id, selesaiTinjauSIOAntrian);
   el('daftarantrianadmin').addEventListener('click', function (e) {
+    var jadwal = e.target.closest('[data-buat-jadwal]');
+    if (jadwal) { konfirmasiJadwalAntrian(jadwal.getAttribute('data-buat-jadwal')); return; }
     var teruskan = e.target.closest('[data-teruskan-kerusakan]');
     if (teruskan) { konfirmasiTeruskanKerusakan(teruskan.getAttribute('data-teruskan-kerusakan'), sesi.id, selesaiTinjauKerusakanAntrian); return; }
     var hasil = e.target.closest('[data-hasil-kerusakan]');
@@ -17,6 +19,19 @@ if (sesi) {
     var tolak = e.target.closest('[data-tolak-izin]');
     if (tolak) bukaTolakIzin(tolak.getAttribute('data-tolak-izin'), sesi.id, selesaiTinjauIzinAntrian);
   });
+}
+
+function konfirmasiJadwalAntrian(bulan) {
+  konfirmasi('Buat jadwal ' + namaBulan(bulan) + '?',
+    'Rotasi 5 kerja, 2 libur akan dibuat untuk semua operator. Operator dengan SIO habis tidak dijadwalkan; penempatan mengikuti unit siap pakai. Jadwal yang sudah ada tidak ditimpa.',
+    'Buat jadwal', function () {
+      var hasil = buatJadwalBulanBerikut(bulan, sesi.id);
+      tampilAntrianAdmin();
+      tampilPanelAntrianAdmin();
+      var tombol = el('daftarantrianadmin').querySelector('[data-buat-jadwal]');
+      (tombol || el('judulantrian')).focus();
+      kabari(hasil.ok ? 'Jadwal ' + namaBulan(bulan) + ' sudah dibuat.' : hasil.pesan, hasil.ok ? 'sukses' : 'gagal');
+    });
 }
 
 function selesaiTinjauSIOAntrian(id) {
@@ -171,6 +186,8 @@ function kartuAntrianAdmin(item, data) {
     detail = 'Rotasi 5 kerja, 2 libur. Penjadwalan mengikuti masa berlaku SIO dan ketersediaan unit.';
     link = 'jadwal.html?bulan=' + encodeURIComponent(item.recordId);
     label = 'Lihat jadwal';
+    tombol = '<button type="button" class="tombol utama" data-buat-jadwal="' + aman(item.recordId) +
+      '" aria-haspopup="dialog" aria-label="Buat jadwal ' + aman(namaBulan(item.recordId)) + '">Buat jadwal</button>';
   }
   return kartuAntrian({
     warna: warna, kategori: kategori, judul: aman(judul), detail: detail,
