@@ -4,6 +4,7 @@ if (sesi) {
   judulHalaman('Perlu diproses');
   tampilAntrianAdmin();
   tampilPanelAntrianAdmin();
+  pasangTinjauSIO(el('daftarantrianadmin'), sesi.id, selesaiTinjauSIOAntrian);
   el('daftarantrianadmin').addEventListener('click', function (e) {
     var teruskan = e.target.closest('[data-teruskan-kerusakan]');
     if (teruskan) { konfirmasiTeruskanKerusakan(teruskan.getAttribute('data-teruskan-kerusakan'), sesi.id, selesaiTinjauKerusakanAntrian); return; }
@@ -16,6 +17,15 @@ if (sesi) {
     var tolak = e.target.closest('[data-tolak-izin]');
     if (tolak) bukaTolakIzin(tolak.getAttribute('data-tolak-izin'), sesi.id, selesaiTinjauIzinAntrian);
   });
+}
+
+function selesaiTinjauSIOAntrian(id) {
+  tampilAntrianAdmin();
+  tampilPanelAntrianAdmin();
+  var tombol = Array.from(el('daftarantrianadmin').querySelectorAll('[data-verifikasi-sio]')).find(function (b) {
+    return b.getAttribute('data-verifikasi-sio') === id;
+  });
+  (tombol || el('judulantrian')).focus();
 }
 
 function selesaiTinjauKerusakanAntrian(id) {
@@ -141,6 +151,7 @@ function kartuAntrianAdmin(item, data) {
     detail = 'SIO baru berlaku sampai ' + tglLengkap(ajuan.sampai) + '. Menunggu verifikasi dokumen.';
     link = 'sio.html#judulantriansio';
     label = 'Lihat pengajuan SIO';
+    tombol = tombolTinjauSIO(ajuan, namaOperator(ajuan.opId));
   } else if (item.jenis === 'gaji') {
     var gaji = data.gaji.find(function (g) { return g.bulan === item.recordId; });
     var rekap = gaji || hitungGajiBulan(item.recordId, data, hariIni());
