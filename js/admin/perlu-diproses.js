@@ -102,7 +102,7 @@ function tampilAntrianAdmin() {
 
 // Izin dan kerusakan memakai dialog bersama; fitur lain membuka halaman yang sudah ada.
 function kartuAntrianAdmin(item, data) {
-  var warna, kategori, judul, detail, link, label, tombol;
+  var warna, kategori, judul, detail, link, label, tombol, kelasTombol = 'kedua';
   function namaOperator(id) {
     var op = data.operator.find(function (o) { return o.id === id; });
     return op ? op.nama : 'Operator ' + id;
@@ -161,8 +161,9 @@ function kartuAntrianAdmin(item, data) {
     judul = 'Gaji ' + namaBulan(item.recordId) + ' ' + status[item.status];
     detail = 'Total ' + rupiah(rekap.total) + ' untuk ' + rekap.jumlahOperator + ' operator. ' +
       (item.status === 'ditolak' ? 'Catatan Manajemen: ' + (gaji.catatan || 'Lihat rincian pengajuan.') : 'Periksa rincian pada halaman Gaji.');
-    link = 'gaji.html';
-    label = 'Lihat gaji';
+    link = 'gaji.html?bulan=' + encodeURIComponent(item.recordId);
+    label = { dihitung: 'Periksa & ajukan', ditolak: 'Periksa revisi', disetujui: 'Periksa pembayaran' }[item.status];
+    kelasTombol = 'utama';
   } else if (item.jenis === 'jadwal') {
     warna = 'abu';
     kategori = 'Jadwal';
@@ -173,6 +174,6 @@ function kartuAntrianAdmin(item, data) {
   }
   return kartuAntrian({
     warna: warna, kategori: kategori, judul: aman(judul), detail: detail,
-    tombol: tombol || '<a class="tombol kedua" href="' + aman(link) + '" aria-label="' + aman(label + ': ' + judul) + '">' + aman(label) + '</a>'
+    tombol: tombol || '<a class="tombol ' + kelasTombol + '" href="' + aman(link) + '" aria-label="' + aman(label + ': ' + judul) + '">' + aman(label) + '</a>'
   });
 }
