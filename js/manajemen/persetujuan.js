@@ -4,6 +4,7 @@ var gajiDitinjau = {};
 if (sesi) {
   pasangAtasKantor('manajemen', 'persetujuan');
   judulHalaman('Persetujuan');
+  pasangTinjauKerusakanManajemen(el('daftarpersetujuankerusakan'), sesi.id, selesaiTinjauKerusakanPersetujuan);
   el('daftarpersetujuangaji').addEventListener('click', function (e) {
     var tombol = e.target.closest('[data-setujui-gaji]');
     if (tombol) { konfirmasiSetujuiGaji(tombol.getAttribute('data-setujui-gaji')); return; }
@@ -11,6 +12,15 @@ if (sesi) {
     if (tolak) bukaTolakGaji(tolak.getAttribute('data-tolak-gaji'));
   });
   tampilPersetujuan();
+}
+
+function selesaiTinjauKerusakanPersetujuan(id) {
+  tampilPersetujuan();
+  pasangAtasKantor('manajemen', 'persetujuan');
+  var tombol = Array.from(el('daftarpersetujuankerusakan').querySelectorAll('[data-perbaiki-kerusakan], [data-setujui-kerusakan]')).find(function (b) {
+    return b.getAttribute('data-perbaiki-kerusakan') === id || b.getAttribute('data-setujui-kerusakan') === id;
+  });
+  (tombol || el('judulpersetujuan')).focus();
 }
 
 function tampilPersetujuan() {
@@ -26,7 +36,7 @@ function tampilPersetujuan() {
   tampilPersetujuanGaji();
 }
 
-// Keputusan perbaikan langsung ditambahkan pada micro-edit berikutnya.
+// Aksi memakai dialog dan validasi yang sama dengan halaman Kerusakan alat.
 function kartuPersetujuanKerusakan(item, data) {
   var laporan = data.kerusakan.find(function (l) { return l.id === item.recordId; });
   var verifikasi = laporan.status === 'verifikasi';
@@ -35,11 +45,20 @@ function kartuPersetujuanKerusakan(item, data) {
   var judul = laporan.unitId + ' · ' + (verifikasi ? laporan.hasil || 'Hasil perbaikan menunggu verifikasi' : temuan || 'Laporan kerusakan');
   var detail = verifikasi ? 'Biaya ' + rupiah(laporan.biaya) + '. Hasil menunggu verifikasi Manajemen.' :
     'Dilaporkan ' + (op ? op.nama : laporan.opId) + '. Laporan ' + laporan.id + ' diteruskan Admin untuk keputusan perbaikan.';
+  var nama = laporan.id + ' · ' + laporan.unitId;
+  var tombol = verifikasi ? '<button type="button" class="tombol kedua" data-kembalikan-kerusakan="' + aman(laporan.id) +
+    '" aria-haspopup="dialog" aria-label="Kembalikan hasil ' + aman(nama) + '">Kembalikan</button>' +
+    '<button type="button" class="tombol utama" data-setujui-kerusakan="' + aman(laporan.id) +
+    '" aria-haspopup="dialog" aria-label="Setujui hasil ' + aman(nama) + '">Setujui hasil</button>' :
+    (laporan.foto ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) +
+      '" aria-haspopup="dialog" aria-label="Lihat foto laporan ' + aman(nama) + '">Lihat foto</button>' : '') +
+    '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) +
+    '" aria-haspopup="dialog" aria-label="Perintahkan perbaikan ' + aman(nama) + '">Perintahkan perbaikan</button>';
   return kartuAntrian({
     warna: verifikasi ? 'biru' : 'merah',
     kategori: verifikasi ? 'Perbaikan selesai · menunggu verifikasimu' : 'Kerusakan diteruskan Admin · ' + tglLengkap(laporan.tanggal),
     judul: aman(judul), detail: detail,
-    tombol: '<a class="tombol kedua" href="kerusakan.html#daftarkerusakanmanajemen" aria-label="' + aman('Lihat laporan ' + laporan.id + ' · ' + laporan.unitId) + '">Lihat laporan</a>'
+    tombol: tombol
   });
 }
 
