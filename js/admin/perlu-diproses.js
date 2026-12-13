@@ -5,6 +5,10 @@ if (sesi) {
   tampilAntrianAdmin();
   tampilPanelAntrianAdmin();
   el('daftarantrianadmin').addEventListener('click', function (e) {
+    var teruskan = e.target.closest('[data-teruskan-kerusakan]');
+    if (teruskan) { konfirmasiTeruskanKerusakan(teruskan.getAttribute('data-teruskan-kerusakan'), sesi.id, selesaiTinjauKerusakanAntrian); return; }
+    var hasil = e.target.closest('[data-hasil-kerusakan]');
+    if (hasil) { bukaHasilPerbaikan(hasil.getAttribute('data-hasil-kerusakan'), sesi.id, selesaiTinjauKerusakanAntrian); return; }
     var surat = e.target.closest('[data-surat-izin]');
     if (surat) { bukaSuratIzin(surat.getAttribute('data-surat-izin'), sesi.id); return; }
     var setujui = e.target.closest('[data-setujui-izin]');
@@ -12,6 +16,15 @@ if (sesi) {
     var tolak = e.target.closest('[data-tolak-izin]');
     if (tolak) bukaTolakIzin(tolak.getAttribute('data-tolak-izin'), sesi.id, selesaiTinjauIzinAntrian);
   });
+}
+
+function selesaiTinjauKerusakanAntrian(id) {
+  tampilAntrianAdmin();
+  tampilPanelAntrianAdmin();
+  var tombol = Array.from(el('daftarantrianadmin').querySelectorAll('[data-teruskan-kerusakan], [data-hasil-kerusakan]')).find(function (b) {
+    return b.getAttribute('data-teruskan-kerusakan') === id || b.getAttribute('data-hasil-kerusakan') === id;
+  });
+  (tombol || el('judulantrian')).focus();
 }
 
 function selesaiTinjauIzinAntrian(id) {
@@ -77,7 +90,7 @@ function tampilAntrianAdmin() {
   }
 }
 
-// Izin memakai dialog bersama; fitur lain membuka halaman yang sudah ada.
+// Izin dan kerusakan memakai dialog bersama; fitur lain membuka halaman yang sudah ada.
 function kartuAntrianAdmin(item, data) {
   var warna, kategori, judul, detail, link, label, tombol;
   function namaOperator(id) {
@@ -95,6 +108,12 @@ function kartuAntrianAdmin(item, data) {
       'Prioritas ' + (laporan.prioritas || 'belum ditentukan') + '. Ajukan hasil setelah perbaikan dan pengujian selesai.';
     link = 'armada.html#daftarlaporanarmada';
     label = 'Lihat laporan';
+    var namaLaporan = laporan.id + ' · ' + laporan.unitId;
+    tombol = (baru && laporan.foto ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) +
+      '" aria-haspopup="dialog" aria-label="Lihat foto laporan ' + aman(namaLaporan) + '">Lihat foto</button>' : '') +
+      '<button type="button" class="tombol utama" ' + (baru ? 'data-teruskan-kerusakan' : 'data-hasil-kerusakan') + '="' + aman(laporan.id) +
+      '" aria-haspopup="dialog" aria-label="' + aman((baru ? 'Teruskan ke Manajemen' : 'Tandai selesai') + ': ' + namaLaporan) + '">' +
+      (baru ? 'Teruskan ke Manajemen' : 'Tandai selesai') + '</button>';
   } else if (item.jenis === 'izin') {
     var izin = data.izin.find(function (i) { return i.id === item.recordId; });
     var sakit = izin.jenis === 'sakit';
