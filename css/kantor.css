@@ -192,6 +192,15 @@
 .gajimanajemen .rincianpersetujuangaji summary { padding: 12px 18px; font-size: 13.5px; color: var(--biru); cursor: pointer; }
 .gajimanajemen .tabelringkasgaji { min-width: 0; }
 
+/* daftar keputusan Manajemen, memakai kartu gaji dan antrian bersama */
+.persetujuanmanajemen .judulhalaman .tanggalpersetujuan { font-size: 13px; color: var(--tinta3); }
+.persetujuanmanajemen .tumpuk { gap: 20px; }
+.persetujuanmanajemen .antrian { padding-left: 36px; }
+.persetujuanmanajemen .antrian::before { left: 18px; }
+.persetujuanmanajemen .isiantrian { overflow-wrap: anywhere; }
+.persetujuanmanajemen .aksiantrian { max-width: 100%; }
+.persetujuanmanajemen .aksiantrian .tombol { min-height: 44px; white-space: normal; font-size: 13.5px; }
+
 @media (max-width: 1000px) {
   .antrianadmin .duakolom { grid-template-columns: minmax(0, 1fr); }
   .rekapabsensi .ikhtisarabsensi { grid-template-columns: minmax(0, 1fr); }

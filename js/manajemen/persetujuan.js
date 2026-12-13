@@ -10,7 +10,37 @@ if (sesi) {
     var tolak = e.target.closest('[data-tolak-gaji]');
     if (tolak) bukaTolakGaji(tolak.getAttribute('data-tolak-gaji'));
   });
+  tampilPersetujuan();
+}
+
+function tampilPersetujuan() {
+  var data = ambilData(), antrian = hitungAntrianManajemen(data);
+  el('tanggalpersetujuan').textContent = tglPanjang(hariIni());
+  el('judulpersetujuan').textContent = antrian.length + ' keputusan menunggumu';
+  el('kosongpersetujuan').hidden = antrian.length > 0;
+  var kerusakan = antrian.filter(function (item) { return item.jenis === 'kerusakan'; });
+  el('bagianpersetujuankerusakan').hidden = kerusakan.length === 0;
+  el('daftarpersetujuankerusakan').innerHTML = kerusakan.map(function (item) {
+    return kartuPersetujuanKerusakan(item, data);
+  }).join('');
   tampilPersetujuanGaji();
+}
+
+// Keputusan perbaikan langsung ditambahkan pada micro-edit berikutnya.
+function kartuPersetujuanKerusakan(item, data) {
+  var laporan = data.kerusakan.find(function (l) { return l.id === item.recordId; });
+  var verifikasi = laporan.status === 'verifikasi';
+  var op = data.operator.find(function (o) { return o.id === laporan.opId; });
+  var temuan = (laporan.temuan || []).map(function (t) { return t.ket || t.item; }).join(' ');
+  var judul = laporan.unitId + ' · ' + (verifikasi ? laporan.hasil || 'Hasil perbaikan menunggu verifikasi' : temuan || 'Laporan kerusakan');
+  var detail = verifikasi ? 'Biaya ' + rupiah(laporan.biaya) + '. Hasil menunggu verifikasi Manajemen.' :
+    'Dilaporkan ' + (op ? op.nama : laporan.opId) + '. Laporan ' + laporan.id + ' diteruskan Admin untuk keputusan perbaikan.';
+  return kartuAntrian({
+    warna: verifikasi ? 'biru' : 'merah',
+    kategori: verifikasi ? 'Perbaikan selesai · menunggu verifikasimu' : 'Kerusakan diteruskan Admin · ' + tglLengkap(laporan.tanggal),
+    judul: aman(judul), detail: detail,
+    tombol: '<a class="tombol kedua" href="kerusakan.html#daftarkerusakanmanajemen" aria-label="' + aman('Lihat laporan ' + laporan.id + ' · ' + laporan.unitId) + '">Lihat laporan</a>'
+  });
 }
 
 function tampilPersetujuanGaji() {
@@ -19,7 +49,8 @@ function tampilPersetujuanGaji() {
   gajiDitinjau = {};
   var pengajuan = ambilData().gaji.filter(function (g) { return g.status === 'diajukan'; }).slice().sort(function (a, b) { return (a.diajukan || 0) - (b.diajukan || 0); });
   el('jumlahpersetujuangaji').textContent = pengajuan.length + ' pengajuan gaji menunggu persetujuan.';
-  if (!pengajuan.length) { daftar.innerHTML = '<p class="kartu kosong">Tidak ada pengajuan gaji yang menunggu persetujuan.</p>'; return; }
+  el('bagianpersetujuangaji').hidden = pengajuan.length === 0;
+  if (!pengajuan.length) return;
   pengajuan.forEach(function (g, i) {
     var kartu = document.createElement('article');
     kartu.className = 'kartu gajiadmin';
@@ -79,10 +110,9 @@ function bukaTolakGaji(bulan) {
     catch (err) {
       if (err.gajiBerubah) {
         tutupModal();
-        tampilPersetujuanGaji();
+        tampilPersetujuan();
         pasangAtasKantor('manajemen', 'persetujuan');
-        el('judulpersetujuangaji').setAttribute('tabindex', '-1');
-        el('judulpersetujuangaji').focus();
+        el('judulpersetujuan').focus();
         kabari(err.message, 'gagal');
       } else {
         el('gagaltolakgaji').textContent = err.message;
@@ -92,10 +122,9 @@ function bukaTolakGaji(bulan) {
       return;
     }
     tutupModal();
-    tampilPersetujuanGaji();
+    tampilPersetujuan();
     pasangAtasKantor('manajemen', 'persetujuan');
-    el('judulpersetujuangaji').setAttribute('tabindex', '-1');
-    el('judulpersetujuangaji').focus();
+    el('judulpersetujuan').focus();
     kabari('Gaji ' + namaBulan(bulan) + ' dikembalikan dengan catatan.', 'sukses');
   });
 }
@@ -108,11 +137,11 @@ function konfirmasiSetujuiGaji(bulan) {
     var pesan, gagal = false;
     try { setujuiGajiBulan(bulan, sesi.id, ditinjau); pesan = 'Gaji ' + namaBulan(bulan) + ' disetujui. Menunggu pembayaran oleh Admin.'; }
     catch (err) { pesan = err.message; gagal = true; }
-    tampilPersetujuanGaji();
+    tampilPersetujuan();
     pasangAtasKantor('manajemen', 'persetujuan');
     var tombol = Array.from(el('daftarpersetujuangaji').querySelectorAll('[data-setujui-gaji]')).find(function (b) { return b.getAttribute('data-setujui-gaji') === bulan; });
     if (tombol) tombol.focus();
-    else { el('judulpersetujuangaji').setAttribute('tabindex', '-1'); el('judulpersetujuangaji').focus(); }
+    else { el('judulpersetujuan').focus(); }
     kabari(pesan, gagal ? 'gagal' : 'sukses');
   });
 }
