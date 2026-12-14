@@ -15,6 +15,35 @@
 .duakolom { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 .tumpuk { display: flex; flex-direction: column; gap: 16px; }
 
+/* dashboard antrian Admin mengikuti dua kolom Figma v3 */
+.antrianadmin .duakolom { grid-template-columns: minmax(0, 1fr) 320px; }
+.antrianadmin .duakolom > * { min-width: 0; }
+.antrianadmin .judulhalaman .tanggalantrian,
+.antrianadmin .judulhalaman .urutanantrian { font-size: 13px; color: var(--tinta3); }
+.antrianadmin .antrian { padding-left: 36px; }
+.antrianadmin .antrian::before { left: 18px; }
+.antrianadmin .isiantrian { flex-basis: 260px; overflow-wrap: anywhere; }
+.antrianadmin .aksiantrian { max-width: 100%; }
+.antrianadmin .aksiantrian .tombol { min-height: 44px; font-size: 13.5px; white-space: normal; }
+.antrianadmin .antrian.abu::before { background: var(--tinta3); }
+.antrianadmin .antrian.abu .kategori { color: var(--tinta3); }
+.antrianadmin #galatantrian { margin-bottom: 20px; }
+.antrianadmin #galatantrian[hidden] { display: none; }
+.antrianadmin .tumpuk { gap: 20px; }
+.antrianadmin .rekapabsensi .lapanganabsensi { width: 100%; }
+.antrianadmin #galatpanelantrian { margin-bottom: 20px; }
+.antrianadmin #galatpanelantrian[hidden],
+.antrianadmin #panelantrian[hidden],
+.antrianadmin #grafikantrian[hidden] { display: none; }
+.antrianadmin .daftararmadaantrian { margin: 0; }
+.antrianadmin .daftararmadaantrian > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--garis); }
+.antrianadmin .daftararmadaantrian > div:last-child { border-bottom: 0; }
+.antrianadmin .daftararmadaantrian dd { margin: 0; font-weight: 600; }
+.antrianadmin .rusakantrian { color: var(--merah); }
+.antrianadmin .sioantrian p { overflow-wrap: anywhere; }
+.antrianadmin #panelantrian .tombol.tautan { align-self: flex-start; white-space: normal; text-align: left; font-size: 13.5px; }
+.antrianadmin .rinciangrafik .tabel { min-width: 560px; }
+
 /* statistik armada sesuai kartu ringkasan Figma v3 */
 .statistikarmada dl { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
 .statistikarmada dt { font-size: 12.5px; color: var(--tinta3); }
@@ -163,7 +192,17 @@
 .gajimanajemen .rincianpersetujuangaji summary { padding: 12px 18px; font-size: 13.5px; color: var(--biru); cursor: pointer; }
 .gajimanajemen .tabelringkasgaji { min-width: 0; }
 
+/* daftar keputusan Manajemen, memakai kartu gaji dan antrian bersama */
+.persetujuanmanajemen .judulhalaman .tanggalpersetujuan { font-size: 13px; color: var(--tinta3); }
+.persetujuanmanajemen .tumpuk { gap: 20px; }
+.persetujuanmanajemen .antrian { padding-left: 36px; }
+.persetujuanmanajemen .antrian::before { left: 18px; }
+.persetujuanmanajemen .isiantrian { overflow-wrap: anywhere; }
+.persetujuanmanajemen .aksiantrian { max-width: 100%; }
+.persetujuanmanajemen .aksiantrian .tombol { min-height: 44px; white-space: normal; font-size: 13.5px; }
+
 @media (max-width: 1000px) {
+  .antrianadmin .duakolom { grid-template-columns: minmax(0, 1fr); }
   .rekapabsensi .ikhtisarabsensi { grid-template-columns: minmax(0, 1fr); }
   .duakolom { grid-template-columns: minmax(0, 1fr); }
 }

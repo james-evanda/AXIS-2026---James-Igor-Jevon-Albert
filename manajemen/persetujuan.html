@@ -15,23 +15,33 @@
   <a class="loncat" href="#isi">Langsung ke isi</a>
   <header class="atas" id="atas"></header>
 
-  <main class="halaman gajimanajemen" id="isi">
+  <main class="halaman gajimanajemen persetujuanmanajemen" id="isi">
     <div class="judulhalaman">
       <div>
-        <h1>Persetujuan</h1>
-        <p>Tinjau pengajuan gaji dari Admin berdasarkan angka dan kebijakan yang dikunci saat pengajuan.</p>
+        <p class="tanggalpersetujuan" id="tanggalpersetujuan"></p>
+        <h1 id="judulpersetujuan" tabindex="-1" aria-live="polite" aria-atomic="true">Persetujuan</h1>
       </div>
     </div>
-    <section aria-labelledby="judulpersetujuangaji">
-      <h2 id="judulpersetujuangaji">Pengajuan gaji</h2>
-      <p class="petunjuk jumlahpersetujuangaji" id="jumlahpersetujuangaji" role="status" aria-live="polite"></p>
-      <div class="tumpuk" id="daftarpersetujuangaji"></div>
-    </section>
+    <div class="tumpuk">
+      <section id="bagianpersetujuangaji" aria-labelledby="judulpersetujuangaji">
+        <h2 class="sembunyi" id="judulpersetujuangaji">Pengajuan gaji</h2>
+        <p class="sembunyi" id="jumlahpersetujuangaji" role="status" aria-live="polite"></p>
+        <div class="tumpuk" id="daftarpersetujuangaji"></div>
+      </section>
+      <section class="kartu" id="bagianpersetujuankerusakan" aria-labelledby="judulpersetujuankerusakan" hidden>
+        <h2 class="sembunyi" id="judulpersetujuankerusakan">Kerusakan dan hasil perbaikan yang perlu keputusan</h2>
+        <ul class="daftarantrian" id="daftarpersetujuankerusakan"></ul>
+      </section>
+      <p class="kartu kosong" id="kosongpersetujuan" hidden>Tidak ada keputusan yang menunggu. Semua pengajuan sudah ditangani.</p>
+    </div>
   </main>
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
   <script src="../js/gaji.js"></script>
+  <script src="../js/antrian.js"></script>
+  <script src="../js/kerusakan.js"></script>
+  <script src="../js/kerusakan-tinjau.js"></script>
   <script src="../js/manajemen/persetujuan.js"></script>
 </body>
 </html>

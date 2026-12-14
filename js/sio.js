@@ -62,8 +62,8 @@ function kirimAjuanSIO(opId, nomor, sampai, foto) {
 
 // sel 'X' (SIO habis) dari hari ini sampai tanggal berlaku baru diisi ulang:
 // ikut rotasi libur, kalau kerja cari unit kosong, kalau gak ada jadi cadangan
-function isiUlangJadwal(op) {
-  var d = ambilData(), hari = hariIni(), urutan = d.operator.indexOf(op);
+function isiUlangJadwal(op, data) {
+  var d = data || ambilData(), hari = hariIni(), urutan = d.operator.indexOf(op);
   Object.keys(d.jadwal).forEach(function (bulan) {
     var j = d.jadwal[bulan];
     if (!j[op.id]) return;
@@ -78,29 +78,72 @@ function isiUlangJadwal(op) {
   });
 }
 
+// Tetap mengembalikan { ok, pesan } agar halaman SIO lama bisa memakai helper ini.
 function verifikasiSIO(idAjuan, oleh) {
-  var d = ambilData(), a = d.ajuanSIO.find(function (x) { return x.id === idAjuan; });
-  if (!a || a.status !== 'menunggu') return { ok: false, pesan: 'Ajuan ini sudah diproses.' };
-  var op = cariOperator(a.opId);
-  var lama = op.sio.nomor;
-  op.sio = { nomor: a.nomor, sampai: a.sampai };
-  a.status = 'disetujui';
-  a.diputus = Date.now();
-  isiUlangJadwal(op);
-  catat(oleh, 'admin', 'Memverifikasi SIO ' + op.nama + ': ' + lama + ' diganti ' + a.nomor);
-  simpanData();
-  return { ok: true, op: op };
+  return simpanKeputusanSIO(idAjuan, oleh, 'disetujui');
 }
 
 function tolakSIO(idAjuan, oleh, alasan) {
-  var d = ambilData(), a = d.ajuanSIO.find(function (x) { return x.id === idAjuan; });
-  if (!a || a.status !== 'menunggu') return { ok: false, pesan: 'Ajuan ini sudah diproses.' };
-  a.status = 'ditolak';
-  a.catatan = alasan;
+  return simpanKeputusanSIO(idAjuan, oleh, 'ditolak', alasan);
+}
+
+function simpanKeputusanSIO(idAjuan, oleh, status, alasan) {
+  var aktif = ambilSesi();
+  if (!aktif || aktif.peran !== 'admin') return { ok: false, pesan: 'Sesi Admin telah berubah. Masuk kembali sebelum memproses SIO.' };
+  var d;
+  try { d = JSON.parse(localStorage.getItem(KUNCI_DATA)); }
+  catch (err) { return { ok: false, pesan: 'Data SIO tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.' }; }
+  if (!d || !Array.isArray(d.ajuanSIO) || !Array.isArray(d.operator) || !Array.isArray(d.audit) || !d.akun || !d.akun.admin) {
+    return { ok: false, pesan: 'Data SIO tidak tersedia atau tidak lengkap. Muat ulang halaman sebelum mencoba lagi.' };
+  }
+  var admin = d.akun.admin;
+  if (aktif.id !== admin.id || oleh !== admin.nama) return { ok: false, pesan: 'Akun tidak berwenang memproses SIO. Muat ulang halaman sebelum mencoba lagi.' };
+  if (status !== 'disetujui' && status !== 'ditolak') return { ok: false, pesan: 'Keputusan SIO tidak dikenali.' };
+  var cocok = d.ajuanSIO.filter(function (a) { return a.id === idAjuan; }), a = cocok[0];
+  if (cocok.length !== 1 || a.status !== 'menunggu') {
+    dataSekarang = d;
+    return { ok: false, pesan: 'Ajuan ini sudah diproses atau tidak tersedia. Periksa kembali daftar SIO.' };
+  }
+  var op = d.operator.find(function (o) { return o.id === a.opId; });
+  if (!op || !op.sio) return { ok: false, pesan: 'Operator pada pengajuan tidak ditemukan atau data SIO lama tidak lengkap.' };
+  var teks;
+  if (status === 'disetujui') {
+    if (!d.jadwal || typeof d.jadwal !== 'object' || Array.isArray(d.jadwal) || !Array.isArray(d.unit)) {
+      return { ok: false, pesan: 'Data jadwal atau armada tidak lengkap. SIO belum diverifikasi.' };
+    }
+    if (typeof a.nomor !== 'string' || typeof a.sampai !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(a.sampai) || keISO(dariISO(a.sampai)) !== a.sampai) {
+      return { ok: false, pesan: 'Nomor atau tanggal SIO baru tidak valid. Periksa kembali pengajuan.' };
+    }
+    var salah = cekNomorSIO(a.nomor, op) || cekTanggalSIO(a.sampai, op);
+    if (salah) return { ok: false, pesan: salah };
+    if (typeof a.foto !== 'string' || !/^data:image\/(jpeg|png|svg\+xml)[;,]/.test(a.foto)) {
+      return { ok: false, pesan: 'Foto SIO belum tersedia atau formatnya tidak valid. Periksa dokumen sebelum memverifikasi.' };
+    }
+    var lama = op.sio.nomor;
+    op.sio = { nomor: a.nomor.trim().toUpperCase(), sampai: a.sampai };
+    // Hitung ulang hanya sel X hari ini/ke depan pada salinan data terbaru.
+    try { isiUlangJadwal(op, d); }
+    catch (err) { return { ok: false, pesan: 'Jadwal tidak dapat diisi ulang. SIO belum diverifikasi; periksa data jadwal.' }; }
+    teks = 'Memverifikasi SIO ' + op.nama + ': ' + lama + ' diganti ' + op.sio.nomor;
+  } else {
+    alasan = typeof alasan === 'string' ? alasan.trim() : '';
+    if (alasan.length < 5) return { ok: false, pesan: 'Tulis alasan penolakan minimal 5 karakter.' };
+    a.catatan = alasan;
+    teks = 'Menolak SIO baru ' + op.nama + ': ' + alasan;
+  }
+  a.status = status;
   a.diputus = Date.now();
-  catat(oleh, 'admin', 'Menolak SIO baru ' + cariOperator(a.opId).nama + ': ' + alasan);
-  simpanData();
-  return { ok: true };
+  d.audit.unshift({ waktu: a.diputus, pelaku: admin.nama, peran: 'admin', teks: teks });
+  d.audit = d.audit.slice(0, 300);
+  try {
+    // Satu write menyimpan keputusan, SIO operator, jadwal, dan audit bersama.
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(d));
+  } catch (err) {
+    return { ok: false, pesan: 'Keputusan SIO belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.' };
+  }
+  dataSekarang = d;
+  return status === 'disetujui' ? { ok: true, op: op } : { ok: true };
 }
 
 function statistikSIO() {

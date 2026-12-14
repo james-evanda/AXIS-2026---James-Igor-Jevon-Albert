@@ -256,16 +256,16 @@ function keluar() { simpanSesi(null); location.href = '../index.html'; }
 
 var MENU = {
   admin: [
-    ['perlu-diproses', 'Perlu diproses', function (d) { return typeof hitungAntrianAdmin === 'function' ? hitungAntrianAdmin(d).length : 0; }],
+    ['perlu-diproses', 'Perlu diproses', function (d, antrian) { return (antrian || hitungAntrianAdmin(d)).length; }],
     ['jadwal', 'Jadwal'], ['absensi', 'Absensi'],
     ['izin', 'Izin', function (d) { return d.izin.filter(function (x) { return x.status === 'menunggu'; }).length; }],
-    ['gaji', 'Gaji', function (d) { var g = d.gaji.filter(function (x) { return x.status === 'disetujui' || x.status === 'ditolak'; }).length; return g + (cariGaji(tambahBulan(bulanDari(hariIni()), -1)) ? 0 : 1); }],
+    ['gaji', 'Gaji', function (d, antrian) { return (antrian || hitungAntrianAdmin(d)).filter(function (item) { return item.jenis === 'gaji'; }).length; }],
     ['armada', 'Armada', function (d) { return d.kerusakan.filter(function (x) { return x.status === 'dilaporkan' || x.status === 'perbaikan'; }).length; }],
     ['sio', 'SIO operator', function (d) { return d.ajuanSIO.filter(function (x) { return x.status === 'menunggu'; }).length; }],
     ['audit', 'Jejak audit']
   ],
   manajemen: [
-    ['persetujuan', 'Persetujuan', function (d) { return d.gaji.filter(function (x) { return x.status === 'diajukan'; }).length + d.kerusakan.filter(function (x) { return x.status === 'diteruskan' || x.status === 'verifikasi'; }).length; }],
+    ['persetujuan', 'Persetujuan', function (d, antrian) { return (antrian || hitungAntrianManajemen(d)).length; }],
     ['ringkasan', 'Ringkasan'],
     ['kerusakan', 'Kerusakan alat', function (d) { return d.kerusakan.filter(function (x) { return x.status === 'diteruskan' || x.status === 'verifikasi'; }).length; }],
     ['absensi', 'Absensi'], ['audit', 'Jejak audit'], ['kebijakan', 'Kebijakan']
@@ -277,8 +277,10 @@ var MENU = {
 function pasangAtasKantor(peran, aktif) {
   var d = ambilData();
   var akun = d.akun[peran];
+  var antrian = peran === 'admin' ? hitungAntrianAdmin(d) : hitungAntrianManajemen(d);
+  pasangPembaruanAntrian(peran);
   var menu = MENU[peran].map(function (m) {
-    var n = m[2] ? m[2](d) : 0;
+    var n = m[2] ? m[2](d, antrian) : 0;
     return '<a href="' + m[0] + '.html" class="menuatas' + (m[0] === aktif ? ' aktif" aria-current="page' : '') + '">' + m[1] + (n ? ' <span class="angkamerah">' + n + '</span>' : '') + '</a>';
   }).join('');
   var notif = daftarNotif(peran);

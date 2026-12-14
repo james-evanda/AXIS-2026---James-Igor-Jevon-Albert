@@ -6,6 +6,7 @@ var PILIHAN_FILTER_SIO = [['', 'Semua'], ['habis', 'Kedaluwarsa'], ['segera', 'S
 if (sesi) {
   pasangAtasKantor('admin', 'sio');
   judulHalaman('SIO operator');
+  pasangTinjauSIO(el('antriansio'), sesi.id, selesaiTinjauSIOAdmin);
   el('ketsio').textContent = 'Verifikasi pembaruan Surat Izin Operator dan bantu operator memperbaruinya. Peringatan muncul ' +
     ambilData().kebijakan.peringatanSIO + ' hari sebelum habis.';
   el('ikoncarisio').innerHTML = ikon('cari', 18);

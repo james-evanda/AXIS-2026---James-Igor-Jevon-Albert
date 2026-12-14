@@ -6,7 +6,7 @@ var pembayaranGajiDitinjau = null;
 if (sesi) {
   pasangAtasKantor('admin', 'gaji');
   judulHalaman('Penggajian');
-  el('bulangaji').value = tambahBulan(bulanDari(hariIni()), -1);
+  el('bulangaji').value = bulanAwalGajiAdmin();
   ['gajibulanlalu', 'gajibulanini'].forEach(function (id, i) {
     el(id).addEventListener('click', function () {
       pratinjauRevisiGaji = null;
@@ -24,6 +24,13 @@ if (sesi) {
   });
   el('batalrevisigaji').addEventListener('click', function () { pratinjauRevisiGaji = null; tampilGajiAdmin(); el('hitungulanggaji').focus(); });
   tampilGajiAdmin();
+}
+
+// Tautan antrian hanya memilih periode; peninjauan dan konfirmasi tetap di halaman ini.
+function bulanAwalGajiAdmin() {
+  var kini = bulanDari(hariIni()), bulan = new URLSearchParams(location.search).get('bulan');
+  if (bulan && /^\d{4}-(0[1-9]|1[0-2])$/.test(bulan) && Number(bulan.slice(0, 4)) > 0 && bulan <= kini) return bulan;
+  return tambahBulan(kini, -1);
 }
 
 function tampilGajiAdmin() {

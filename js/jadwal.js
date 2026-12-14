@@ -72,3 +72,38 @@ function buatRotasiBulan(bulan, oleh) {
   catat(oleh, 'admin', (ulang ? 'Membuat ulang' : 'Membuat') + ' jadwal ' + namaBulan(bulan));
   simpanData();
 }
+
+// Aksi antrian hanya membuat bulan depan yang belum ada, tanpa menimpa jadwal.
+function buatJadwalBulanBerikut(bulan, idAdmin) {
+  var aktif = ambilSesi();
+  if (!aktif || aktif.peran !== 'admin' || aktif.id !== idAdmin) {
+    return { ok: false, pesan: 'Sesi Admin telah berubah. Masuk kembali sebelum membuat jadwal.' };
+  }
+  if (bulan !== tambahBulan(bulanDari(hariIni()), 1)) {
+    return { ok: false, pesan: 'Antrian ini hanya dapat membuat jadwal bulan depan. Periksa periode terbaru.' };
+  }
+  var terbaru;
+  try { terbaru = JSON.parse(localStorage.getItem(KUNCI_DATA)); }
+  catch (err) { return { ok: false, pesan: 'Data jadwal tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.' }; }
+  if (!terbaru || !terbaru.jadwal || typeof terbaru.jadwal !== 'object' || Array.isArray(terbaru.jadwal) ||
+      !Array.isArray(terbaru.operator) || !Array.isArray(terbaru.unit) || !Array.isArray(terbaru.audit) || !terbaru.akun || !terbaru.akun.admin) {
+    return { ok: false, pesan: 'Data jadwal tidak tersedia atau tidak lengkap. Muat ulang halaman sebelum mencoba lagi.' };
+  }
+  if (terbaru.akun.admin.id !== idAdmin) return { ok: false, pesan: 'Akun tidak berwenang membuat jadwal.' };
+  if (Object.prototype.hasOwnProperty.call(terbaru.jadwal, bulan)) {
+    dataSekarang = terbaru;
+    return { ok: false, pesan: 'Jadwal ' + namaBulan(bulan) + ' sudah dibuat. Jadwal yang ada tidak diubah.' };
+  }
+  // Generator dan catat memakai cache bersama; pulihkan cache jika perhitungan/save gagal.
+  var sebelum = dataSekarang;
+  dataSekarang = terbaru;
+  try {
+    buatJadwal(bulan, true);
+    catat(terbaru.akun.admin.nama, 'admin', 'Membuat jadwal ' + namaBulan(bulan));
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
+  } catch (err) {
+    dataSekarang = sebelum;
+    return { ok: false, pesan: 'Jadwal belum tersimpan. Periksa data dan ruang penyimpanan browser, lalu coba lagi.' };
+  }
+  return { ok: true };
+}
