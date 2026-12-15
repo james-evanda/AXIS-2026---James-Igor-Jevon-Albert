@@ -99,8 +99,8 @@ Gunakan struktur 11 bagian README yang ada bersama `PANDUAN-PENGGUNAAN.md`. Jang
 
 | ID | Langkah pemeriksaan | Kriteria lulus | Status |
 | --- | --- | --- | --- |
-| D01 | Tinjau README terhadap aplikasi dan template yang tersedia | Fitur, teknologi, sumber data, setup, pengujian, akun demo, atribusi, dan keterbatasan ditulis akurat; CSV dijelaskan sebagai fitur Audit | Belum diuji |
-| D02 | Ikuti petunjuk menjalankan aplikasi dari profil baru | Halaman dan data demo dapat dibuka tanpa build; instruksi server dan test dapat diikuti | Belum diuji |
+| D01 | Tinjau README terhadap aplikasi dan template yang tersedia | Fitur, teknologi, sumber data, setup, pengujian, akun demo, atribusi, dan keterbatasan ditulis akurat; CSV dijelaskan sebagai fitur Audit | Lulus untuk konten teknis micro-edit 7; identitas tim belum dikonfirmasi |
+| D02 | Ikuti petunjuk menjalankan aplikasi dari profil baru | Halaman dan data demo dapat dibuka tanpa build; instruksi server dan test dapat diikuti | Lulus pada origin pengujian baru (micro-edit 7); profil browser terpisah belum diuji |
 | D03 | Tinjau konfigurasi dan isi deployment statis | File runtime lengkap; route multipage, query bulan/tutorial, dan path aset terjaga; tidak memakai fallback SPA yang salah | Belum diuji |
 | D04 | Setelah micro-edit preview disetujui, uji URL Vercel preview | Login, seluruh role, deep link, reload, font/aset, dokumen, dan tutorial berjalan di origin baru | Belum diuji |
 | D05 | Setelah micro-edit produksi disetujui, uji URL publik | Versi yang ditinjau tersedia dan alur kritis dapat dicoba dari sesi baru | Belum diuji |
@@ -213,14 +213,29 @@ Jalankan suite di bagian 1. Lima tes bernama `BLOCKER:` dalam `tests/regresi.tes
 
 Ini temuan pada jalur penyimpanan lama, bukan kegagalan yang disebabkan perubahan CSS/fokus micro-edit 2–5. Sesuai rencana untuk memisahkan temuan yang tidak berkaitan menjadi micro-edit yang dapat ditinjau, perbaikan runtime tidak dibundel dengan laporan verifikasi ini.
 
-#### Usulan follow-up sebelum micro-edit 7
+#### Usulan follow-up untuk menutup micro-edit 6
 
 | Micro-edit | Tujuan dan file yang diperkirakan | Verifikasi wajib / keluaran |
 | --- | --- | --- |
 | **6a — Penyimpanan Operator** | Perbaiki cek awal/akhir dan pengajuan SIO: baca data terbaru, periksa sesi/tahap/duplikasi, simpan perubahan bersama audit, pulihkan cache jika gagal, dan pertahankan input dengan pesan gagal. File utama `js/cekalat.js`, `js/operator/cekalat.js`, `js/sio.js`, controller SIO bila diperlukan, serta `tests/regresi.test.js`. Tidak mengubah keputusan SIO Admin yang sudah dilindungi. | B01–B03 lulus tanpa TODO; tambah cek akhir gagal simpan, retry, duplikasi dan sesi/tab lama. Verifikasi ulang form sukses/gagal dan alur Operator → Admin. |
 | **6b — Penyimpanan kantor lama** | Perbaiki edit/generasi ulang jadwal dan penyimpanan Kebijakan, dengan data terbaru, otorisasi, rollback, dan penolakan aksi usang. File utama `js/jadwal.js`, `js/kebijakan.js`, controller terkait bila diperlukan, serta `tests/regresi.test.js`. | B04–B05 lulus tanpa TODO; perluas uji jadwal buat ulang, stale form, sesi berubah, dan retry. Seluruh suite harus lulus tanpa TODO sebelum micro-edit 6 ditutup. |
 
-Pemeriksaan statis: **47 skrip aplikasi** lulus `node --check`; **215 referensi src/href lokal pada HTML** memiliki target file. Pemeriksaan ini tidak memvalidasi anchor, sumber eksternal, atau hosting. Perangkat fisik, engine browser kedua, dan deployment tetap belum diuji. README diperbarui pada micro-edit 7 setelah blocker diselesaikan agar tidak mengklaim aplikasi sudah terverifikasi final.
+Pemeriksaan statis: **47 skrip aplikasi** lulus `node --check`; **215 referensi src/href lokal pada HTML** memiliki target file. Pemeriksaan ini tidak memvalidasi anchor, sumber eksternal, atau hosting. Perangkat fisik, engine browser kedua, dan deployment tetap belum diuji. README pada micro-edit 7 mencatat keadaan saat ini beserta blocker; penutupan regresi tetap menunggu perbaikan 6a/6b.
+
+### Micro-edit 7 — README sesuai kondisi aplikasi
+
+Pemeriksaan **15 Desember 2026 (WIB)** pada `49e6260` dan perubahan dokumentasi di working tree. Sebelas bagian bernomor README dipertahankan sesuai template yang tersedia. Konten dicocokkan dengan implementasi, LICENSE, panduan penggunaan template, dan hasil micro-edit 2–6.
+
+| Pemeriksaan | Hasil aktual | Status / batas cakupan |
+| --- | --- | --- |
+| Fitur dan arsitektur | README menjelaskan 7/8/6 halaman per peran, HTML/CSS/JavaScript tanpa build, data simulasi 50 operator/36 unit, penyimpanan dan sesi lokal, tanggal perangkat, serta batas autentikasi di sisi klien. Tutorial, antrian, revisi/snapshot gaji, dan pembayaran sebagai pencatatan status dijelaskan. CSV disebut khusus fitur Audit. | Lulus untuk konten teknis yang ditinjau. |
+| Hasil dan keterbatasan | Placeholder pengujian diganti hasil aktual, termasuk emulasi viewport dan cakupan keyboard. README menyebut 54 lulus dan 5 TODO yang gagal, menautkan B01–B05, serta menjelaskan exit code 0 bukan kelulusan final. Klaim lama bahwa seluruh kerangka halaman sudah lulus mobile dihapus. | Lulus; blocker regresi tetap terbuka. |
+| Setup lokal | Perintah README `python -m http.server 8000 --bind 127.0.0.1` dijalankan dari root. Pada origin baru `http://127.0.0.1:8000`, login memuat 50 operator/36 unit. Coba cepat → Masuk pada Operator, Admin, dan Manajemen membuka halaman awal yang tepat dan tutorial per peran. Lewati, Keluar, pindah peran, serta buka ulang tutorial Operator dari menu akun bekerja. | Lulus pada Codex in-app browser; memakai origin baru dalam browser pengujian, bukan membuat profil browser baru. |
+| Perintah tes | Perintah lengkap tiga suite pada README dijalankan ulang menggunakan Node.js v26.9.0: 59 tes, 54 lulus, 5 TODO gagal, 0 skipped. Python yang dipakai untuk server: 3.14.6. | Sesuai hasil README; tidak mengubah status regresi menjadi lulus. |
+| Struktur dan tautan lokal | Pemeriksaan dokumen mempertahankan bagian 1–11 berurutan; 6 tautan Markdown lokal beserta anchor yang dirujuk ditemukan. Placeholder tautan palsu dan instruksi produksi `vercel --prod` dihapus; hosting, video, PDF, dan akses publik repository ditulis belum diverifikasi/belum diberikan. | Lulus untuk struktur dan tautan lokal; tautan eksternal tidak diuji pada micro-edit ini. |
+| Identitas dan pengumpulan | Nama tim dan nama anggota yang disetujui untuk publikasi belum diberikan; README menyatakan belum dikonfirmasi. Identitas tidak disimpulkan dari nama repository atau copyright LICENSE. Checklist pengumpulan lama ditautkan dengan keterangan masih perlu diselaraskan pada tahap final. | Belum lengkap untuk identitas tim; bukan hambatan untuk meninjau perubahan teknis README. |
+
+Perubahan pada micro-edit ini hanya `README.md` dan catatan ini. Tidak menyiapkan konfigurasi hosting atau menjalankan deployment. `git diff --check` lulus. Setelah 6a/6b ditangani, hasil dan status pada README perlu dicocokkan kembali; informasi tim serta tautan karya perlu dilengkapi ketika tersedia.
 
 ### Progres micro-edit
 
@@ -231,10 +246,10 @@ Pemeriksaan statis: **47 skrip aplikasi** lulus `node --check`; **215 referensi 
 | 3 — Alur Operator di HP | Approved |
 | 4 — Keyboard dan aksesibilitas form bersama | Approved |
 | 5 — Integrasi tutorial | Approved |
-| 6 — Regresi fungsional | Awaiting Review — verifikasi selesai, 5 blocker terbuka |
+| 6 — Regresi fungsional | Approved untuk laporan — 5 blocker tetap terbuka |
 | 6a — Penyimpanan Operator | Proposed — B01–B03 |
 | 6b — Penyimpanan kantor lama | Proposed — B04–B05 |
-| 7 — README sesuai template | Pending |
+| 7 — README sesuai template | Awaiting Review — identitas tim belum dikonfirmasi |
 | 8 — Persiapan Vercel statis | Pending |
 | 9 — Deployment preview | Pending |
 | 10 — Deployment produksi | Pending |
