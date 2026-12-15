@@ -8,7 +8,7 @@ Dokumen kerja Bagian 11 — Rapikan. Acuan: `tasks.txt` dan `colors.txt` yang di
 - Branch saat pemeriksaan: `feature/tidy`.
 - Tutorial sudah ditarik; pengujian browser pada versi sebelum tutorial tidak otomatis dianggap lulus untuk versi ini.
 - Status: **Belum diuji**, **Lulus**, **Gagal**, atau **Terhalang**. Hanya hasil yang benar-benar diperiksa yang boleh ditandai Lulus.
-- Semua baris selain baseline otomatis di bawah masih **Belum diuji**. Tidak ada klaim pengujian ponsel fisik atau deployment dari hasil tes Node.
+- Hasil parsial pemeriksaan komponen responsif bersama dicatat di bagian 7. Skenario luas R01–R05 tetap **Belum diuji** sampai seluruh cakupannya selesai. Tidak ada klaim pengujian ponsel fisik atau deployment dari hasil tes Node.
 
 | ID | Pemeriksaan otomatis | Hasil aktual | Status |
 | --- | --- | --- | --- |
@@ -32,9 +32,9 @@ Catat tanggal, revisi Git, browser/versi, ukuran viewport, peran, langkah reprod
 
 | Lingkungan | Cakupan yang direncanakan | Status |
 | --- | --- | --- |
-| Emulasi layar HP | Lebar 320, 375, 390, dan 430 px; portrait serta satu ukuran landscape | Belum diuji |
-| Tablet | Lebar 768 px | Belum diuji |
-| Desktop | Lebar 1440 px; bandingkan dengan Figma v3 | Belum diuji |
+| Emulasi layar HP | Lebar 320, 375, 390, dan 430 px; portrait serta satu ukuran landscape | Komponen bersama diperiksa; cakupan lengkap belum diuji (bagian 7) |
+| Tablet | Lebar 768 px | Komponen bersama diperiksa; cakupan lengkap belum diuji (bagian 7) |
+| Desktop | Lebar 1440 px; bandingkan dengan Figma v3 | Komponen bersama diperiksa; perbandingan visual lengkap belum diuji |
 | Keyboard | Tab, Shift+Tab, Enter, Space, dan Escape pada browser desktop | Belum diuji |
 | Browser kedua | Ulangi alur kritis pada engine berbeda jika tersedia; catat nama dan versi | Belum diuji |
 | Ponsel fisik | Catat perangkat, OS, browser, upload foto, serta perilaku keyboard layar | Belum diuji |
@@ -110,7 +110,32 @@ Deployment dilakukan hanya pada micro-edit deployment yang disetujui. Pembuatan 
 
 | ID skenario | Lingkungan/revisi | Hasil aktual dan bukti | Status | Temuan/perbaikan |
 | --- | --- | --- | --- | --- |
-| — | — | Belum ada hasil pemeriksaan browser versi final yang dicatat | Belum diuji | — |
+| R01, subset login dan shell | 15 Desember 2026; `7c3267c`; Codex in-app browser; ukuran di bawah | Login, Hari ini Operator, dan Perlu diproses Admin: lebar dokumen sama dengan lebar area isi viewport pada tujuh ukuran. Kartu antrian dengan judul/alasan demo panjang membungkus di layar sempit. | Lulus untuk subset | Halaman lain dan kondisi konten ekstrem tetap perlu pemeriksaan berikutnya. |
+| R04, subset tabel jadwal | Lingkungan sama; Admin → Jadwal | Tabel 1.255 px berada dalam `.gulirjadwal` yang dapat digulir; tidak menambah lebar dokumen pada tujuh ukuran. | Lulus untuk subset | Payroll, audit, dan tabel lain belum tercakup. |
+| R04, subset grafik | Lingkungan sama; Admin → Perlu diproses | Grafik 14 hari memakai wadah scroll sendiri pada layar sempit; tidak menyebabkan overflow halaman. | Lulus untuk subset | Navigasi keyboard area grafik diperiksa pada micro-edit 4. |
+| R05, subset dialog bersama | Lingkungan sama; Admin → Perlu diproses → Tolak izin Sutrisno | Dialog, area isi, dan footer berada di dalam viewport pada tujuh ukuran; landscape 844×390 membatasi tinggi dialog menjadi 350 px, dengan isi dapat digulir. Ditutup lewat Batal tanpa menyimpan keputusan. | Lulus untuk subset | Form lain dan keyboard layar belum tercakup. |
+| R01/R05, dropdown bersama | `7c3267c` + perubahan `css/umum.css`; origin baru `127.0.0.1:8776`; browser sama | Sebelum perbaikan, notifikasi Admin pada 320 px memiliki batas kiri −59 px sehingga judul dan teks terpotong. Setelah perbaikan, batas kiri/kanan menjadi 12/293 px pada area isi 305 px. Notifikasi dan akun Admin/Operator tetap di dalam viewport pada tujuh ukuran; notifikasi Manajemen juga lulus tujuh ukuran. | Lulus untuk subset setelah perbaikan | Pada breakpoint ≤760 px, dropdown ditambatkan ke topbar dan dibatasi lebarnya dengan inset 12 px. Cache CSS lama di origin awal dihindari dengan origin pengujian baru. |
+| R01/R05, subset tracker | Origin baru; Operator → Gaji | Dokumen dan tracker tidak meluber pada tujuh ukuran; pada 320 px, lebar isi/scroll tracker sama-sama 239 px. Shell Hari ini menempatkan menu bawah di dalam viewport pada tujuh ukuran. | Lulus untuk subset | Alur Operator lengkap dan form panjang dijadwalkan pada micro-edit 3. |
+
+Ukuran aktual: **320×740, 375×812, 390×844, 430×932, 768×1024, 1440×1000, dan 844×390** (CSS px). Ini emulasi viewport pada satu browser, bukan ponsel fisik atau pengujian engine kedua. Bukti di atas berupa pengukuran DOM terhadap batas viewport, wadah scroll, dan dialog, disertai inspeksi screenshot dropdown sebelum/sesudah. Tutorial dilewati melalui tombol Lewati untuk membuka komponen; perilaku tutorial belum dinyatakan lulus. Styling Figma v3 yang sudah ada dipertahankan; audit visual semua layar tetap terbuka di R02.
+
+Verifikasi ulang otomatis setelah perubahan CSS: **46 tes lulus** (38 penggajian dan 8 antrian) pada 15 Desember 2026 menggunakan perintah di bagian 1.
+
+### Progres micro-edit
+
+| Micro-edit | Status |
+| --- | --- |
+| 1 — Checklist verifikasi akhir | Approved |
+| 2 — Layout responsif komponen bersama | Awaiting Review |
+| 3 — Alur Operator di HP | Pending |
+| 4 — Keyboard dan aksesibilitas form bersama | Pending |
+| 5 — Integrasi tutorial | Pending |
+| 6 — Regresi fungsional | Pending |
+| 7 — README sesuai template | Pending |
+| 8 — Persiapan Vercel statis | Pending |
+| 9 — Deployment preview | Pending |
+| 10 — Deployment produksi | Pending |
+| 11 — Tautan dan checklist final | Pending |
 
 Temuan harus menyebut langkah reproduksi, hasil yang diharapkan, hasil aktual, file terkait, dan verifikasi setelah perbaikan. Pisahkan temuan yang tidak saling berkaitan menjadi micro-edit tersendiri untuk disetujui. Jika tidak ditemukan cacat, catat hasil pemeriksaan tanpa perubahan kosmetik tambahan.
 
