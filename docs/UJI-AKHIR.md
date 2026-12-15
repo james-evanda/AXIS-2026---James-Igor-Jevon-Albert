@@ -1,0 +1,117 @@
+# Verifikasi Akhir ALBERA
+
+Dokumen kerja Bagian 11 — Rapikan. Acuan: `tasks.txt` dan `colors.txt` yang diberikan di luar repository, [Figma v3](https://www.figma.com/design/hp4pcruw5XXspXWvAmF8NW/ALBERA?node-id=47-10533), serta struktur README dan panduan pengumpulan yang sudah ada. Dokumen acuan lokal tersebut tidak disalin ke repository.
+
+## 1. Status dan baseline
+
+- Tanggal baseline: **15 Desember 2026 (WIB)**.
+- Branch saat pemeriksaan: `feature/tidy`.
+- Tutorial sudah ditarik; pengujian browser pada versi sebelum tutorial tidak otomatis dianggap lulus untuk versi ini.
+- Status: **Belum diuji**, **Lulus**, **Gagal**, atau **Terhalang**. Hanya hasil yang benar-benar diperiksa yang boleh ditandai Lulus.
+- Semua baris selain baseline otomatis di bawah masih **Belum diuji**. Tidak ada klaim pengujian ponsel fisik atau deployment dari hasil tes Node.
+
+| ID | Pemeriksaan otomatis | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| A01 | Suite penggajian `tests/gaji.test.js` | 38 tes lulus pada baseline | Lulus |
+| A02 | Suite antrian `tests/antrian.test.js` | 8 tes lulus pada baseline | Lulus |
+| A03 | Sintaks seluruh skrip aplikasi dan referensi aset/halaman | Belum diperiksa ulang untuk versi final | Belum diuji |
+
+Jalankan dari root repository:
+
+```sh
+node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js
+```
+
+Opsi tanpa isolasi menghindari pembatasan subprocess pada lingkungan pemeriksaan ini. Tes memakai fixture terisolasi, bukan data browser pengguna. Suite antrian menggunakan tanggal acuan tetap; tanggal aktual di UI tetap perlu diuji.
+
+## 2. Lingkungan dan cara mencatat hasil
+
+Gunakan profil browser khusus pengujian. Jalankan aplikasi lewat server statis, misalnya `python -m http.server 8000`, lalu buka `http://localhost:8000`. Gunakan tombol Coba cepat untuk tiap peran; jangan menyalin kata sandi ke laporan atau README.
+
+Catat tanggal, revisi Git, browser/versi, ukuran viewport, peran, langkah reproduksi, hasil aktual, status, dan bukti untuk setiap pemeriksaan. Catat hasil per browser dan ukuran yang diuji; satu hasil tidak mewakili semua lingkungan.
+
+| Lingkungan | Cakupan yang direncanakan | Status |
+| --- | --- | --- |
+| Emulasi layar HP | Lebar 320, 375, 390, dan 430 px; portrait serta satu ukuran landscape | Belum diuji |
+| Tablet | Lebar 768 px | Belum diuji |
+| Desktop | Lebar 1440 px; bandingkan dengan Figma v3 | Belum diuji |
+| Keyboard | Tab, Shift+Tab, Enter, Space, dan Escape pada browser desktop | Belum diuji |
+| Browser kedua | Ulangi alur kritis pada engine berbeda jika tersedia; catat nama dan versi | Belum diuji |
+| Ponsel fisik | Catat perangkat, OS, browser, upload foto, serta perilaku keyboard layar | Belum diuji |
+
+Tes fisik hanya boleh ditandai Lulus setelah dicoba pada perangkat nyata. Jika perangkat tidak tersedia, catat Terhalang beserta alasannya; jangan menggantinya dengan hasil emulasi.
+
+## 3. Alur fungsional lintas peran
+
+Gunakan data demo yang konsisten. Reset hanya pada profil pengujian saat skenario memerlukan kondisi awal. Untuk transaksi gaji, pilih bulan yang sudah berakhir dan periksa rincian sebelum konfirmasi.
+
+| ID | Langkah pemeriksaan | Kriteria lulus | Status |
+| --- | --- | --- | --- |
+| F01 | Masuk sebagai Operator, Admin, dan Manajemen; keluar; coba halaman peran lain | Halaman awal dan pembatasan peran benar; keluar kembali ke login | Belum diuji |
+| F02 | Kirim login/form dengan isian kosong atau salah | Pesan jelas terkait field; tidak ada perubahan data | Belum diuji |
+| F03 | Operator membuka Hari ini dan absen di pos kumpul | Unit, pos, peringatan SIO, urutan kerja, dan ringkasan tampil; waktu/status absen sesuai kebijakan; absen tidak duplikat | Belum diuji |
+| F04 | Cek awal/akhir dengan meter lebih rendah, foto, dan checklist Rusak/Hilang | Meter tidak turun; foto diproses; keterangan wajib; temuan menjadi laporan kerusakan | Belum diuji |
+| F05 | Buat izin pribadi dan sakit; Admin menyetujui/menolak | H-1 dan jatah pribadi diperiksa; sakit wajib surat tanpa mengurangi jatah; alasan penolakan wajib | Belum diuji |
+| F06 | Unggah SIO; Admin melihat dokumen lalu memverifikasi/menolak | Nomor/tanggal/dokumen diperiksa; keputusan dan peringatan benar; jadwal mengikuti masa berlaku baru | Belum diuji |
+| F07 | Lihat kalender; buat jadwal bulan depan; ubah sel yang diizinkan | Rotasi, libur, cadangan, unit siap, dan batas SIO benar; jadwal yang sudah ada tidak tertimpa dari antrian | Belum diuji |
+| F08 | Periksa dan ajukan gaji; Manajemen menolak; Admin revisi dan ajukan ulang | Angka sesuai kebijakan; catatan wajib; snapshot dan riwayat revisi terjaga; rekap parsial tidak dapat diajukan | Belum diuji |
+| F09 | Manajemen menyetujui gaji; Admin menandai dibayar | Status berubah berurutan; pembayaran hanya tersedia setelah persetujuan; angka yang disetujui tetap terkunci | Belum diuji |
+| F10 | Teruskan kerusakan, beri instruksi/prioritas, ajukan hasil/biaya, kembalikan lalu setujui | Validasi tiap tahap bekerja; alasan, foto, dan riwayat dapat ditinjau; unit siap hanya jika memenuhi syarat | Belum diuji |
+| F11 | Buka Perlu diproses/Persetujuan; selesaikan tugas dari tiap fitur | Urutan, jumlah, badge, aksi, tautan bulan, dan kondisi kosong konsisten dengan record terbaru | Belum diuji |
+| F12 | Ubah kebijakan; baca Ringkasan dan Audit; ekspor CSV Audit | Validasi kebijakan benar; ringkasan sesuai data; audit merekam pelaku/waktu dan CSV sesuai filter | Belum diuji |
+| F13 | Simpan, muat ulang halaman, lalu buka kembali | Data dan status tersimpan pada origin browser yang sama; tidak muncul keputusan duplikat | Belum diuji |
+| F14 | Ubah data dari tab kedua saat antrian terbuka dan saat dialog/tutorial aktif | Antrian/badge diperbarui; refresh menunggu interaksi selesai; input, fokus, dan rincian terbuka tetap aman | Belum diuji |
+| F15 | Simulasikan save gagal, sesi berubah, dan aksi dari record lama | Tidak ada sukses palsu, perubahan parsial, keputusan ganda, atau reset data diam-diam | Belum diuji |
+
+## 4. Responsif dan konsistensi Figma
+
+Pertahankan styling v3 yang telah disepakati: IBM Plex Sans/Mono, token warna yang dipakai aplikasi, hierarki teks, kartu, tombol, dan spacing yang ada. Perbedaan dengan dokumen warna lama dicatat; jangan mengganti tema secara menyeluruh saat merapikan.
+
+| ID | Langkah pemeriksaan | Kriteria lulus | Status |
+| --- | --- | --- | --- |
+| R01 | Buka login dan seluruh 21 halaman peran pada ukuran di bagian 2 | Teks terbaca, kontrol terjangkau, tidak ada overflow halaman yang tidak disengaja | Belum diuji |
+| R02 | Bandingkan layar yang tersedia dengan Figma v3 | Warna, tipografi, spacing, hirarki, dan susunan komponen mengikuti acuan; nilai demo tetap dinamis | Belum diuji |
+| R03 | Uji nama/alasan panjang, pesan salah, daftar kosong, dan foto/dokumen | Konten membungkus dengan benar; gambar proporsional; pesan tidak menutup kontrol | Belum diuji |
+| R04 | Uji tabel jadwal, rekap, payroll, audit, dan grafik | Scroll horizontal hanya di area yang ditujukan; header/label tetap membantu membaca; rincian dapat diakses | Belum diuji |
+| R05 | Uji navigasi tetap dan form panjang di HP/landscape | Tombol akhir, field, dan menu bawah tidak tertutup; keyboard layar diuji terpisah di perangkat nyata | Belum diuji |
+
+## 5. Keyboard, dialog, dan tutorial
+
+| ID | Langkah pemeriksaan | Kriteria lulus | Status |
+| --- | --- | --- | --- |
+| K01 | Gunakan skip link dan telusuri halaman dengan Tab/Shift+Tab | Fokus terlihat, urutan masuk akal, dan konten utama dapat dicapai | Belum diuji |
+| K02 | Operasikan menu, tab, tombol, dan rincian dengan keyboard | Enter/Space bekerja sesuai jenis kontrol; tidak ada fungsi penting yang hanya dapat diklik mouse | Belum diuji |
+| K03 | Buka dialog; kelilingi kontrol; tutup dengan Batal/Escape | Fokus tetap di dialog, tidak berpindah ke latar, dan kembali ke pemicu atau fallback yang terlihat | Belum diuji |
+| K04 | Kirim form tidak valid lalu perbaiki | Field pertama yang salah mendapat fokus; label dan pesan terkait; nilai yang masih dibutuhkan tidak hilang | Belum diuji |
+| K05 | Fokuskan area tabel/grafik yang dapat digulir | Konten dapat dijangkau tanpa menjebak fokus atau memerlukan mouse | Belum diuji |
+| T01 | Login pertama untuk masing-masing peran; selesai/lewati; login ulang | Tutorial sesuai peran muncul sekali, status tersimpan, dan tidak muncul ulang tanpa permintaan | Belum diuji |
+| T02 | Buka menu akun → Lihat tutorial dari halaman awal dan halaman lain | Menu tersedia; pindah ke halaman awal dan tutorial dimulai dengan benar | Belum diuji |
+| T03 | Gunakan Lanjut, Kembali, Lewati, dan Selesai | Urutan/konten benar, kontrol awal/akhir sesuai, dan elemen asli disorot | Belum diuji |
+| T04 | Uji target tersembunyi/antrian kosong, scroll, resize, dan landscape | Target yang tidak tersedia dilewati; sorotan dan kartu tetap terlihat tanpa menutup kontrol penting | Belum diuji |
+| T05 | Navigasikan tutorial dengan keyboard lalu Escape/Selesai | Fokus terkandung dalam tutorial; halaman latar tidak aktif; setelah tutup halaman dapat digunakan lagi | Belum diuji |
+| T06 | Ubah data dari tab kedua saat tutorial aktif, lalu tutup tutorial | Refresh dilanjutkan dengan aman; sorotan tidak merusak halaman atau kehilangan fokus | Belum diuji |
+
+## 6. README dan deployment
+
+Gunakan struktur 11 bagian README yang ada bersama `PANDUAN-PENGGUNAAN.md`. Jangan mengarang nama tim, nama anggota yang boleh dipublikasikan, atau tautan karya. Hasil pengujian lama pada README/checklist pengumpulan perlu dicocokkan dengan hasil final di dokumen ini.
+
+| ID | Langkah pemeriksaan | Kriteria lulus | Status |
+| --- | --- | --- | --- |
+| D01 | Tinjau README terhadap aplikasi dan template yang tersedia | Fitur, teknologi, sumber data, setup, pengujian, akun demo, atribusi, dan keterbatasan ditulis akurat; CSV dijelaskan sebagai fitur Audit | Belum diuji |
+| D02 | Ikuti petunjuk menjalankan aplikasi dari profil baru | Halaman dan data demo dapat dibuka tanpa build; instruksi server dan test dapat diikuti | Belum diuji |
+| D03 | Tinjau konfigurasi dan isi deployment statis | File runtime lengkap; route multipage, query bulan/tutorial, dan path aset terjaga; tidak memakai fallback SPA yang salah | Belum diuji |
+| D04 | Setelah micro-edit preview disetujui, uji URL Vercel preview | Login, seluruh role, deep link, reload, font/aset, dokumen, dan tutorial berjalan di origin baru | Belum diuji |
+| D05 | Setelah micro-edit produksi disetujui, uji URL publik | Versi yang ditinjau tersedia dan alur kritis dapat dicoba dari sesi baru | Belum diuji |
+| D06 | Finalisasi tautan dan status pengumpulan | Tautan yang dicantumkan benar-benar diuji; item yang belum selesai tidak dicentang | Belum diuji |
+
+Deployment dilakukan hanya pada micro-edit deployment yang disetujui. Pembuatan video/PDF dan pengiriman formulir kompetisi tidak termasuk checklist implementasi Bagian 11 ini; keberadaan serta akses tautannya tetap dicatat jika diberikan.
+
+## 7. Temuan dan penutupan
+
+| ID skenario | Lingkungan/revisi | Hasil aktual dan bukti | Status | Temuan/perbaikan |
+| --- | --- | --- | --- | --- |
+| — | — | Belum ada hasil pemeriksaan browser versi final yang dicatat | Belum diuji | — |
+
+Temuan harus menyebut langkah reproduksi, hasil yang diharapkan, hasil aktual, file terkait, dan verifikasi setelah perbaikan. Pisahkan temuan yang tidak saling berkaitan menjadi micro-edit tersendiri untuk disetujui. Jika tidak ditemukan cacat, catat hasil pemeriksaan tanpa perubahan kosmetik tambahan.
+
+Bagian 11 siap ditutup setelah pemeriksaan yang disepakati lulus, temuan terselesaikan atau hambatannya dijelaskan, README sesuai kondisi sebenarnya, dan deployment yang disetujui telah diverifikasi. Catat hasil ponsel fisik secara terpisah dari emulasi dan jangan menyebut hasil yang belum diuji sebagai lulus.
