@@ -71,6 +71,10 @@ function kelihatan(x) {
 function mulaiTutorial(paksa) {
   var s = ambilSesi();
   if (!s || tur) return;
+  var fokusAwal = document.activeElement;
+  var drop = fokusAwal && fokusAwal.closest('.bungkusdrop');
+  // Item Lihat tutorial akan tersembunyi; kembalikan fokus ke tombol akunnya.
+  if (drop) fokusAwal = drop.querySelector('button[aria-controls]') || fokusAwal;
   if (typeof tutupSemuaDrop === 'function') tutupSemuaDrop();
   var awal = HALAMAN_AWAL[s.peran];
   // di vercel alamatnya bisa tanpa .html, jadi bandingkan tanpa akhiran
@@ -81,7 +85,7 @@ function mulaiTutorial(paksa) {
   var langkah = langkahTutorial(s.peran).filter(function (l) {
     return !l.sasaran || kelihatan(document.querySelector(l.sasaran));
   });
-  tur = { peran: s.peran, langkah: langkah, ke: 0, fokusAwal: document.activeElement };
+  tur = { peran: s.peran, langkah: langkah, ke: 0, fokusAwal: fokusAwal };
   buatKotakTutorial();
   tampilLangkah();
 }
@@ -194,7 +198,7 @@ function selesaiTutorial() {
   window.removeEventListener('scroll', aturPosisi, true);
   el('tutorial').remove();
   Array.prototype.forEach.call(document.body.children, function (c) { c.inert = false; });
-  if (fokus && fokus !== document.body && document.contains(fokus)) fokus.focus();
+  if (fokus !== document.body && bisaDifokuskan(fokus)) fokus.focus();
   else { var h = document.querySelector('main h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }
 }
 

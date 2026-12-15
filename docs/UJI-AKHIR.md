@@ -84,12 +84,12 @@ Pertahankan styling v3 yang telah disepakati: IBM Plex Sans/Mono, token warna ya
 | K03 | Buka dialog; kelilingi kontrol; tutup dengan Batal/Escape | Fokus tetap di dialog, tidak berpindah ke latar, dan kembali ke pemicu atau fallback yang terlihat | Belum diuji |
 | K04 | Kirim form tidak valid lalu perbaiki | Field pertama yang salah mendapat fokus; label dan pesan terkait; nilai yang masih dibutuhkan tidak hilang | Belum diuji |
 | K05 | Fokuskan area tabel/grafik yang dapat digulir | Konten dapat dijangkau tanpa menjebak fokus atau memerlukan mouse | Belum diuji |
-| T01 | Login pertama untuk masing-masing peran; selesai/lewati; login ulang | Tutorial sesuai peran muncul sekali, status tersimpan, dan tidak muncul ulang tanpa permintaan | Belum diuji |
-| T02 | Buka menu akun → Lihat tutorial dari halaman awal dan halaman lain | Menu tersedia; pindah ke halaman awal dan tutorial dimulai dengan benar | Belum diuji |
-| T03 | Gunakan Lanjut, Kembali, Lewati, dan Selesai | Urutan/konten benar, kontrol awal/akhir sesuai, dan elemen asli disorot | Belum diuji |
-| T04 | Uji target tersembunyi/antrian kosong, scroll, resize, dan landscape | Target yang tidak tersedia dilewati; sorotan dan kartu tetap terlihat tanpa menutup kontrol penting | Belum diuji |
-| T05 | Navigasikan tutorial dengan keyboard lalu Escape/Selesai | Fokus terkandung dalam tutorial; halaman latar tidak aktif; setelah tutup halaman dapat digunakan lagi | Belum diuji |
-| T06 | Ubah data dari tab kedua saat tutorial aktif, lalu tutup tutorial | Refresh dilanjutkan dengan aman; sorotan tidak merusak halaman atau kehilangan fokus | Belum diuji |
+| T01 | Login pertama untuk masing-masing peran; selesai/lewati; login ulang | Tutorial sesuai peran muncul sekali, status tersimpan, dan tidak muncul ulang tanpa permintaan | Lulus pada cakupan micro-edit 5 (bagian 7) |
+| T02 | Buka menu akun → Lihat tutorial dari halaman awal dan halaman lain | Menu tersedia; pindah ke halaman awal dan tutorial dimulai dengan benar | Lulus pada cakupan micro-edit 5 (bagian 7) |
+| T03 | Gunakan Lanjut, Kembali, Lewati, dan Selesai | Urutan/konten benar, kontrol awal/akhir sesuai, dan elemen asli disorot | Lulus pada cakupan micro-edit 5 (bagian 7) |
+| T04 | Uji target tersembunyi/antrian kosong, scroll, resize, dan landscape | Target yang tidak tersedia dilewati; sorotan dan kartu tetap terlihat tanpa menutup kontrol penting | Lulus pada cakupan micro-edit 5 (bagian 7) |
+| T05 | Navigasikan tutorial dengan keyboard lalu Escape/Selesai | Fokus terkandung dalam tutorial; halaman latar tidak aktif; setelah tutup halaman dapat digunakan lagi | Lulus pada cakupan micro-edit 5 (bagian 7) |
+| T06 | Ubah data dari tab kedua saat tutorial aktif, lalu tutup tutorial | Refresh dilanjutkan dengan aman; sorotan tidak merusak halaman atau kehilangan fokus | Lulus pada cakupan micro-edit 5 (bagian 7) |
 
 ## 6. README dan deployment
 
@@ -161,6 +161,26 @@ Perubahan hanya pada helper dialog bersama dan urutan penutupan dropdown saat me
 
 Verifikasi setelah perubahan: sintaks `js/umum.js` lulus, **46/46 tes regresi lulus** (38 penggajian, 8 antrian), dan `git diff --check` lulus. Regresi fokus diperiksa langsung di browser dengan skenario gagal sebelum perbaikan dan hasil setelah perbaikan di atas.
 
+### Micro-edit 5 — Integrasi tutorial
+
+Pemeriksaan **15 Desember 2026 (WIB)** pada `19f21f2` dan perubahan `js/tutorial.js` di working tree. Browser: Codex in-app browser; versi tidak ditampilkan oleh alat. Origin baseline `http://127.0.0.1:8786`; pengujian setelah perbaikan memakai origin baru `http://localhost:8786` agar skrip tidak memakai cache lama. Semua transaksi hanya memakai data demo pada kedua origin pengujian tersebut.
+
+| ID skenario | Langkah dan hasil aktual | Status / batas cakupan |
+| --- | --- | --- |
+| Integrasi 21 halaman | Pemeriksaan sumber HTML memastikan seluruh 7 halaman Operator, 8 Admin, dan 6 Manajemen memuat `tutorial.js` tepat sekali, setelah `umum.js`/`data.js` dan sebelum controller peran. Menu Lihat tutorial tersedia pada tiga peran. | Lulus untuk pemeriksaan sumber; tidak mengklaim membuka tutorial dari setiap halaman. |
+| T01 — Pertama masuk dan persistensi | Pada origin baru, masing-masing peran menampilkan tutorial sesuai peran: Operator 10 langkah, Admin 8, Manajemen 6 pada data awal. Operator/Admin diselesaikan, Manajemen dilewati; reload atau keluar/masuk kembali tidak membuka tutorial otomatis. Pada origin setelah perbaikan, ketiga peran juga berhasil mencapai Selesai. Status per peran tetap terpisah. | Lulus pada browser/origin yang diuji. |
+| T02 — Buka ulang | Akun → Lihat tutorial membuka ulang dari halaman awal ketiga peran. Dari Operator → Gaji, Admin → Jejak audit, dan Manajemen → Ringkasan, aksi tersebut berpindah ke halaman awal peran, membuka langkah pertama, lalu membersihkan query `tutorial=1` dari URL. | Lulus untuk tiga halaman asal tersebut. |
+| T03 — Kontrol dan urutan | Mulai/Lanjut mencapai semua langkah dan Selesai. Kembali mengembalikan langkah Operator dari 10 ke 9. ArrowLeft/ArrowRight pada Manajemen berpindah 2 → 1 → 2. Kembali tersembunyi di awal, Lewati tersembunyi pada langkah terakhir, dan tombol akhir bertuliskan Selesai. | Lulus untuk urutan yang tersedia pada data uji. |
+| T04 — Target tersembunyi/kosong | Admin melewati Antrian kosong saat masih ada item. Manajemen melewati Persetujuan gaji saat tidak ada payroll diajukan, serta melewati pesan kosong saat masih ada kerusakan. Setelah kedua tugas Manajemen diproses lewat UI, 0 keputusan menunggumu menghasilkan langkah Tidak ada yang menunggu dengan sorotan terlihat. Pengajuan gaji November melalui Admin kemudian menambahkan langkah Persetujuan gaji pada Manajemen (7 langkah), dengan target dan sorotan terlihat. | Lulus untuk kondisi tersebut; keadaan seluruh antrian Admin kosong belum dibuat dalam browser. |
+| T04 — Posisi, scroll dan resize | Setelah perbaikan, setiap langkah pada data awal diperiksa di **320×740, 375×812, 390×844, 430×932, 768×1024, 1440×1000, dan 844×390**: 70 kombinasi Operator, 56 Admin, 42 Manajemen. Seluruh kartu dan tombol yang terlihat berada di dalam viewport. Langkah Persetujuan gaji diperiksa pada tujuh ukuran tambahan (total **175 kombinasi**). Perpindahan ke target memindahkan scroll halaman/menu; screenshot 390 px memperlihatkan kartu kerusakan asli disorot dan kartu tutorial di bawahnya, dengan tombol terlihat. | Lulus untuk ukuran/konten uji. Ini emulasi viewport pada satu browser, bukan perangkat fisik. |
+| T05 — Keyboard dan fokus kembali | Fokus awal berada pada Mulai/Lanjut; Tab/Shift+Tab tetap di kartu, termasuk pembungkusan ke Kembali pada langkah terakhir. Elemen halaman latar memiliki atribut inert selama tutorial; atribut dilepas setelah tutup dan halaman dapat digunakan lagi. Reproduksi cacat: pada Operator, buka ulang lewat menu akun lalu Escape; sebelum perbaikan fokus berakhir pada body karena Lihat tutorial sudah tersembunyi. Tutorial sekarang menyimpan tombol akun sebelum dropdown ditutup, serta memeriksa target dengan helper `bisaDifokuskan()` sebelum mengembalikan fokus. Setelah perbaikan, Escape mengembalikan fokus ke akun Operator/Manajemen, Lewati ke akun Admin, dan Selesai pada tutorial Operator yang dibuka ulang juga kembali ke akun. Tutorial otomatis selesai memfokuskan judul halaman. | Lulus setelah perbaikan untuk kasus yang dicoba; tidak melakukan pengujian screen reader. |
+| T06 — Refresh eksternal Admin | Saat tutorial menyorot Antrian, tab kedua meneruskan `KR-0101` melalui UI. Tab kedua berubah 12 → 11 tugas; tab tutorial tetap 12 dengan target lama masih ada. Escape menutup tutorial, lalu daftar/badge berubah menjadi 11, target lama hilang, dan fokus berada pada `judulantrian`. | Lulus sebelum perubahan fokus tutorial; perilaku antrian tidak diubah. |
+| T06 — Refresh eksternal Manajemen | Saat tutorial menyorot Kerusakan alat, tab kedua mengembalikan hasil `KR-0104` dengan alasan uji. Tab kedua berubah 2 → 1 keputusan; tab tutorial tetap 2 sampai ditutup. Setelah Lewati, daftar/badge menjadi 1 dan fokus berada pada `judulpersetujuan`. Pengujian diulang setelah perbaikan dengan penutupan lewat Selesai: refresh kembali menunggu, lalu dilanjutkan dengan fokus pada judul terbaru dan latar tidak inert. | Lulus sebelum/sesudah perbaikan. |
+
+Perubahan hanya memperbaiki target pengembalian fokus di `js/tutorial.js`; tidak mengubah konten langkah, CSS, data awal repository, atau mekanisme refresh antrian. Foto/sorotan diperiksa secara visual dan posisi kartu/tombol melalui batas DOM; jumlah langkah menyesuaikan target yang tersedia. Pengujian pada ponsel fisik, browser kedua, pembacaan screen reader, serta kegagalan penyimpanan status tutorial **belum diuji**. Hasil tutorial tidak menutup regresi fungsional menyeluruh pada micro-edit 6.
+
+Verifikasi otomatis setelah perbaikan: sintaks `js/tutorial.js` lulus, pemeriksaan integrasi **21/21 halaman** lulus, **46/46 tes regresi** lulus (38 penggajian dan 8 antrian), serta `git diff --check` lulus. Regresi pengembalian fokus dibuktikan dengan reproduksi sebelum perbaikan dan pemeriksaan browser setelahnya.
+
 ### Progres micro-edit
 
 | Micro-edit | Status |
@@ -168,8 +188,8 @@ Verifikasi setelah perubahan: sintaks `js/umum.js` lulus, **46/46 tes regresi lu
 | 1 — Checklist verifikasi akhir | Approved |
 | 2 — Layout responsif komponen bersama | Awaiting Review |
 | 3 — Alur Operator di HP | Approved |
-| 4 — Keyboard dan aksesibilitas form bersama | Awaiting Review |
-| 5 — Integrasi tutorial | Pending |
+| 4 — Keyboard dan aksesibilitas form bersama | Approved |
+| 5 — Integrasi tutorial | Awaiting Review |
 | 6 — Regresi fungsional | Pending |
 | 7 — README sesuai template | Pending |
 | 8 — Persiapan Vercel statis | Pending |
