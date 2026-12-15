@@ -62,7 +62,11 @@ function kirimCek(awal, unit, form, aturan) {
     return;
   }
   var isi = { meter: Number(form.meter.value), foto: el('fotometer').dataFoto, cek: nilaiChecklist() };
-  var hasil = awal ? simpanCekAwal(sesi.id, unit.id, isi) : simpanCekAkhir(sesi.id, isi);
+  var tombol = el('kirimcek'), hasil;
+  // form tetap terisi kalau gagal, jadi operator tinggal tekan kirim lagi
+  tombol.disabled = true;
+  try { hasil = awal ? simpanCekAwal(sesi.id, unit.id, isi) : simpanCekAkhir(sesi.id, isi); }
+  catch (err) { kabari(err.message, 'gagal'); tombol.disabled = false; return; }
 
   if (hasil.kerusakan) kabari(hasil.kerusakan.temuan.length + ' temuan sudah dikirim ke Admin (' + hasil.kerusakan.id + ').', 'info');
   else kabari(awal ? 'Cek awal terkirim. Hati-hati di lapangan.' : 'Cek akhir terkirim. Terima kasih, selamat istirahat.');
