@@ -44,20 +44,23 @@ function cekTanggalSIO(tgl, op) {
 }
 
 function kirimAjuanSIO(opId, nomor, sampai, foto) {
-  var d = ambilData(), op = cariOperator(opId);
-  if (d.ajuanSIO.some(function (a) { return a.opId === opId && a.status === 'menunggu'; })) {
-    return { ok: false, pesan: 'Masih ada SIO yang sedang ditinjau.' };
-  }
-  var salah = cekNomorSIO(nomor, op) || cekTanggalSIO(sampai, op) || (foto ? '' : 'Foto SIO wajib diunggah.');
-  if (salah) return { ok: false, pesan: salah };
-  d.ajuanSIO.push({
-    id: 'AS' + String(d.ajuanSIO.length + 1).padStart(3, '0') + '-' + Date.now().toString(36),
-    opId: opId, nomor: nomor.trim().toUpperCase(), sampai: sampai, foto: foto,
-    status: 'menunggu', dibuat: Date.now(), catatan: ''
-  });
-  catat(op.nama, 'operator', 'Mengunggah SIO baru ' + nomor.trim().toUpperCase());
-  simpanData();
-  return { ok: true };
+  try {
+    return simpanAtomik(function (d) {
+      var op = cariOperator(opId);
+      if (d.ajuanSIO.some(function (a) { return a.opId === opId && a.status === 'menunggu'; })) {
+        return { ok: false, pesan: 'Masih ada SIO yang sedang ditinjau.' };
+      }
+      var salah = cekNomorSIO(nomor, op) || cekTanggalSIO(sampai, op) || (foto ? '' : 'Foto SIO wajib diunggah.');
+      if (salah) return { ok: false, pesan: salah };
+      d.ajuanSIO.push({
+        id: 'AS' + String(d.ajuanSIO.length + 1).padStart(3, '0') + '-' + Date.now().toString(36),
+        opId: opId, nomor: nomor.trim().toUpperCase(), sampai: sampai, foto: foto,
+        status: 'menunggu', dibuat: Date.now(), catatan: ''
+      });
+      catat(op.nama, 'operator', 'Mengunggah SIO baru ' + nomor.trim().toUpperCase());
+      return { ok: true };
+    });
+  } catch (err) { return { ok: false, pesan: err.message }; }
 }
 
 // sel 'X' (SIO habis) dari hari ini sampai tanggal berlaku baru diisi ulang:
