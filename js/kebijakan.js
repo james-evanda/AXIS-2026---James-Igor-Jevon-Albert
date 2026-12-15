@@ -79,10 +79,13 @@ function bedaKebijakan(lama, baru) {
 }
 
 function simpanKebijakan(baru, oleh) {
-  var d = ambilData(), beda = bedaKebijakan(d.kebijakan, baru);
-  if (!beda.length) return { ok: false, pesan: 'Belum ada yang diubah.' };
-  Object.keys(baru).forEach(function (k) { d.kebijakan[k] = baru[k]; });
-  catat(oleh, 'manajemen', 'Mengubah kebijakan: ' + beda.map(function (b) { return b.label.toLowerCase() + ' ' + b.lama + ' → ' + b.baru; }).join('; '));
-  simpanData();
-  return { ok: true, beda: beda };
+  try {
+    return simpanAtomik(function (d) {
+      var beda = bedaKebijakan(d.kebijakan, baru);
+      if (!beda.length) return { ok: false, pesan: 'Belum ada yang diubah.' };
+      Object.keys(baru).forEach(function (k) { d.kebijakan[k] = baru[k]; });
+      catat(oleh, 'manajemen', 'Mengubah kebijakan: ' + beda.map(function (b) { return b.label.toLowerCase() + ' ' + b.lama + ' → ' + b.baru; }).join('; '));
+      return { ok: true, beda: beda };
+    });
+  } catch (err) { return { ok: false, pesan: err.message }; }
 }
