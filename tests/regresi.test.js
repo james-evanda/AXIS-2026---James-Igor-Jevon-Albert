@@ -1,0 +1,183 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// Storage dan sesi terisolasi; tidak menyentuh origin browser pengguna.
+function lingkungan() {
+  const state = { raw: null, sesi: { id: 'OP001', peran: 'operator' }, gagal: false, writes: 0, csv: null };
+  const anchor = { click() {}, remove() {} };
+  const ctx = vm.createContext({
+    document: { addEventListener() {}, createElement() { return anchor; }, body: { appendChild() {} } },
+    Blob, URL: { createObjectURL(blob) { state.csv = blob; return 'blob:test'; } },
+    localStorage: {
+      getItem(k) { return k === 'albera:sesi' ? JSON.stringify(state.sesi) : state.raw; },
+      setItem(k, value) { assert.equal(k, 'albera:data'); if (state.gagal) throw Error('quota'); state.raw = value; state.writes++; }
+    }
+  });
+  for (const name of ['umum', 'data', 'izin', 'cekalat', 'laporanrusak', 'sio', 'jadwal', 'kerusakan', 'kebijakan', 'audit']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', name + '.js'), 'utf8'), ctx, { filename: name });
+  }
+  ctx.hariIni = () => '2026-12-15';
+  ctx.kabari = () => {};
+  state.raw = JSON.stringify(ctx.buatDataContoh());
+  ctx.dataSekarang = JSON.parse(state.raw);
+  const data = () => JSON.parse(state.raw);
+  const login = peran => { state.sesi = { id: data().akun[peran].id, peran }; };
+  return { ctx, state, data, login, anchor };
+}
+const pribadi = { jenis: 'pribadi', mulai: '2026-12-16', sampai: '2026-12-16', alasan: 'Acara keluarga untuk pengujian.', surat: null };
+const foto = 'data:image/jpeg;base64,AA==';
+
+test('izin: write gagal mempertahankan data/cache; retry satu record dan audit terbaru tetap ada', () => {
+  const e = lingkungan(), { ctx: c, state: s } = e;
+  const before = s.raw, cache = JSON.stringify(c.dataSekarang);
+  s.gagal = true;
+  assert.throws(() => c.simpanPengajuanIzin('OP001', pribadi), /belum tersimpan/);
+  assert.equal(s.raw, before); assert.equal(JSON.stringify(c.dataSekarang), cache);
+  const external = e.data(); external.audit.unshift({ waktu: Date.now(), pelaku: 'Uji', peran: 'admin', teks: 'external marker' }); s.raw = JSON.stringify(external);
+  s.gagal = false;
+  const izin = c.simpanPengajuanIzin('OP001', pribadi);
+  assert.equal(e.data().izin.filter(i => i.id === izin.id).length, 1);
+  assert.ok(e.data().audit.some(a => a.teks === 'external marker'));
+  assert.equal(s.writes, 1);
+  assert.throws(() => c.simpanPengajuanIzin('OP001', pribadi), /bertumpang tindih/);
+  assert.equal(s.writes, 1);
+});
+
+test('izin: H-1, surat sakit, reservasi jatah, dan sesi diperiksa sebelum penyimpanan', () => {
+  const e = lingkungan(), c = e.ctx;
+  assert.ok(c.periksaPengajuanIzin('OP001', { ...pribadi, mulai: '2026-12-15', sampai: '2026-12-15' }).salah.mulai);
+  assert.ok(c.periksaPengajuanIzin('OP001', { ...pribadi, jenis: 'sakit' }).salah.surat);
+  c.simpanPengajuanIzin('OP001', pribadi);
+  assert.equal(c.jatahIzin('OP001', '2026').sisa, 3);
+  e.state.sesi = { id: 'OP002', peran: 'operator' };
+  assert.throws(() => c.simpanPengajuanIzin('OP001', { ...pribadi, mulai: '2026-12-17', sampai: '2026-12-17' }), /Sesi/);
+  assert.equal(e.state.writes, 1);
+});
+
+test('keputusan izin: save gagal tidak meninggalkan keputusan; aksi lama tidak menduplikasi audit', () => {
+  const e = lingkungan(), c = e.ctx; e.login('admin');
+  const before = e.state.raw; e.state.gagal = true;
+  assert.throws(() => c.setujuiPengajuanIzin('IZ008', 'ADM01'), /belum tersimpan/);
+  assert.equal(e.state.raw, before); assert.equal(JSON.stringify(c.dataSekarang), before);
+  assert.throws(() => c.tolakPengajuanIzin('IZ009', 'ADM01', 'Periksa tanggal kembali.'), /belum tersimpan/);
+  assert.equal(e.state.raw, before);
+  e.state.gagal = false;
+  c.setujuiPengajuanIzin('IZ008', 'ADM01'); const saved = e.state.raw;
+  assert.throws(() => c.tolakPengajuanIzin('IZ008', 'ADM01', 'Aksi dari tab lama.'), /sudah diproses/);
+  assert.equal(e.state.raw, saved); assert.equal(e.state.writes, 1);
+});
+
+test('kerusakan: save hasil gagal mengembalikan unit, riwayat dan audit; retry dan aksi lama aman', () => {
+  const e = lingkungan(), c = e.ctx; e.login('admin');
+  const before = e.state.raw; e.state.gagal = true;
+  const hasil = { hasil: 'Lampu dan spion diganti, uji selesai.', biaya: 850000 };
+  assert.throws(() => c.simpanTransisiKerusakan('KR-0103', 'ajukanhasil', 'ADM01', hasil), /belum tersimpan/);
+  assert.equal(e.state.raw, before); assert.equal(JSON.stringify(c.dataSekarang), before);
+  e.state.gagal = false;
+  c.simpanTransisiKerusakan('KR-0103', 'ajukanhasil', 'ADM01', hasil); const saved = e.state.raw;
+  assert.throws(() => c.simpanTransisiKerusakan('KR-0103', 'ajukanhasil', 'ADM01', hasil), /sudah berubah/);
+  assert.equal(e.state.raw, saved); assert.equal(e.state.writes, 1);
+});
+
+test('verifikasi SIO: write gagal utuh; retry mengisi jadwal mendatang tanpa mengubah sejarah', () => {
+  const e = lingkungan(), c = e.ctx; e.login('admin');
+  const before = e.state.raw, old = e.data(); e.state.gagal = true;
+  assert.equal(c.verifikasiSIO('AS001', old.akun.admin.nama).ok, false);
+  assert.equal(e.state.raw, before); assert.equal(JSON.stringify(c.dataSekarang), before);
+  e.state.gagal = false;
+  assert.equal(c.verifikasiSIO('AS001', old.akun.admin.nama).ok, true);
+  const saved = e.data(), opId = old.ajuanSIO.find(a => a.id === 'AS001').opId;
+  assert.equal(saved.operator.find(o => o.id === opId).sio.nomor, 'SIO/EXC/2026/7781');
+  for (const [bulan, jadwal] of Object.entries(old.jadwal)) {
+    for (const [tanggal, sel] of Object.entries(jadwal[opId])) {
+      if (tanggal < '2026-12-15' || sel !== 'X') assert.equal(saved.jadwal[bulan][opId][tanggal], sel);
+      else assert.notEqual(saved.jadwal[bulan][opId][tanggal], 'X');
+    }
+  }
+  assert.equal(c.verifikasiSIO('AS001', old.akun.admin.nama).ok, false);
+  assert.equal(e.state.writes, 1);
+});
+
+test('rotasi bulan depan: unit siap tidak ganda, libur dan batas SIO berlaku untuk 50 operator', () => {
+  const e = lingkungan(); e.login('admin');
+  assert.equal(e.ctx.buatJadwalBulanBerikut('2027-01', 'ADM01').ok, true);
+  const d = e.data(), month = d.jadwal['2027-01'];
+  assert.equal(Object.keys(month).length, 50);
+  for (const date of e.ctx.semuaTanggal('2027-01')) {
+    const used = new Set();
+    d.operator.forEach((op, index) => {
+      const value = month[op.id][date];
+      if (date > op.sio.sampai) { assert.equal(value, 'X'); return; }
+      if (e.ctx.liburRotasi(index, date)) { assert.equal(value, 'L'); return; }
+      if (value === 'C') return;
+      const unit = d.unit.find(u => u.id === value);
+      assert.ok(unit); assert.equal(unit.status, 'siap'); assert.equal(unit.jenis, op.jenis);
+      assert.equal(used.has(value), false); used.add(value);
+    });
+  }
+});
+
+test('CSV Audit mengekspor semua hasil filter, BOM, tanda kutip, koma dan baris baru', async () => {
+  const e = lingkungan(), c = e.ctx;
+  const d = e.data();
+  d.audit = Array.from({ length: 45 }, (_, i) => ({ waktu: Date.now() + i, peran: 'admin', pelaku: 'Rina "Uji", Admin', teks: 'gaji, catatan "uji"\nbaris kedua' }));
+  d.audit.push({ waktu: Date.now(), peran: 'operator', pelaku: 'Budi', teks: 'gaji dikecualikan' });
+  c.dataSekarang = d;
+  c.saringAudit = { peran: 'admin', rentang: '', cari: 'GAJI', batas: 1 };
+  c.unduhAudit();
+  const bytes = new Uint8Array(await e.state.csv.arrayBuffer());
+  assert.deepEqual([...bytes.slice(0, 3)], [239, 187, 191]);
+  const csv = Buffer.from(bytes).toString('utf8');
+  assert.equal((csv.match(/baris kedua/g) || []).length, 45);
+  assert.ok(csv.includes('"Rina ""Uji"", Admin"'));
+  assert.ok(csv.includes('"gaji, catatan ""uji""\nbaris kedua"'));
+  assert.ok(!csv.includes('dikecualikan'));
+  assert.equal(e.anchor.download, 'jejak-audit-2026-12-15.csv');
+});
+
+test('aksi terlindungi menolak storage rusak dan sesi berubah tanpa reset atau write', () => {
+  const e = lingkungan(), c = e.ctx; e.login('admin');
+  e.state.raw = '{';
+  assert.throws(() => c.setujuiPengajuanIzin('IZ008', 'ADM01'), /tidak dapat dibaca/);
+  assert.throws(() => c.simpanTransisiKerusakan('KR-0101', 'teruskan', 'ADM01'), /tidak dapat dibaca/);
+  assert.equal(c.verifikasiSIO('AS001', 'Rina Kusumawati').ok, false);
+  assert.equal(e.state.raw, '{'); assert.equal(e.state.writes, 0);
+  e.state.sesi = { id: 'MGR01', peran: 'manajemen' };
+  assert.throws(() => c.setujuiPengajuanIzin('IZ008', 'ADM01'), /Sesi/);
+});
+
+// Reproduksi cacat yang ditemukan pada micro-edit 6. TODO sengaja terbuka:
+// exit code hijau Node tidak berarti verifikasi final lulus (lihat UJI-AKHIR.md).
+test('BLOCKER: cek awal gagal simpan harus menolak sukses dan tidak mengubah cache', { todo: 'Usulan micro-edit 6a — transaksi Operator' }, () => {
+  const e = lingkungan(), d = e.data();
+  d.absen.push({ opId: 'OP001', tanggal: '2026-12-15', jam: '06:30', status: 'hadir', pos: 'Pos uji' });
+  e.state.raw = JSON.stringify(d); e.ctx.dataSekarang = JSON.parse(e.state.raw);
+  const before = e.state.raw; e.state.gagal = true;
+  const cek = Object.fromEntries(e.ctx.CHECKLIST.map(k => [k, { kondisi: 'baik', ket: '' }]));
+  const meter = d.unit.find(u => u.id === 'EXC-01').meter + 1;
+  assert.throws(() => e.ctx.simpanCekAwal('OP001', 'EXC-01', { meter, foto, cek }), /belum tersimpan/);
+  assert.equal(e.state.raw, before); assert.equal(JSON.stringify(e.ctx.dataSekarang), before);
+});
+test('BLOCKER: unggah SIO gagal simpan tidak boleh mengembalikan ok=true', { todo: 'Usulan micro-edit 6a — transaksi Operator' }, () => {
+  const e = lingkungan(), before = e.state.raw; e.state.gagal = true;
+  assert.equal(e.ctx.kirimAjuanSIO('OP001', 'SIO/EXC/2026/4421', '2031-12-15', foto).ok, false);
+  assert.equal(e.state.raw, before); assert.equal(JSON.stringify(e.ctx.dataSekarang), before);
+});
+test('BLOCKER: unggah SIO dari cache lama harus mempertahankan audit tab lain', { todo: 'Usulan micro-edit 6a — transaksi Operator' }, () => {
+  const e = lingkungan(), d = e.data(); d.audit.unshift({ waktu: Date.now(), pelaku: 'Uji', peran: 'admin', teks: 'external marker' }); e.state.raw = JSON.stringify(d);
+  assert.equal(e.ctx.kirimAjuanSIO('OP001', 'SIO/EXC/2026/4421', '2031-12-15', foto).ok, true);
+  assert.ok(e.data().audit.some(a => a.teks === 'external marker'));
+});
+test('BLOCKER: ubah sel jadwal gagal simpan tidak boleh mengembalikan ok=true', { todo: 'Usulan micro-edit 6b — transaksi kantor lama' }, () => {
+  const e = lingkungan(); e.login('admin'); const before = e.state.raw; e.state.gagal = true;
+  assert.equal(e.ctx.ubahSelJadwal('OP001', '2026-12-16', 'C', 'Rina Kusumawati').ok, false);
+  assert.equal(e.state.raw, before); assert.equal(JSON.stringify(e.ctx.dataSekarang), before);
+});
+test('BLOCKER: kebijakan gagal simpan tidak boleh mengembalikan ok=true', { todo: 'Usulan micro-edit 6b — transaksi kantor lama' }, () => {
+  const e = lingkungan(); e.login('manajemen'); const before = e.state.raw; e.state.gagal = true;
+  assert.equal(e.ctx.simpanKebijakan({ ...e.ctx.ambilData().kebijakan, upahHarian: 310000 }, 'Hendra Wijaya').ok, false);
+  assert.equal(e.state.raw, before); assert.equal(JSON.stringify(e.ctx.dataSekarang), before);
+});

@@ -208,6 +208,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--biru); width: 18px
 .kerangka code { background: var(--abu); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
 
 @media (max-width: 760px) {
+  /* dropdown mengikuti lebar topbar agar tidak terpotong di layar sempit */
+  .isiatas { position: relative; }
+  .bungkusdrop { position: static; }
+  .drop { right: 12px; max-width: calc(100% - 24px); }
+  .drop.lebar { max-width: calc(100% - 24px); }
   .barisstat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wadahtoast { left: 12px; right: 12px; }
   .toast { max-width: none; }
