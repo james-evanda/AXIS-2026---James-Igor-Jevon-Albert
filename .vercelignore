@@ -1,0 +1,15 @@
+# Allow only the static application, its configuration, and its license.
+/*
+!index.html
+!operator/
+!operator/**
+!admin/
+!admin/**
+!manajemen/
+!manajemen/**
+!css/
+!css/**
+!js/
+!js/**
+!vercel.json
+!LICENSE

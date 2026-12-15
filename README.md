@@ -47,7 +47,7 @@ Fitur di atas tersedia pada prototipe. Lima kasus penyimpanan yang masih gagal d
 - Sumber data: simulasi **50 operator dan 36 unit alat berat**, dibuat otomatis berdasarkan tanggal perangkat, dengan jadwal/riwayat bulan berjalan dan bulan sebelumnya.
 - Penyimpanan: `localStorage` untuk data demo, sesi, dan status tutorial. Tidak ada API, database server, atau sinkronisasi antarperangkat.
 - Tipografi: IBM Plex Sans dan IBM Plex Mono dari Google Fonts, dengan font sistem sebagai fallback. Styling mengikuti implementasi Figma v3 yang telah disepakati.
-- Hosting: direncanakan sebagai situs statis di Vercel; konfigurasi dan URL deployment belum diverifikasi.
+- Hosting: konfigurasi statis Vercel telah disiapkan; deployment dan URL publik belum diverifikasi. Lihat [panduan deployment](docs/DEPLOYMENT.md).
 
 Struktur folder:
 
@@ -101,7 +101,7 @@ Untuk membuka tutorial lagi, pilih **Akun → Lihat tutorial**. Dari halaman lai
 
 **Reset data demo** pada menu akun menghapus perubahan data dan status tutorial di origin aktif, lalu membuat contoh baru. Gunakan saat ingin mengulang demonstrasi dari awal. Hentikan server dengan `Ctrl+C` setelah selesai.
 
-Langkah deployment akan ditambahkan setelah konfigurasi statis dan preview diverifikasi. URL publik belum tersedia pada dokumentasi ini.
+[Konfigurasi dan instruksi preview Vercel](docs/DEPLOYMENT.md) tersedia untuk tahap deployment yang disetujui. Pemeriksaan saat ini bersifat lokal; URL preview dan produksi belum tersedia pada dokumentasi ini.
 
 ## 7. Pengujian Fungsional
 

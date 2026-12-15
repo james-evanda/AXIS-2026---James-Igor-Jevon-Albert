@@ -101,7 +101,7 @@ Gunakan struktur 11 bagian README yang ada bersama `PANDUAN-PENGGUNAAN.md`. Jang
 | --- | --- | --- | --- |
 | D01 | Tinjau README terhadap aplikasi dan template yang tersedia | Fitur, teknologi, sumber data, setup, pengujian, akun demo, atribusi, dan keterbatasan ditulis akurat; CSV dijelaskan sebagai fitur Audit | Lulus untuk konten teknis micro-edit 7; identitas tim belum dikonfirmasi |
 | D02 | Ikuti petunjuk menjalankan aplikasi dari profil baru | Halaman dan data demo dapat dibuka tanpa build; instruksi server dan test dapat diikuti | Lulus pada origin pengujian baru (micro-edit 7); profil browser terpisah belum diuji |
-| D03 | Tinjau konfigurasi dan isi deployment statis | File runtime lengkap; route multipage, query bulan/tutorial, dan path aset terjaga; tidak memakai fallback SPA yang salah | Belum diuji |
+| D03 | Tinjau konfigurasi dan isi deployment statis | File runtime lengkap; route multipage, query bulan/tutorial, dan path aset terjaga; tidak memakai fallback SPA yang salah | Lulus pada pemeriksaan lokal micro-edit 8; Vercel aktual belum diuji |
 | D04 | Setelah micro-edit preview disetujui, uji URL Vercel preview | Login, seluruh role, deep link, reload, font/aset, dokumen, dan tutorial berjalan di origin baru | Belum diuji |
 | D05 | Setelah micro-edit produksi disetujui, uji URL publik | Versi yang ditinjau tersedia dan alur kritis dapat dicoba dari sesi baru | Belum diuji |
 | D06 | Finalisasi tautan dan status pengumpulan | Tautan yang dicantumkan benar-benar diuji; item yang belum selesai tidak dicentang | Belum diuji |
@@ -237,6 +237,20 @@ Pemeriksaan **15 Desember 2026 (WIB)** pada `49e6260` dan perubahan dokumentasi 
 
 Perubahan pada micro-edit ini hanya `README.md` dan catatan ini. Tidak menyiapkan konfigurasi hosting atau menjalankan deployment. `git diff --check` lulus. Setelah 6a/6b ditangani, hasil dan status pada README perlu dicocokkan kembali; informasi tim serta tautan karya perlu dilengkapi ketika tersedia.
 
+### Micro-edit 8 — Persiapan Vercel statis
+
+Pemeriksaan **15 Desember 2026 (WIB)** pada `64bebc9` dan perubahan konfigurasi/dokumentasi di working tree. Menambahkan `vercel.json`, `.vercelignore`, dan [panduan deployment](DEPLOYMENT.md); README menautkan panduan tersebut. Nilai ditinjau terhadap dokumentasi resmi [konfigurasi](https://vercel.com/docs/project-configuration/vercel-json), [build statis](https://vercel.com/docs/builds/configure-a-build#skip-build-step), dan [allowlist](https://vercel.com/docs/deployments/vercel-ignore#allowlist).
+
+| Pemeriksaan | Hasil aktual | Status / batas cakupan |
+| --- | --- | --- |
+| Konfigurasi | JSON valid secara sintaks dan nilai ditinjau: Other, instalasi/build kosong, output root, `.html` dipertahankan, tanpa trailing slash atau fallback SPA. | Lulus lokal; bukan validasi schema/deployment oleh Vercel. |
+| Isi terpilih | Matcher Git memakai `.vercelignore` sebagai exclude file dan dibandingkan dengan salinan sementara: 80 file, terdiri atas 22 HTML, 47 JS, 9 CSS, konfigurasi dan license. Docs/tests/README tidak termasuk. Seluruh 215 referensi lokal HTML tetap ditemukan. | Lulus untuk pola dan file saat ini; matcher/platform Vercel aktual diperiksa pada micro-edit 9. |
+| HTTP lokal | Salinan sementara dilayani Python pada `127.0.0.1:8790`. Ke-80 file memberi 200 dengan isi identik; `/` serta query gaji, Jadwal dan tutorial memberi 200; file hilang, README, dokumen uji, dan tes regresi memberi 404. | Lulus untuk server statis lokal. Python tidak menafsirkan konfigurasi Vercel. |
+| Browser lokal | Direct visit ke Gaji Admin tanpa sesi menuju login. Setelah login Admin, tautan gaji dari antrian membuka `?bulan=2026-11`; reload mempertahankan pilihan November. Lihat tutorial dari Gaji kembali ke halaman awal Admin dan menampilkan tutorial. | Lulus pada Codex in-app browser, origin baru, file terpilih; bukan hasil hosted preview. |
+| Instruksi tahap berikut | Panduan mencantumkan pengaturan proyek, linking, target preview eksplisit, kebutuhan pemilik/project yang disetujui, dan pemeriksaan deep link, 404, aset, data origin baru, serta tutorial. | Disiapkan untuk micro-edit 9. Vercel CLI tidak dipasang/dijalankan; tidak menghubungkan akun, mengubah project, atau membuat deployment. |
+
+Lima blocker B01–B05 tetap terbuka; micro-edit ini tidak mengubah runtime atau menutup kesiapan aplikasi. URL preview/produksi dan perilaku CDN Vercel belum diverifikasi. Tidak menambah tes aplikasi untuk perubahan konfigurasi ini; bukti yang relevan adalah parsing konfigurasi, pemeriksaan file/referensi, HTTP lokal, dan alur browser di atas. `git diff --check` lulus.
+
 ### Progres micro-edit
 
 | Micro-edit | Status |
@@ -249,8 +263,8 @@ Perubahan pada micro-edit ini hanya `README.md` dan catatan ini. Tidak menyiapka
 | 6 — Regresi fungsional | Approved untuk laporan — 5 blocker tetap terbuka |
 | 6a — Penyimpanan Operator | Proposed — B01–B03 |
 | 6b — Penyimpanan kantor lama | Proposed — B04–B05 |
-| 7 — README sesuai template | Awaiting Review — identitas tim belum dikonfirmasi |
-| 8 — Persiapan Vercel statis | Pending |
+| 7 — README sesuai template | Approved untuk konten teknis — identitas tim belum dikonfirmasi |
+| 8 — Persiapan Vercel statis | Awaiting Review — konfigurasi diperiksa lokal |
 | 9 — Deployment preview | Pending |
 | 10 — Deployment produksi | Pending |
 | 11 — Tautan dan checklist final | Pending |
