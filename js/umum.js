@@ -100,10 +100,22 @@ function kabari(pesan, jenis) {
 }
 
 // ---------- modal / dialog ----------
-var fokusSebelum = null;
+var fokusSebelum = null, fokusCadangan = null;
+function bisaDifokuskan(elemen) {
+  return !!elemen && document.body.contains(elemen) && !elemen.matches(':disabled') &&
+    !elemen.closest('[hidden], [inert]') && elemen.getClientRects().length > 0 &&
+    getComputedStyle(elemen).visibility !== 'hidden';
+}
+function kontrolModal(m) {
+  return Array.from(m.querySelectorAll('button, input:not([type="hidden"]), select, textarea, a[href], [tabindex]')).filter(function (elemen) {
+    return elemen.tabIndex >= 0 && bisaDifokuskan(elemen);
+  });
+}
 function bukaModal(judul, isi, tombol, besar) {
   tutupModal(true);
   fokusSebelum = document.activeElement;
+  var drop = fokusSebelum && fokusSebelum.closest('.bungkusdrop');
+  fokusCadangan = drop ? drop.querySelector('button[aria-controls]') : null;
   var m = document.createElement('div');
   m.id = 'modal';
   m.innerHTML = '<div class="latarmodal" onclick="tutupModal()"></div>' +
@@ -112,14 +124,16 @@ function bukaModal(judul, isi, tombol, besar) {
     '<div class="isimodal">' + isi + '</div>' + (tombol ? '<div class="kakimodal">' + tombol + '</div>' : '') + '</div>';
   document.body.appendChild(m);
   document.body.classList.add('kunciscroll');
-  var bisaFokus = m.querySelectorAll('button, input, select, textarea, a[href]');
-  var pertama = m.querySelector('[autofocus]') || bisaFokus[1] || bisaFokus[0];
+  var bisaFokus = kontrolModal(m);
+  var pertama = bisaFokus.filter(function (elemen) { return elemen.hasAttribute('autofocus'); })[0] || bisaFokus[1] || bisaFokus[0];
   if (pertama) pertama.focus();
   m.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') tutupModal();
+    if (e.key === 'Escape') { e.preventDefault(); tutupModal(); }
     if (e.key === 'Tab') {
-      var f = m.querySelectorAll('button:not([disabled]), input, select, textarea, a[href]');
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      var f = kontrolModal(m);
+      if (!f.length) return;
+      if (f.indexOf(document.activeElement) < 0) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+      else if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     }
   });
@@ -129,7 +143,14 @@ function tutupModal(diam) {
   if (!m) return;
   m.remove();
   document.body.classList.remove('kunciscroll');
-  if (!diam && fokusSebelum && document.body.contains(fokusSebelum)) fokusSebelum.focus();
+  if (!diam) {
+    var tujuan = bisaDifokuskan(fokusSebelum) ? fokusSebelum : bisaDifokuskan(fokusCadangan) ? fokusCadangan : document.querySelector('main');
+    if (tujuan) {
+      if (tujuan.tagName === 'MAIN' && !tujuan.hasAttribute('tabindex')) tujuan.setAttribute('tabindex', '-1');
+      tujuan.focus();
+    }
+  }
+  fokusSebelum = fokusCadangan = null;
 }
 
 // konfirmasi, bisa minta alasan wajib
@@ -357,10 +378,10 @@ document.addEventListener('keydown', function (e) {
 });
 
 function resetDemo() {
-  tutupSemuaDrop();
   konfirmasi('Reset data demo?', 'Semua perubahan dihapus dan data contoh 50 operator dibuat ulang.', 'Reset', function () {
     resetData(); kabari('Data demo sudah direset.'); setTimeout(function () { location.reload(); }, 600);
   }, { bahaya: true });
+  tutupSemuaDrop();
 }
 
 // notifikasi diambil dari data, beda tiap peran

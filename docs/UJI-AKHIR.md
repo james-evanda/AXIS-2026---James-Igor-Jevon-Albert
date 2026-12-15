@@ -35,7 +35,7 @@ Catat tanggal, revisi Git, browser/versi, ukuran viewport, peran, langkah reprod
 | Emulasi layar HP | Lebar 320, 375, 390, dan 430 px; portrait serta satu ukuran landscape | Komponen bersama diperiksa; cakupan lengkap belum diuji (bagian 7) |
 | Tablet | Lebar 768 px | Komponen bersama diperiksa; cakupan lengkap belum diuji (bagian 7) |
 | Desktop | Lebar 1440 px; bandingkan dengan Figma v3 | Komponen bersama diperiksa; perbandingan visual lengkap belum diuji |
-| Keyboard | Tab, Shift+Tab, Enter, Space, dan Escape pada browser desktop | Belum diuji |
+| Keyboard | Tab, Shift+Tab, Enter, Space, dan Escape pada browser desktop | Cakupan komponen bersama diperiksa pada micro-edit 4 (bagian 7); bukan audit seluruh kontrol |
 | Browser kedua | Ulangi alur kritis pada engine berbeda jika tersedia; catat nama dan versi | Belum diuji |
 | Ponsel fisik | Catat perangkat, OS, browser, upload foto, serta perilaku keyboard layar | Belum diuji |
 
@@ -143,14 +143,32 @@ Alur utama di atas dijalankan pada 390×844; kondisi form tambahan dan pengukura
 
 Verifikasi otomatis setelah perbaikan: **46/46 tes lulus** (38 penggajian, 8 antrian); `git diff --check` lulus. Tidak menambah tes yang hanya menyalin aturan CSS; bukti regresi perbaikan adalah reproduksi dan pengukuran browser di atas.
 
+### Micro-edit 4 — Keyboard dan aksesibilitas form bersama
+
+Pemeriksaan **15 Desember 2026 (WIB)** pada `3d2f473` dan perubahan `js/umum.js` di working tree. Codex in-app browser, nomor versi tidak tersedia; viewport desktop bawaan memiliki area isi **1265×720**, ditambah emulasi **390×844** untuk navigasi Operator dan area scroll, serta **768×1024** untuk inspeksi fokus dialog. Origin sebelum perbaikan `http://127.0.0.1:8785`, origin baru setelah perbaikan `http://localhost:8785` agar skrip tidak memakai cache lama. Tutorial tiap peran dilewati lewat Lewati; audit tutorial tetap micro-edit 5.
+
+| ID skenario | Langkah, hasil dan temuan | Status / batas cakupan |
+| --- | --- | --- |
+| K01 — Skip link dan fokus | Pada Admin → Perlu diproses, Manajemen → Persetujuan, dan Operator → Hari ini, Enter pada Langsung ke isi lalu Tab mencapai kontrol pertama di konten utama (Lihat foto, Kembalikan hasil, dan Perpanjang). Fokus keyboard memakai outline biru 3 px. Screenshot dialog Jadwal pada 768 px menunjukkan indikator fokus radio terlihat. Login langsung memulai Tab pada ID pengguna; tidak memiliki navigasi berulang. | Lulus untuk shell tiga peran dan login yang diperiksa. |
+| K02 — Menu dan kontrol bawaan | Coba cepat/masuk/keluar dapat dijalankan dengan Enter/Space. Menu akun dan notifikasi membuka fokus ke item pertama; Escape menutup dan mengembalikan fokus ke pemicu, dengan `aria-expanded=false`. Tombol filter Audit Manajemen mengubah `aria-pressed=true`; Space membuka rincian grafik (`details`). ArrowRight mengganti radio sakit dibayar pada Kebijakan dan jenis sakit pada Izin; jenis sakit menampilkan upload surat. Space mencentang pernyataan absen. Perubahan Kebijakan tidak disimpan. | Lulus untuk jenis kontrol yang dicoba; bukan pemeriksaan setiap tombol pada 21 halaman. |
+| K03 — Fokus awal dialog Jadwal | Reproduksi: buka sel Budi, 16 Desember, saat tidak ada unit kosong. Sebelum perbaikan, fokus awal diarahkan ke radio Kerja dengan unit yang disabled; fokus tetap di sel latar dan Tab terus ke sel lain. `kontrolModal()` sekarang menyaring kontrol disabled, hidden/inert, tidak terlihat, dan tabindex negatif untuk fokus awal serta siklus Tab. Setelah perbaikan, fokus awal berada pada Cadangan yang enabled; delapan Tab tetap di dialog dan Escape kembali ke sel pemicu. | Lulus setelah perbaikan; tidak menyimpan perubahan jadwal. |
+| K03 — Pemicu dialog tersembunyi | Reproduksi: Akun → Reset data demo → Escape. Sebelum perbaikan, pemicu Reset sudah berada dalam dropdown tersembunyi dan fokus berakhir pada body. Dialog kini menyimpan tombol akun sebagai fallback; dropdown ditutup setelah konteks fokus ditangkap. Escape pada Admin serta Batal dengan Space pada Operator mengembalikan fokus ke tombol akun yang terlihat. Jika pemicu dan fallback sudah tidak tersedia, helper memakai main sebagai tujuan fokus. | Lulus setelah perbaikan untuk pemicu tersembunyi; fallback main ditinjau di kode, belum direproduksi dengan penghapusan elemen dalam browser. Tidak menjalankan Reset. |
+| K03 — Dialog review dan konfirmasi | Dialog Tolak izin, foto/dokumen SIO, Ajukan gaji, dan Perintahkan perbaikan membuka fokus di dalam dialog. Tab/Shift+Tab yang dicoba tetap di dalam, termasuk pembungkusan batas; Escape/Batal mengembalikan fokus ke pemicu. Konfirmasi gaji memulai fokus pada Batal; tujuh Tab tetap terkandung. Dialog tetap memiliki nama melalui `aria-labelledby=judulmodal`. | Lulus untuk dialog yang dicoba; tidak mengajukan gaji atau mengirim keputusan perbaikan. |
+| K04 — Kesalahan form dan perbaikan input | Login kosong memfokuskan ID dan menandai ID/kata sandi dengan `aria-invalid` serta pesan terkait. Tolak izin kosong memfokuskan alasan dan menampilkan pesan minimal 5 karakter; mengetik alasan valid menghapus `aria-invalid`, lalu Batal mempertahankan record. Perintah perbaikan kosong menandai instruksi/prioritas dan memfokuskan instruksi. Jatah izin −1 pada Kebijakan ditolak, difokuskan, dan pesan terhubung lewat `aria-describedby`; mengembalikan nilai 5 membersihkan tanda salah. Absen tanpa pernyataan memfokuskan checkbox; Space membersihkan tanda salah. | Lulus untuk contoh input teks, angka, select dan checkbox yang dicoba. Pemeriksaan upload dari micro-edit 3 tetap berlaku; pembacaan aktual oleh screen reader belum diuji. |
+| K05 — Area scroll | Pada 390×844, tabel Jadwal (1.255 px di wadah 349 px) dapat difokuskan; delapan ArrowRight menggeser `scrollLeft` dari 0 ke 320, lalu Tab masuk ke sel yang dapat diedit. Grafik kehadiran (560 px di wadah 313 px) digeser menjadi `scrollLeft=247`; Tab keluar ke rincian per hari. Wadah sudah mempunyai tabindex, role region, dan nama. Audit pada 768 px berbentuk daftar tanpa area horizontal yang meluber. | Lulus untuk area Jadwal/grafik yang diperiksa. |
+
+Perubahan hanya pada helper dialog bersama dan urutan penutupan dropdown saat membuka konfirmasi Reset. Tidak mengubah styling, aturan bisnis, atau tutorial. Bukti berupa pengamatan fokus aktif, atribut aksesibilitas, pengukuran scroll, urutan keypress, dan screenshot. Ini pemeriksaan keyboard pada satu browser, **bukan klaim audit aksesibilitas menyeluruh**, screen reader, browser kedua, atau keyboard layar perangkat fisik. K01–K05 pada checklist umum tetap terbuka untuk kontrol/kondisi yang belum dicakup tabel ini.
+
+Verifikasi setelah perubahan: sintaks `js/umum.js` lulus, **46/46 tes regresi lulus** (38 penggajian, 8 antrian), dan `git diff --check` lulus. Regresi fokus diperiksa langsung di browser dengan skenario gagal sebelum perbaikan dan hasil setelah perbaikan di atas.
+
 ### Progres micro-edit
 
 | Micro-edit | Status |
 | --- | --- |
 | 1 — Checklist verifikasi akhir | Approved |
 | 2 — Layout responsif komponen bersama | Awaiting Review |
-| 3 — Alur Operator di HP | Awaiting Review |
-| 4 — Keyboard dan aksesibilitas form bersama | Pending |
+| 3 — Alur Operator di HP | Approved |
+| 4 — Keyboard dan aksesibilitas form bersama | Awaiting Review |
 | 5 — Integrasi tutorial | Pending |
 | 6 — Regresi fungsional | Pending |
 | 7 — README sesuai template | Pending |
