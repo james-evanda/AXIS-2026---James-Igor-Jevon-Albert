@@ -121,13 +121,35 @@ Ukuran aktual: **320×740, 375×812, 390×844, 430×932, 768×1024, 1440×1000, 
 
 Verifikasi ulang otomatis setelah perubahan CSS: **46 tes lulus** (38 penggajian dan 8 antrian) pada 15 Desember 2026 menggunakan perintah di bagian 1.
 
+### Micro-edit 3 — Alur Operator di HP
+
+Pemeriksaan **15 Desember 2026 (WIB)** pada `df8af77` dan perubahan `css/operator.css` di working tree. Browser: Codex in-app browser; nomor versi tidak tersedia dari antarmuka pengujian. Ini emulasi viewport, bukan perangkat fisik. Ukuran: **320×740, 375×812, 390×844, 430×932, 768×1024, 1440×1000, dan 844×390** CSS px.
+
+Data contoh dibuat pada origin pengujian terpisah `http://127.0.0.1:8783` dan `http://localhost:8783`. Verifikasi CSS setelah perbaikan memakai origin baru `http://127.0.0.1:8784`: reload pada origin lama masih menunjukkan `overflow-wrap: normal`, sedangkan origin baru menunjukkan `anywhere`. Origin lama `:8776` mengalami dependensi login tidak termuat (`ambilSesi` tidak tersedia); hal ini tidak terulang pada origin baru. Tidak ada perubahan kode login berdasarkan hasil cache tersebut. Foto uji adalah JPG sintetis 640×480 bertuliskan ALBERA TEST, bukan dokumen pribadi atau foto lapangan.
+
+| ID skenario | Langkah dan hasil aktual | Status / batas cakupan |
+| --- | --- | --- |
+| F03, F13 — Absen Operator | Budi masuk lewat Coba cepat. Cek alat sebelum absen menampilkan penghalang dan tautan Absen. Mengirim absen tanpa pernyataan memunculkan pesan dan memfokuskan checkbox. Setelah dicentang, absen pukul 14:54 tersimpan sebagai Terlambat, muncul di riwayat setelah reload, form kirim disembunyikan, dan Hari ini menjadi 1 dari 3. | Lulus untuk alur Operator yang dicoba; pergantian hari, cadangan, dan aksi lintas tab belum dicakup di sini. |
+| F04 — Cek awal/akhir | Meter 1 pada cek awal dan 2.831 pada cek akhir ditolak terhadap batas 2.832. Foto kosong serta checklist kosong ditandai. JPG menghasilkan pratinjau. Semua baik mengisi 10 item; pilihan Rusak dan Hilang masing-masing mewajibkan keterangan minimal 5 karakter. Cek awal meter 2.832 dengan dua temuan menampilkan konfirmasi laporan `KR-0106`; cek akhir meter 2.840 terkirim. Hari ini menjadi 3 dari 3; laporan yang dibuka kembali memuat kedua foto, dua temuan awal, dan jam operasi 8. | Lulus untuk alur Operator; pemrosesan laporan oleh Admin/Manajemen tetap bagian regresi lintas peran. |
+| F05 — Izin pribadi | Form kosong menandai tanggal/alasan. Tanggal hari ini ditolak dengan pesan H-1. Pengajuan 16 Desember selama satu hari tersimpan sebagai Menunggu dan sisa jatah berubah dari 4 menjadi 3. | Lulus untuk pengajuan Operator; keputusan Admin belum diperiksa dalam micro-edit ini. |
+| F05 — Izin sakit | Pengajuan 17 Desember tanpa surat ditolak. Foto JPG diproses, pratinjau tampil, Hapus foto menghilangkan pratinjau, lalu foto dapat dipilih ulang. Pengajuan terkirim dan tampil di riwayat; sisa jatah pribadi tetap 3. | Lulus untuk pengajuan Operator; foto sintetis hanya membuktikan alur upload. |
+| F06, F13 — SIO | Form kosong menandai nomor/tanggal/foto; nomor berformat salah ditolak. Nomor `SIO/EXC/2026/4421`, tanggal 15 Desember 2031, dan JPG membuka dialog. Batal mempertahankan nilai; Kirim menampilkan status Sedang ditinjau serta dokumen, menyembunyikan form, dan memfokuskan judul hasil. Reload mempertahankan pengajuan dan SIO aktif lama. | Lulus untuk pengajuan Operator; keputusan verifikasi dan pembaruan jadwal oleh Admin belum dicakup. |
+| F07, R03 — Jadwal dan keadaan kosong | Kalender Desember menampilkan absen hari ini sebagai Telat; rekap menampilkan 9 Hadir, 2 Terlambat, 3 Akhir pekan, dan 1 Alpa. Tautan Januari membawa query `bulan=2027-01`, menampilkan pesan jadwal belum dibuat, serta menyembunyikan rekap. | Lulus untuk pembacaan jadwal Operator. |
+| F08, R04 — Gaji Operator | November ditampilkan sebagai perhitungan sementara belum diajukan, dengan tracker dan total Rp6.675.000. Estimasi Desember setelah absen menjadi Rp3.600.000 (Rp2.400.000 + Rp1.350.000 − Rp150.000). Label menyatakan angka dapat berubah dan pekerjaan mendatang belum dihitung. | Lulus untuk tampilan data contoh ini; status payroll lain tetap dicakup suite otomatis dan regresi berikutnya. |
+| R01/R05 — Tujuh layar Operator | Hari ini, Absen tersimpan, Cek alat selesai, Izin, Jadwal, Gaji, dan SIO ditinjau diperiksa pada tujuh ukuran (49 kombinasi). Lebar dokumen sama dengan area isi viewport dan menu bawah berada di dalam viewport. Form Absen dengan pesan kesalahan juga lulus tujuh ukuran; tombol aksi berada di atas menu bawah. | Lulus untuk subset Operator/kondisi yang dicatat; R01 seluruh peran tetap Belum diuji. |
+| R03/R05 — Nama file panjang, temuan dan pesan form | Sebelum perbaikan, JPG bernama `bukti-pengujian-mobile-` + 110 huruf `x` + `.jpg` pada Cek alat memperlebar dokumen menjadi 874 px pada viewport 320 px (area isi 305 px). Perbaikan di `css/operator.css` memberi teks pratinjau `min-width: 0` dan `overflow-wrap: anywhere`, serta mencegah thumbnail menyusut, khusus `.hp`. Setelah perbaikan, form Cek alat dengan temuan/kesalahan, form SIO dengan kesalahan, dan form sakit dengan alasan panjang masing-masing lulus tujuh ukuran: lebar dokumen = area isi, thumbnail 96 px, tombol dan menu bawah di dalam viewport. Screenshot 320 px memperlihatkan nama file membungkus tanpa scrollbar horizontal. | Lulus setelah perbaikan. Tidak ada perubahan controller atau styling peran kantor. |
+
+Alur utama di atas dijalankan pada 390×844; kondisi form tambahan dan pengukuran responsif diulang pada tujuh ukuran sebagaimana disebut dalam tabel. Pengukuran memakai batas DOM, lebar dokumen/viewport, serta inspeksi screenshot sebelum/sesudah. Tutorial dilewati melalui Lewati; pemeriksaan tutorial lengkap tetap micro-edit 5. Keyboard layar, kamera ponsel, engine browser kedua, dan perangkat fisik **belum diuji**. Hasil ini tidak menutup seluruh F03–F08, R01–R05, maupun regresi lintas peran.
+
+Verifikasi otomatis setelah perbaikan: **46/46 tes lulus** (38 penggajian, 8 antrian); `git diff --check` lulus. Tidak menambah tes yang hanya menyalin aturan CSS; bukti regresi perbaikan adalah reproduksi dan pengukuran browser di atas.
+
 ### Progres micro-edit
 
 | Micro-edit | Status |
 | --- | --- |
 | 1 — Checklist verifikasi akhir | Approved |
 | 2 — Layout responsif komponen bersama | Awaiting Review |
-| 3 — Alur Operator di HP | Pending |
+| 3 — Alur Operator di HP | Awaiting Review |
 | 4 — Keyboard dan aksesibilitas form bersama | Pending |
 | 5 — Integrasi tutorial | Pending |
 | 6 — Regresi fungsional | Pending |

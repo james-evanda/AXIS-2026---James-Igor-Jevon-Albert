@@ -24,6 +24,11 @@ body.hp { background: var(--latar); }
 .tabbawah.aktif { color: var(--biru); font-weight: 600; }
 .tabbawah:hover { color: var(--biru); }
 
+/* Nama file foto boleh panjang tanpa mendorong form keluar layar. */
+.hp .pratinjau { min-width: 0; }
+.hp .pratinjau > span { min-width: 0; overflow-wrap: anywhere; }
+.hp .pratinjau img { flex-shrink: 0; }
+
 /* daftar sederhana: kiri teks, kanan nilai */
 .daftar { list-style: none; margin: 0; padding: 0; }
 .daftar li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 18px; border-bottom: 1px solid var(--garis); }
