@@ -37,30 +37,37 @@ function alasanTidakBisaCek(opId) {
 }
 
 // simpan cek awal. isi = { meter, foto, cek: { 'Oli mesin': { kondisi, ket }, ... } }
+// dua-duanya dibaca ulang dari storage dan cuma sukses kalau tersimpan (lihat simpanAtomik di data.js)
 function simpanCekAwal(opId, unitId, isi) {
-  var d = ambilData(), op = cariOperator(opId);
-  var lap = {
-    id: 'LK' + String(d.laporanKerja.length + 1).padStart(4, '0'),
-    opId: opId, tanggal: hariIni(), unitId: unitId,
-    awal: { jam: jamSekarang(), meter: isi.meter, foto: isi.foto, cek: isi.cek },
-    akhir: null
-  };
-  d.laporanKerja.push(lap);
-  cariUnit(unitId).meter = isi.meter;
-  catat(op.nama, 'operator', 'Cek awal ' + unitId + ', meter ' + angka(isi.meter));
-  var rusak = laporanDariTemuan(opId, unitId, isi.cek, 'awal', isi.foto);
-  simpanData();
-  return { laporan: lap, kerusakan: rusak };
+  return simpanAtomik(function (d) {
+    var op = cariOperator(opId);
+    // tab lain bisa saja sudah kirim cek awal duluan
+    if (laporanKerjaPada(opId, hariIni())) throw galatPengguna('Cek awal hari ini sudah tercatat. Muat ulang halaman.');
+    var lap = {
+      id: 'LK' + String(d.laporanKerja.length + 1).padStart(4, '0'),
+      opId: opId, tanggal: hariIni(), unitId: unitId,
+      awal: { jam: jamSekarang(), meter: isi.meter, foto: isi.foto, cek: isi.cek },
+      akhir: null
+    };
+    d.laporanKerja.push(lap);
+    cariUnit(unitId).meter = isi.meter;
+    catat(op.nama, 'operator', 'Cek awal ' + unitId + ', meter ' + angka(isi.meter));
+    var rusak = laporanDariTemuan(opId, unitId, isi.cek, 'awal', isi.foto);
+    return { laporan: lap, kerusakan: rusak };
+  });
 }
 
 function simpanCekAkhir(opId, isi) {
-  var lap = laporanKerjaPada(opId, hariIni()), op = cariOperator(opId);
-  lap.akhir = { jam: jamSekarang(), meter: isi.meter, foto: isi.foto, cek: isi.cek };
-  cariUnit(lap.unitId).meter = isi.meter;
-  catat(op.nama, 'operator', 'Cek akhir ' + lap.unitId + ', meter ' + angka(isi.meter) + ' (+' + angka(isi.meter - lap.awal.meter) + ')');
-  var rusak = laporanDariTemuan(opId, lap.unitId, isi.cek, 'akhir', isi.foto);
-  simpanData();
-  return { laporan: lap, kerusakan: rusak };
+  return simpanAtomik(function () {
+    var lap = laporanKerjaPada(opId, hariIni()), op = cariOperator(opId);
+    if (!lap) throw galatPengguna('Cek awal hari ini belum tercatat. Muat ulang halaman.');
+    if (lap.akhir) throw galatPengguna('Cek akhir hari ini sudah tercatat. Muat ulang halaman.');
+    lap.akhir = { jam: jamSekarang(), meter: isi.meter, foto: isi.foto, cek: isi.cek };
+    cariUnit(lap.unitId).meter = isi.meter;
+    catat(op.nama, 'operator', 'Cek akhir ' + lap.unitId + ', meter ' + angka(isi.meter) + ' (+' + angka(isi.meter - lap.awal.meter) + ')');
+    var rusak = laporanDariTemuan(opId, lap.unitId, isi.cek, 'akhir', isi.foto);
+    return { laporan: lap, kerusakan: rusak };
+  });
 }
 
 // item yang kondisinya bukan "baik"

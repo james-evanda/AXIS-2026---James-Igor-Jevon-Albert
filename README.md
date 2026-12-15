@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend; verifikasi akhir masih memiliki **5 blocker penyimpanan**. Deployment belum diverifikasi. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
+**Status proyek:** Prototipe frontend; kelima blocker penyimpanan (B01–B05) sudah diperbaiki dan seluruh 63 tes lulus. Deployment belum diverifikasi. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
 
 ## 1. Ringkasan Proyek
 
@@ -39,7 +39,7 @@ Aplikasi memakai data simulasi dalam browser. Batas penyimpanan dan hasil penguj
 | 11 | Ringkasan dan Audit | Admin, Manajemen sesuai halaman | Ringkasan operasional untuk Manajemen; Audit berisi aktivitas yang dapat dicari/disaring. **Ekspor CSV tersedia pada halaman Jejak audit**, mengikuti filter |
 | 12 | Tutorial per peran | Semua peran | Muncul pada halaman awal saat pertama digunakan per peran di origin browser tersebut; dapat dilewati, diselesaikan, dan dibuka ulang dari menu akun |
 
-Fitur di atas tersedia pada prototipe. Lima kasus penyimpanan yang masih gagal dicantumkan di bagian 7; keberadaan fitur tidak berarti seluruh kondisi kegagalannya sudah lulus.
+Fitur di atas tersedia pada prototipe. Penyimpanan yang gagal (misalnya storage browser penuh) tidak pernah dilaporkan sebagai sukses; rinciannya di bagian 7.
 
 ## 4. Teknologi yang Digunakan
 
@@ -63,7 +63,7 @@ js/<fitur>.js           logika bersama fitur dan antrian
 js/tutorial.js          tutorial dan pengelolaan fokusnya
 js/<peran>/<layar>.js    kode tiap layar
 tests/                  tes Node dengan data/storage terisolasi
-docs/UJI-AKHIR.md       bukti pengujian, batas cakupan, dan blocker terbuka
+docs/UJI-AKHIR.md       bukti pengujian dan batas cakupan
 docs/                   panduan penggunaan template dan pengumpulan
 ```
 
@@ -113,7 +113,7 @@ node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests
 
 Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa mengubah data browser. Opsi tanpa isolasi dipakai untuk menghindari pembatasan subprocess pada lingkungan verifikasi.
 
-**Hasil tercatat 15 Desember 2026: 59 tes — 54 lulus dan 5 TODO yang gagal.** Ke-46 tes lama tetap lulus; suite regresi menambah 8 tes lulus dan 5 reproduksi blocker. Node mengembalikan exit code 0 karena penanda TODO; ini **bukan hasil seluruh tes lulus**. Lihat baris `BLOCKER:` dan [rincian verifikasi akhir](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
+**Hasil tercatat 15 Desember 2026: 63 tes — 63 lulus, 0 gagal, 0 TODO.** Ke-46 tes lama tetap lulus; suite regresi berisi 17 tes, termasuk lima tes B01–B05 yang sebelumnya gagal dan empat tes tambahan (retry, kiriman ganda, cek akhir, dan data dari tab lain). Lihat [rincian verifikasi akhir](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
 
 | Skenario | Hasil yang diharapkan | Hasil aktual tercatat | Status |
 | --- | --- | --- | --- |
@@ -121,10 +121,10 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 | Form dan keyboard | Pesan terkait field; fokus dapat dioperasikan dan dikembalikan | Contoh form, menu, dialog, skip link, dan area scroll pada tiga peran diperiksa; fokus dialog diperbaiki pada micro-edit 4 | Lulus pada cakupan yang dicatat |
 | Responsif dan tutorial | Kontrol terlihat pada viewport yang diuji | Tujuh layar Operator diperiksa pada tujuh ukuran; tutorial tiga peran mencakup 175 kombinasi langkah/viewport | Lulus pada konten/ukuran yang dicatat |
 | Sintaks dan referensi lokal | Skrip valid, file lokal ditemukan | 47 skrip aplikasi dan 215 referensi lokal HTML diperiksa | Lulus |
-| Gagal simpan dan data usang | Tidak ada sukses palsu atau hilangnya perubahan tab lain | Lima reproduksi cacat masih gagal; rincian di bawah | **Gagal / blocker terbuka** |
+| Gagal simpan dan data usang | Tidak ada sukses palsu atau hilangnya perubahan tab lain | B01–B05 lulus di tes otomatis; di browser, write ditolak pada cek awal, unggah SIO, sel jadwal, dan Kebijakan menampilkan pesan gagal, form tetap terisi, dan retry tersimpan satu kali | Lulus |
 | Ponsel fisik, browser kedua, dan hosting | Alur kritis bekerja pada lingkungan tersebut | Belum diverifikasi; emulasi viewport tidak mewakili perangkat fisik | Belum diuji |
 
-**Blocker terbuka:** cek awal alat, unggah SIO, edit sel jadwal, dan perubahan Kebijakan dapat melaporkan sukses saat write storage gagal; pengajuan SIO dari cache lama juga dapat menghapus audit yang dibuat tab lain. [Temuan B01–B05 dan usulan micro-edit 6a/6b](docs/UJI-AKHIR.md#blocker-yang-direproduksi) mencatat reproduksi, file terkait, dan verifikasi yang diperlukan. Perbaikan tersebut belum diterapkan. Pemeriksaan ini belum menutup verifikasi akhir atau kesiapan deployment.
+**Blocker penyimpanan ditutup:** cek awal/akhir alat, unggah SIO, edit sel dan buat ulang jadwal, serta Kebijakan kini membaca data terbaru, menyimpan perubahan bersama audit dalam satu write, dan mengembalikan cache bila write gagal (helper `simpanAtomik` di `js/data.js`). Rincian ada di [micro-edit 6a/6b](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
 
 ## 8. Tautan Karya
 

@@ -77,6 +77,29 @@ function simpanData() {
   try { localStorage.setItem(KUNCI_DATA, JSON.stringify(dataSekarang)); }
   catch (e) { kabari('Penyimpanan browser penuh. Reset data demo dari menu akun.', 'gagal'); }
 }
+// ubah data dan simpan sekali, cuma dianggap sukses kalau benar-benar tersimpan.
+// ubah(d) jalan di atas data terbaru dari storage (bukan cache lama), jadi perubahan tab lain tidak hilang.
+// ubah boleh balikin { ok: false, ... } untuk menolak tanpa menyimpan,
+// atau lempar galatPengguna('pesan') untuk pesan yang langsung ditampilkan.
+// kalau storage menolak, cache dikembalikan seperti semula lalu error dilempar.
+function galatPengguna(pesan) { var e = new Error(pesan); e.pengguna = true; return e; }
+function simpanAtomik(ubah) {
+  var cadangan = ambilData(), terbaru = null;
+  try { terbaru = JSON.parse(localStorage.getItem(KUNCI_DATA)); } catch (e) { /* tidak terbaca: pakai salinan cache */ }
+  if (!terbaru || !terbaru.operator) terbaru = JSON.parse(JSON.stringify(cadangan));
+  dataSekarang = terbaru;
+  try {
+    var hasil = ubah(terbaru);
+    if (hasil && hasil.ok === false) { dataSekarang = cadangan; return hasil; }
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));
+    return hasil;
+  } catch (e) {
+    dataSekarang = cadangan;
+    if (e && e.pengguna) throw e;
+    throw new Error('Data belum tersimpan. Penyimpanan browser penuh atau tidak tersedia. Coba lagi, atau reset data demo dari menu akun.');
+  }
+}
+
 function resetData() {
   localStorage.removeItem(KUNCI_DATA);
   Object.keys(localStorage).filter(function (k) { return k.indexOf('albera:tutorial') === 0; }).forEach(function (k) { localStorage.removeItem(k); });

@@ -8,7 +8,7 @@ Dokumen kerja Bagian 11 — Rapikan. Acuan: `tasks.txt` dan `colors.txt` yang di
 - Branch saat pemeriksaan: `feature/tidy`.
 - Tutorial sudah ditarik; pengujian browser pada versi sebelum tutorial tidak otomatis dianggap lulus untuk versi ini.
 - Status: **Belum diuji**, **Lulus**, **Gagal**, atau **Terhalang**. Hanya hasil yang benar-benar diperiksa yang boleh ditandai Lulus.
-- **Regresi micro-edit 6: Gagal / belum siap ditutup.** Suite lengkap menghasilkan 54 tes lulus dan 5 reproduksi cacat berstatus TODO. TODO tersebut benar-benar gagal, bukan tes yang dilewati; exit code 0 dari Node tidak berarti siap deployment. Rincian dan usulan perbaikan 6a/6b ada di bagian 7.
+- **Regresi micro-edit 6: Lulus setelah 6a/6b.** Suite lengkap kini 63 tes: 63 lulus, 0 gagal, 0 TODO. Lima blocker B01–B05 ditutup oleh micro-edit 6a/6b (bagian 7).
 - Hasil parsial pemeriksaan komponen responsif bersama dicatat di bagian 7. Skenario luas R01–R05 tetap **Belum diuji** sampai seluruh cakupannya selesai. Tidak ada klaim pengujian ponsel fisik atau deployment dari hasil tes Node.
 
 | ID | Pemeriksaan otomatis | Hasil aktual | Status |
@@ -16,7 +16,7 @@ Dokumen kerja Bagian 11 — Rapikan. Acuan: `tasks.txt` dan `colors.txt` yang di
 | A01 | Suite penggajian `tests/gaji.test.js` | 38 tes lulus pada baseline | Lulus |
 | A02 | Suite antrian `tests/antrian.test.js` | 8 tes lulus pada baseline | Lulus |
 | A03 | Sintaks seluruh skrip aplikasi dan referensi aset/halaman | 47 skrip aplikasi dan 215 referensi lokal HTML diperiksa pada `c96f644`; tidak ada sintaks salah atau file hilang | Lulus |
-| A04 | Suite tambahan `tests/regresi.test.js` | 8 tes lulus, 5 reproduksi blocker gagal dengan penanda TODO | Gagal |
+| A04 | Suite tambahan `tests/regresi.test.js` | 17 tes lulus, termasuk B01–B05 tanpa penanda TODO (micro-edit 6a/6b) | Lulus |
 
 Jalankan dari root repository:
 
@@ -52,18 +52,18 @@ Gunakan data demo yang konsisten. Reset hanya pada profil pengujian saat skenari
 | F01 | Masuk sebagai Operator, Admin, dan Manajemen; keluar; coba halaman peran lain | Halaman awal dan pembatasan peran benar; keluar kembali ke login | Lulus pada cakupan bagian 7 |
 | F02 | Kirim login/form dengan isian kosong atau salah | Pesan jelas terkait field; tidak ada perubahan data | Lulus pada cakupan bagian 7 |
 | F03 | Operator membuka Hari ini dan absen di pos kumpul | Unit, pos, peringatan SIO, urutan kerja, dan ringkasan tampil; waktu/status absen sesuai kebijakan; absen tidak duplikat | Lulus pada cakupan bagian 7 |
-| F04 | Cek awal/akhir dengan meter lebih rendah, foto, dan checklist Rusak/Hilang | Meter tidak turun; foto diproses; keterangan wajib; temuan menjadi laporan kerusakan | Gagal — blocker penyimpanan (bagian 7) |
+| F04 | Cek awal/akhir dengan meter lebih rendah, foto, dan checklist Rusak/Hilang | Meter tidak turun; foto diproses; keterangan wajib; temuan menjadi laporan kerusakan | Lulus setelah 6a/6b (bagian 7) |
 | F05 | Buat izin pribadi dan sakit; Admin menyetujui/menolak | H-1 dan jatah pribadi diperiksa; sakit wajib surat tanpa mengurangi jatah; alasan penolakan wajib | Lulus pada cakupan bagian 7 |
-| F06 | Unggah SIO; Admin melihat dokumen lalu memverifikasi/menolak | Nomor/tanggal/dokumen diperiksa; keputusan dan peringatan benar; jadwal mengikuti masa berlaku baru | Gagal — blocker penyimpanan (bagian 7) |
-| F07 | Lihat kalender; buat jadwal bulan depan; ubah sel yang diizinkan | Rotasi, libur, cadangan, unit siap, dan batas SIO benar; jadwal yang sudah ada tidak tertimpa dari antrian | Gagal — blocker penyimpanan (bagian 7) |
+| F06 | Unggah SIO; Admin melihat dokumen lalu memverifikasi/menolak | Nomor/tanggal/dokumen diperiksa; keputusan dan peringatan benar; jadwal mengikuti masa berlaku baru | Lulus setelah 6a/6b (bagian 7) |
+| F07 | Lihat kalender; buat jadwal bulan depan; ubah sel yang diizinkan | Rotasi, libur, cadangan, unit siap, dan batas SIO benar; jadwal yang sudah ada tidak tertimpa dari antrian | Lulus setelah 6a/6b (bagian 7) |
 | F08 | Periksa dan ajukan gaji; Manajemen menolak; Admin revisi dan ajukan ulang | Angka sesuai kebijakan; catatan wajib; snapshot dan riwayat revisi terjaga; rekap parsial tidak dapat diajukan | Lulus pada cakupan bagian 7 |
 | F09 | Manajemen menyetujui gaji; Admin menandai dibayar | Status berubah berurutan; pembayaran hanya tersedia setelah persetujuan; angka yang disetujui tetap terkunci | Lulus pada cakupan bagian 7 |
 | F10 | Teruskan kerusakan, beri instruksi/prioritas, ajukan hasil/biaya, kembalikan lalu setujui | Validasi tiap tahap bekerja; alasan, foto, dan riwayat dapat ditinjau; unit siap hanya jika memenuhi syarat | Lulus pada cakupan bagian 7 |
 | F11 | Buka Perlu diproses/Persetujuan; selesaikan tugas dari tiap fitur | Urutan, jumlah, badge, aksi, tautan bulan, dan kondisi kosong konsisten dengan record terbaru | Lulus pada cakupan bagian 7 |
-| F12 | Ubah kebijakan; baca Ringkasan dan Audit; ekspor CSV Audit | Validasi kebijakan benar; ringkasan sesuai data; audit merekam pelaku/waktu dan CSV sesuai filter | Gagal — blocker penyimpanan (bagian 7) |
+| F12 | Ubah kebijakan; baca Ringkasan dan Audit; ekspor CSV Audit | Validasi kebijakan benar; ringkasan sesuai data; audit merekam pelaku/waktu dan CSV sesuai filter | Lulus setelah 6a/6b (bagian 7) |
 | F13 | Simpan, muat ulang halaman, lalu buka kembali | Data dan status tersimpan pada origin browser yang sama; tidak muncul keputusan duplikat | Lulus pada cakupan bagian 7 |
 | F14 | Ubah data dari tab kedua saat antrian terbuka dan saat dialog/tutorial aktif | Antrian/badge diperbarui; refresh menunggu interaksi selesai; input, fokus, dan rincian terbuka tetap aman | Lulus pada cakupan bagian 7 |
-| F15 | Simulasikan save gagal, sesi berubah, dan aksi dari record lama | Tidak ada sukses palsu, perubahan parsial, keputusan ganda, atau reset data diam-diam | Gagal — blocker penyimpanan (bagian 7) |
+| F15 | Simulasikan save gagal, sesi berubah, dan aksi dari record lama | Tidak ada sukses palsu, perubahan parsial, keputusan ganda, atau reset data diam-diam | Lulus setelah 6a/6b (bagian 7) |
 
 ## 4. Responsif dan konsistensi Figma
 
@@ -205,11 +205,11 @@ Jalankan suite di bagian 1. Lima tes bernama `BLOCKER:` dalam `tests/regresi.tes
 
 | ID | Reproduksi dan hasil yang diharapkan | Hasil aktual / file terkait | Status |
 | --- | --- | --- | --- |
-| B01 | Operator telah absen; kirim cek awal valid saat write ditolak. Harus memberi gagal, mempertahankan form dan data/cache semula, serta tidak melanjutkan alur sukses. | `simpanCekAwal()` tetap mengembalikan laporan; cache laporan/meter/audit berubah. `js/cekalat.js` memakai `simpanData()` yang menelan error; controller `js/operator/cekalat.js` akan melanjutkan toast sukses/redirect setelah helper kembali. | Gagal |
-| B02 | Kirim SIO valid saat write ditolak. Harus mengembalikan gagal tanpa pengajuan/audit parsial dan mempertahankan form. | `kirimAjuanSIO()` mengembalikan `ok:true`; cache pengajuan/audit berubah. Controller akan mereset form dan menampilkan sukses. File: `js/sio.js`, `js/operator/sio-unggah.js`, dan helper simpan pada `js/data.js`. | Gagal |
-| B03 | Cache tab pertama sudah dimuat; storage menerima audit baru dari tab lain; tab pertama mengirim SIO. Audit baru harus tetap tersimpan. | Pengajuan sukses tetapi entry audit eksternal hilang, karena seluruh cache lama ditulis ulang oleh `kirimAjuanSIO()`. File: `js/sio.js`. | Gagal |
-| B04 | Admin mengubah sel Budi 16 Desember menjadi Cadangan ketika write ditolak. Harus mengembalikan gagal dan memulihkan sel/audit/cache. | `ubahSelJadwal()` mengembalikan `ok:true`; cache jadwal/audit berubah, storage tetap lama. File: `js/jadwal.js`, controller `js/admin/jadwal-ubah.js`. Generator khusus antrian yang sudah atomik tidak memiliki hasil ini. | Gagal |
-| B05 | Manajemen mengubah upah harian menjadi Rp310.000 ketika write ditolak. Harus mengembalikan gagal dan menjaga kebijakan/audit/cache semula. | `simpanKebijakan()` mengembalikan `ok:true`; cache kebijakan/audit berubah, storage tetap lama. File: `js/kebijakan.js`, controller `js/manajemen/kebijakan.js`. | Gagal |
+| B01 | Operator telah absen; kirim cek awal valid saat write ditolak. Harus memberi gagal, mempertahankan form dan data/cache semula, serta tidak melanjutkan alur sukses. | `simpanCekAwal()` tetap mengembalikan laporan; cache laporan/meter/audit berubah. `js/cekalat.js` memakai `simpanData()` yang menelan error; controller `js/operator/cekalat.js` akan melanjutkan toast sukses/redirect setelah helper kembali. | Lulus (6a/6b) |
+| B02 | Kirim SIO valid saat write ditolak. Harus mengembalikan gagal tanpa pengajuan/audit parsial dan mempertahankan form. | `kirimAjuanSIO()` mengembalikan `ok:true`; cache pengajuan/audit berubah. Controller akan mereset form dan menampilkan sukses. File: `js/sio.js`, `js/operator/sio-unggah.js`, dan helper simpan pada `js/data.js`. | Lulus (6a/6b) |
+| B03 | Cache tab pertama sudah dimuat; storage menerima audit baru dari tab lain; tab pertama mengirim SIO. Audit baru harus tetap tersimpan. | Pengajuan sukses tetapi entry audit eksternal hilang, karena seluruh cache lama ditulis ulang oleh `kirimAjuanSIO()`. File: `js/sio.js`. | Lulus (6a/6b) |
+| B04 | Admin mengubah sel Budi 16 Desember menjadi Cadangan ketika write ditolak. Harus mengembalikan gagal dan memulihkan sel/audit/cache. | `ubahSelJadwal()` mengembalikan `ok:true`; cache jadwal/audit berubah, storage tetap lama. File: `js/jadwal.js`, controller `js/admin/jadwal-ubah.js`. Generator khusus antrian yang sudah atomik tidak memiliki hasil ini. | Lulus (6a/6b) |
+| B05 | Manajemen mengubah upah harian menjadi Rp310.000 ketika write ditolak. Harus mengembalikan gagal dan menjaga kebijakan/audit/cache semula. | `simpanKebijakan()` mengembalikan `ok:true`; cache kebijakan/audit berubah, storage tetap lama. File: `js/kebijakan.js`, controller `js/manajemen/kebijakan.js`. | Lulus (6a/6b) |
 
 Ini temuan pada jalur penyimpanan lama, bukan kegagalan yang disebabkan perubahan CSS/fokus micro-edit 2–5. Sesuai rencana untuk memisahkan temuan yang tidak berkaitan menjadi micro-edit yang dapat ditinjau, perbaikan runtime tidak dibundel dengan laporan verifikasi ini.
 
@@ -251,6 +251,20 @@ Pemeriksaan **15 Desember 2026 (WIB)** pada `64bebc9` dan perubahan konfigurasi/
 
 Lima blocker B01–B05 tetap terbuka; micro-edit ini tidak mengubah runtime atau menutup kesiapan aplikasi. URL preview/produksi dan perilaku CDN Vercel belum diverifikasi. Tidak menambah tes aplikasi untuk perubahan konfigurasi ini; bukti yang relevan adalah parsing konfigurasi, pemeriksaan file/referensi, HTTP lokal, dan alur browser di atas. `git diff --check` lulus.
 
+### Micro-edit 6a/6b — Penyimpanan atomik
+
+Pemeriksaan **15 Desember 2026 (WIB)** pada `07c29e2` dan perubahan di working tree. Kelima jalur memakai helper baru `simpanAtomik(ubah)` di `js/data.js`. Helper membaca data terbaru dari storage (bukan cache tab), menjalankan perubahan, menyimpan perubahan dan audit dalam satu `setItem`, dan mengembalikan cache bila write ditolak. Validasi yang menolak (`{ ok: false }`) tidak menulis apa pun. Fungsi lama `simpanData()` tidak diubah.
+
+| ID | Perbaikan | Verifikasi | Status |
+| --- | --- | --- | --- |
+| B01 | `simpanCekAwal()` dan `simpanCekAkhir()` memakai `simpanAtomik`; kiriman ganda dari tab lain ditolak. Controller `js/operator/cekalat.js` menampilkan pesan gagal, mempertahankan form, dan mengaktifkan ulang tombol. | Tes B01, retry/duplikasi, dan cek akhir gagal simpan lulus. Browser: write ditolak → toast "Data belum tersimpan", tetap di halaman, tombol aktif; retry → satu laporan tersimpan lalu kembali ke Hari ini. | Lulus |
+| B02 | `kirimAjuanSIO()` memakai `simpanAtomik` dan mengembalikan `ok: false` dengan pesan bila write gagal. | Tes B02 lulus. Browser: form unggah tetap tampil dengan nomor yang sudah diketik; tidak ada ajuan menunggu di cache. | Lulus |
+| B03 | Ajuan SIO ditulis di atas data terbaru, sehingga audit dari tab lain tetap ada. | Tes B03 lulus. | Lulus |
+| B04 | `ubahSelJadwal()` dan `buatRotasiBulan()` memakai `simpanAtomik`; controller buat ulang rotasi menampilkan pesan gagal. | Tes B04 dan buat ulang rotasi gagal/retry lulus. Browser: dialog ubah sel tetap terbuka dan sel tidak berubah saat write ditolak. | Lulus |
+| B05 | `simpanKebijakan()` memakai `simpanAtomik`. | Tes B05 dan tes kebijakan/jadwal dari cache lama lulus. Browser: isian tetap 310000, storage tetap 300000, status "1 perubahan belum disimpan"; retry tersimpan. | Lulus |
+
+Suite lengkap (`node --test` ketiga file, Node.js v22): **63 tes — 63 lulus, 0 gagal, 0 TODO.** Penanda TODO pada kelima tes B01–B05 dihapus. Alur normal jadwal, SIO, dan Kebijakan diuji ulang di browser (Chromium headless, 360 dan 1280 px) tanpa error console. Perangkat fisik dan engine browser kedua belum diuji.
+
 ### Progres micro-edit
 
 | Micro-edit | Status |
@@ -260,9 +274,9 @@ Lima blocker B01–B05 tetap terbuka; micro-edit ini tidak mengubah runtime atau
 | 3 — Alur Operator di HP | Approved |
 | 4 — Keyboard dan aksesibilitas form bersama | Approved |
 | 5 — Integrasi tutorial | Approved |
-| 6 — Regresi fungsional | Approved untuk laporan — 5 blocker tetap terbuka |
-| 6a — Penyimpanan Operator | Proposed — B01–B03 |
-| 6b — Penyimpanan kantor lama | Proposed — B04–B05 |
+| 6 — Regresi fungsional | Lulus — 5 blocker ditutup oleh 6a/6b |
+| 6a — Penyimpanan Operator | Awaiting Review — B01–B03 lulus |
+| 6b — Penyimpanan kantor lama | Awaiting Review — B04–B05 lulus |
 | 7 — README sesuai template | Approved untuk konten teknis — identitas tim belum dikonfirmasi |
 | 8 — Persiapan Vercel statis | Awaiting Review — konfigurasi diperiksa lokal |
 | 9 — Deployment preview | Pending |

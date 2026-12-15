@@ -21,7 +21,8 @@ if (sesi) {
 }
 
 function buatRotasi() {
-  buatRotasiBulan(bulanJadwal, ambilData().akun.admin.nama);
+  var hasil = buatRotasiBulan(bulanJadwal, ambilData().akun.admin.nama);
+  if (!hasil.ok) { kabari(hasil.pesan, 'gagal'); return; }
   kabari('Jadwal ' + namaBulan(bulanJadwal) + ' sudah dibuat.');
   tampilHalamanJadwal();
 }

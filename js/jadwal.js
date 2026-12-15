@@ -50,27 +50,33 @@ function unitTersedia(opId, tgl) {
 
 // nilai: kode unit, 'C' (cadangan), atau 'L' (libur)
 function ubahSelJadwal(opId, tgl, nilai, oleh) {
-  if (!bisaDiubah(opId, tgl)) return { ok: false, pesan: 'Jadwal di tanggal ini tidak bisa diubah.' };
-  var op = cariOperator(opId);
-  if (nilai !== 'C' && nilai !== 'L') {
-    var boleh = unitTersedia(opId, tgl).some(function (u) { return u.id === nilai; });
-    if (!boleh) return { ok: false, pesan: nilai + ' sudah dipakai operator lain atau sedang tidak siap.' };
-  }
-  var d = ambilData(), lama = d.jadwal[bulanDari(tgl)][opId][tgl];
-  d.jadwal[bulanDari(tgl)][opId][tgl] = nilai;
-  var teks = function (v) { return v === 'L' ? 'libur' : v === 'C' ? 'cadangan' : v; };
-  catat(oleh, 'admin', 'Mengubah jadwal ' + op.nama + ' ' + tglLengkap(tgl) + ': ' + teks(lama) + ' jadi ' + teks(nilai));
-  simpanData();
-  return { ok: true };
+  try {
+    return simpanAtomik(function () {
+      if (!bisaDiubah(opId, tgl)) return { ok: false, pesan: 'Jadwal di tanggal ini tidak bisa diubah.' };
+      var op = cariOperator(opId);
+      if (nilai !== 'C' && nilai !== 'L') {
+        var boleh = unitTersedia(opId, tgl).some(function (u) { return u.id === nilai; });
+        if (!boleh) return { ok: false, pesan: nilai + ' sudah dipakai operator lain atau sedang tidak siap.' };
+      }
+      var d = ambilData(), lama = d.jadwal[bulanDari(tgl)][opId][tgl];
+      d.jadwal[bulanDari(tgl)][opId][tgl] = nilai;
+      var teks = function (v) { return v === 'L' ? 'libur' : v === 'C' ? 'cadangan' : v; };
+      catat(oleh, 'admin', 'Mengubah jadwal ' + op.nama + ' ' + tglLengkap(tgl) + ': ' + teks(lama) + ' jadi ' + teks(nilai));
+      return { ok: true };
+    });
+  } catch (err) { return { ok: false, pesan: err.message }; }
 }
 
 // buat (atau buat ulang) rotasi satu bulan. hari yang sudah lewat tidak diubah
 function buatRotasiBulan(bulan, oleh) {
-  ambilData();
-  var ulang = adaJadwal(bulan);
-  buatJadwal(bulan, true);
-  catat(oleh, 'admin', (ulang ? 'Membuat ulang' : 'Membuat') + ' jadwal ' + namaBulan(bulan));
-  simpanData();
+  try {
+    return simpanAtomik(function () {
+      var ulang = adaJadwal(bulan);
+      buatJadwal(bulan, true);
+      catat(oleh, 'admin', (ulang ? 'Membuat ulang' : 'Membuat') + ' jadwal ' + namaBulan(bulan));
+      return { ok: true };
+    });
+  } catch (err) { return { ok: false, pesan: err.message }; }
 }
 
 // Aksi antrian hanya membuat bulan depan yang belum ada, tanpa menimpa jadwal.
