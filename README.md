@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend; kelima blocker penyimpanan (B01–B05) sudah diperbaiki dan seluruh 63 tes lulus. Website live: https://albera-eight.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
+**Status proyek:** Prototipe frontend; kelima blocker penyimpanan (B01–B05) sudah diperbaiki dan seluruh 63 tes lulus. Website live: https://albera-app.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
 
 ## 1. Ringkasan Proyek
 
@@ -47,7 +47,7 @@ Fitur di atas tersedia pada prototipe. Penyimpanan yang gagal (misalnya storage 
 - Sumber data: simulasi **50 operator dan 36 unit alat berat**, dibuat otomatis berdasarkan tanggal perangkat, dengan jadwal/riwayat bulan berjalan dan bulan sebelumnya.
 - Penyimpanan: `localStorage` untuk data demo, sesi, dan status tutorial. Tidak ada API, database server, atau sinkronisasi antarperangkat.
 - Tipografi: IBM Plex Sans dan IBM Plex Mono dari Google Fonts, dengan font sistem sebagai fallback. Styling mengikuti implementasi Figma v3 yang telah disepakati.
-- Hosting: Vercel (situs statis, tanpa build), dideploy otomatis dari branch `main` ke https://albera-eight.vercel.app. Lihat [panduan deployment](docs/DEPLOYMENT.md).
+- Hosting: Vercel (situs statis, tanpa build), dideploy otomatis dari branch `main` ke https://albera-app.vercel.app. Lihat [panduan deployment](docs/DEPLOYMENT.md).
 
 Struktur folder:
 
@@ -101,7 +101,7 @@ Untuk membuka tutorial lagi, pilih **Akun → Lihat tutorial**. Dari halaman lai
 
 **Reset data demo** pada menu akun menghapus perubahan data dan status tutorial di origin aktif, lalu membuat contoh baru. Gunakan saat ingin mengulang demonstrasi dari awal. Hentikan server dengan `Ctrl+C` setelah selesai.
 
-Versi online: https://albera-eight.vercel.app (Vercel, deploy otomatis dari `main`). [Konfigurasi deployment](docs/DEPLOYMENT.md) menjelaskan pengaturan proyek.
+Versi online: https://albera-app.vercel.app (Vercel, deploy otomatis dari `main`). [Konfigurasi deployment](docs/DEPLOYMENT.md) menjelaskan pengaturan proyek.
 
 ## 7. Pengujian Fungsional
 
@@ -129,7 +129,7 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 
 ## 8. Tautan Karya
 
-- **Website yang sudah di-deploy:** https://albera-eight.vercel.app
+- **Website yang sudah di-deploy:** https://albera-app.vercel.app
 - **Repository source code:** [AXIS-2026---James-Igor-Jevon-Albert](https://github.com/james-evanda/AXIS-2026---James-Igor-Jevon-Albert). Akses publik untuk juri belum diverifikasi.
 - **Video demo (maksimal 3 menit):** Tautan belum diberikan.
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** Tautan atau file belum diberikan.
