@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend; kelima blocker penyimpanan (B01–B05) sudah diperbaiki dan seluruh 63 tes lulus. Deployment belum diverifikasi. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
+**Status proyek:** Prototipe frontend; kelima blocker penyimpanan (B01–B05) sudah diperbaiki dan seluruh 63 tes lulus. Website live: https://albera-eight.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
 
 ## 1. Ringkasan Proyek
 
@@ -47,7 +47,7 @@ Fitur di atas tersedia pada prototipe. Penyimpanan yang gagal (misalnya storage 
 - Sumber data: simulasi **50 operator dan 36 unit alat berat**, dibuat otomatis berdasarkan tanggal perangkat, dengan jadwal/riwayat bulan berjalan dan bulan sebelumnya.
 - Penyimpanan: `localStorage` untuk data demo, sesi, dan status tutorial. Tidak ada API, database server, atau sinkronisasi antarperangkat.
 - Tipografi: IBM Plex Sans dan IBM Plex Mono dari Google Fonts, dengan font sistem sebagai fallback. Styling mengikuti implementasi Figma v3 yang telah disepakati.
-- Hosting: konfigurasi statis Vercel telah disiapkan; deployment dan URL publik belum diverifikasi. Lihat [panduan deployment](docs/DEPLOYMENT.md).
+- Hosting: Vercel (situs statis, tanpa build), dideploy otomatis dari branch `main` ke https://albera-eight.vercel.app. Lihat [panduan deployment](docs/DEPLOYMENT.md).
 
 Struktur folder:
 
@@ -101,7 +101,7 @@ Untuk membuka tutorial lagi, pilih **Akun → Lihat tutorial**. Dari halaman lai
 
 **Reset data demo** pada menu akun menghapus perubahan data dan status tutorial di origin aktif, lalu membuat contoh baru. Gunakan saat ingin mengulang demonstrasi dari awal. Hentikan server dengan `Ctrl+C` setelah selesai.
 
-[Konfigurasi dan instruksi preview Vercel](docs/DEPLOYMENT.md) tersedia untuk tahap deployment yang disetujui. Pemeriksaan saat ini bersifat lokal; URL preview dan produksi belum tersedia pada dokumentasi ini.
+Versi online: https://albera-eight.vercel.app (Vercel, deploy otomatis dari `main`). [Konfigurasi deployment](docs/DEPLOYMENT.md) menjelaskan pengaturan proyek.
 
 ## 7. Pengujian Fungsional
 
@@ -122,13 +122,14 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 | Responsif dan tutorial | Kontrol terlihat pada viewport yang diuji | Tujuh layar Operator diperiksa pada tujuh ukuran; tutorial tiga peran mencakup 175 kombinasi langkah/viewport | Lulus pada konten/ukuran yang dicatat |
 | Sintaks dan referensi lokal | Skrip valid, file lokal ditemukan | 47 skrip aplikasi dan 215 referensi lokal HTML diperiksa | Lulus |
 | Gagal simpan dan data usang | Tidak ada sukses palsu atau hilangnya perubahan tab lain | B01–B05 lulus di tes otomatis; di browser, write ditolak pada cek awal, unggah SIO, sel jadwal, dan Kebijakan menampilkan pesan gagal, form tetap terisi, dan retry tersimpan satu kali | Lulus |
-| Ponsel fisik, browser kedua, dan hosting | Alur kritis bekerja pada lingkungan tersebut | Belum diverifikasi; emulasi viewport tidak mewakili perangkat fisik | Belum diuji |
+| Hosting Vercel | Halaman, aset, dan alur login dapat dibuka dari URL publik | 17 Des 2026: halaman awal dan halaman dalam ketiga peran memberi 200 dan tampil tanpa error skrip; login Operator lewat Coba cepat membuka Hari ini beserta tutorial; URL tidak ada, README, docs, tests, dan figma memberi 404 | Lulus |
+| Ponsel fisik dan browser kedua | Alur kritis bekerja pada lingkungan tersebut | Belum diverifikasi; emulasi viewport tidak mewakili perangkat fisik | Belum diuji |
 
 **Blocker penyimpanan ditutup:** cek awal/akhir alat, unggah SIO, edit sel dan buat ulang jadwal, serta Kebijakan kini membaca data terbaru, menyimpan perubahan bersama audit dalam satu write, dan mengembalikan cache bila write gagal (helper `simpanAtomik` di `js/data.js`). Rincian ada di [micro-edit 6a/6b](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
 
 ## 8. Tautan Karya
 
-- **Website yang sudah di-deploy:** Belum dicatat atau diverifikasi.
+- **Website yang sudah di-deploy:** https://albera-eight.vercel.app
 - **Repository source code:** [AXIS-2026---James-Igor-Jevon-Albert](https://github.com/james-evanda/AXIS-2026---James-Igor-Jevon-Albert). Akses publik untuk juri belum diverifikasi.
 - **Video demo (maksimal 3 menit):** Tautan belum diberikan.
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** Tautan atau file belum diberikan.
