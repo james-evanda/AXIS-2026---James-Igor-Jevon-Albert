@@ -190,6 +190,8 @@ function perbaruiLonceng(p, lama) {
   wadah.outerHTML = tombolNotif(p.notif);
   if (fokus) document.querySelector('.lonceng').focus();
   p.notif.forEach(function (n) {
-    if (n.kode && !lama.some(function (x) { return x.kode === n.kode; })) kabari(n.judul + '. Buka lonceng untuk melihat.', 'gagal');
+    if (!n.kode || lama.some(function (x) { return x.kode === n.kode; })) return;
+    document.querySelector('.lonceng').classList.add('bunyi');
+    kabari(n.judul + '. Buka lonceng untuk melihat.', 'gagal');
   });
 }
