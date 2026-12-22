@@ -63,6 +63,16 @@ function hitungAntrianAdmin(data, tanggalAcuan) {
   if (!Object.prototype.hasOwnProperty.call(data.jadwal, bulanDepan)) {
     daftar.push(itemAntrian('jadwal', bulanDepan, 'belum', 'buat', 6, bulanDepan + '-01', 0));
   }
+  // laporan harian ke partner: yang ditolak harus diperbaiki, lalu yang hari ini belum dikirim
+  var laporan = data.laporanHarian || [];
+  laporan.forEach(function (l) {
+    if (l.status === 'ditolak') daftar.push(itemAntrian('laporan', l.kontrakId + '|' + l.tanggal, 'ditolak', 'perbaiki', 1, l.tanggal, l.diputus));
+  });
+  (data.kontrak || []).forEach(function (k) {
+    if (k.status !== 'aktif' || tanggalAcuan < k.mulai || tanggalAcuan > k.sampai) return;
+    if (laporan.some(function (l) { return l.kontrakId === k.id && l.tanggal === tanggalAcuan; })) return;
+    daftar.push(itemAntrian('laporan', k.id + '|' + tanggalAcuan, 'belum', 'kirim', 2, tanggalAcuan, 0));
+  });
   return urutkanAntrian(daftar);
 }
 
@@ -80,6 +90,11 @@ function hitungAntrianManajemen(data) {
     daftar.push(itemAntrian('kerusakan', laporan.id, laporan.status,
       verifikasi ? 'verifikasi' : 'perbaiki', verifikasi ? 1 : 2,
       laporan.tanggal, riwayat.length ? riwayat[0].waktu : 0));
+  });
+  // kontrak partner: baru, atau perubahan kontrak yang sudah aktif
+  (data.kontrak || []).forEach(function (k) {
+    if (k.status !== 'diajukan' && !k.usulan) return;
+    daftar.push(itemAntrian('kontrak', k.id, k.usulan ? 'perubahan' : 'baru', 'tinjau', 3, '', k.usulan ? k.usulan.diajukan : k.diajukan));
   });
   return urutkanAntrian(daftar);
 }
