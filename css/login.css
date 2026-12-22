@@ -9,7 +9,7 @@
 .fitur li { display: flex; gap: 12px; align-items: flex-start; }
 .fitur b { font-size: 14.5px; }
 .fitur p { color: var(--tinta3); font-size: 13.5px; }
-.bulatikon { width: 32px; height: 32px; border-radius: 50%; background: var(--biru-muda); color: var(--biru); display: grid; place-items: center; flex-shrink: 0; }
+.bulatikon { color: var(--tinta3); flex-shrink: 0; margin-top: 2px; }
 
 .angkaringkas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 14px 18px; max-width: 480px; }
 .angkaringkas b { font-size: 20px; }
