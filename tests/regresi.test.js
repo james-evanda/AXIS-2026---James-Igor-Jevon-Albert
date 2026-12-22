@@ -86,6 +86,26 @@ test('pengaturan lokasi absensi: otorisasi, validasi, audit, dan bukti historis'
   assert.equal(e.state.writes, 1);
 });
 
+test('tarif harian mengikuti tanggal berlaku dan memakai upah global jika belum dikonfigurasi', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const op = d.operator.find(o => o.jenis === 'EXC'), lain = d.operator.find(o => o.jenis === 'VR');
+  const cari = (tgl, orang = op) => c.tarifHarianPada(d, orang, tgl).upahHarian;
+  assert.equal(cari('2026-11-30'), d.kebijakan.upahHarian);
+  assert.equal(cari('2026-12-01'), 325000);
+  assert.equal(cari('2026-12-15', lain), d.kebijakan.upahHarian);
+  d.tarifHarian.unshift({ divisiId: 'OPERASIONAL', posisiKerjaId: 'OP-EXC', mulai: '2027-01-01', upahHarian: 350000 });
+  d.tarifHarian.push({ divisiId: 'PEMELIHARAAN', posisiKerjaId: 'OP-EXC', mulai: '2026-12-15', upahHarian: 900000 });
+  d.tarifHarian.push({ divisiId: 'OPERASIONAL', posisiKerjaId: 'OP-EXC', mulai: '2026-12-32', upahHarian: 900000 });
+  const sebelum = JSON.stringify(d);
+  assert.equal(cari('2026-12-31'), 325000);
+  assert.equal(cari('2027-01-01'), 350000);
+  assert.equal(cari('2027-01-02', { ...op, posisiKerjaId: null }), d.kebijakan.upahHarian);
+  assert.equal(JSON.stringify(d), sebelum);
+  delete d.tarifHarian;
+  assert.equal(cari('2027-01-01'), d.kebijakan.upahHarian);
+  assert.equal(e.state.writes, 0);
+});
+
 test('posisi kerja operator lama dipetakan tanpa mengubah penugasan, SIO, atau riwayat', () => {
   const e = lingkungan(), c = e.ctx, lama = e.data();
   const awal = lama.operator;

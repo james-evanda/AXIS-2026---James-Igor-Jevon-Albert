@@ -239,6 +239,20 @@ function profilPosisiKerja(op, data) {
   return { posisi: jabatan || null, divisi: bagian || null };
 }
 
+function tarifHarianPada(data, op, tanggal) {
+  var profil = profilPosisiKerja(op, data), terbaru = null;
+  if (profil.posisi && profil.divisi && Array.isArray(data.tarifHarian)) {
+    data.tarifHarian.forEach(function (tarif) {
+      if (!tarif || tarif.posisiKerjaId !== profil.posisi.id || tarif.divisiId !== profil.divisi.id ||
+          typeof tarif.mulai !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(tarif.mulai) ||
+          keISO(dariISO(tarif.mulai)) !== tarif.mulai || tarif.mulai > tanggal ||
+          !Number.isSafeInteger(tarif.upahHarian) || tarif.upahHarian < 0) return;
+      if (!terbaru || tarif.mulai > terbaru.mulai) terbaru = tarif;
+    });
+  }
+  return terbaru || { upahHarian: data.kebijakan.upahHarian, mulai: null };
+}
+
 function buktiPemeliharaan(laporan) {
   var bukti = laporan.bukti || {};
   return {
@@ -457,6 +471,11 @@ function buatDataContoh() {
   var blnIni = bulanDari(hari), blnLalu = tambahBulan(blnIni, -1);
   var d = {
     versi: 3,
+    // contoh tarif demo, berlaku mulai bulan data dibuat
+    tarifHarian: [
+      { divisiId: 'OPERASIONAL', posisiKerjaId: 'OP-EXC', mulai: blnIni + '-01', upahHarian: 325000 },
+      { divisiId: 'OPERASIONAL', posisiKerjaId: 'OP-DT', mulai: blnIni + '-01', upahHarian: 310000 }
+    ],
     jenisDokumen: salinJenisDokumenContoh(),
     dokumenKepatuhan: [],
     lokasiAbsensi: salinLokasiAbsensiContoh(),
