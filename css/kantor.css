@@ -112,6 +112,11 @@
 .rekapabsensi .rinciangrafik { margin-top: 12px; }
 .rekapabsensi .rinciangrafik summary { cursor: pointer; color: var(--biru); font-size: 13.5px; padding: 4px 0; }
 .rekapabsensi .rinciangrafik .bungkustabel { margin-top: 8px; }
+.rincianlokasiabsensi { border-bottom: 1px solid var(--garis); }
+.rincianlokasiabsensi summary { padding: 10px 0; cursor: pointer; }
+.rincianlokasiabsensi dl { margin: 0 0 12px; overflow-wrap: anywhere; }
+.rincianlokasiabsensi dt { color: var(--tinta2); font-size: 13px; }
+.rincianlokasiabsensi dd { margin: 0 0 6px; }
 
 /* daftar izin Admin, mengikuti tab dan tabel Figma v3 */
 .izinadmin .tabizinadmin { display: flex; gap: 4px; padding: 0 14px; overflow-x: auto; border-bottom: 1px solid var(--garis); }

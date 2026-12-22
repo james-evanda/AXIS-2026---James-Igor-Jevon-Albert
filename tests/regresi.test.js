@@ -195,6 +195,34 @@ test('kirim absen: posisi terbaru dan pos yang ditugaskan menentukan bukti tersi
   assert.equal(e.state.writes, 1);
 });
 
+test('rincian absensi: bukti tersimpan dan catatan lama dibedakan pada bulan operator yang dipilih', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  d.lokasiAbsensi[0].radiusMeter = 999;
+  d.absen = [
+    { opId: 'OP001', tanggal: '2026-12-14', jam: '06:30', pos: 'Pos lama' },
+    { opId: 'OP001', tanggal: '2026-12-15', jam: '07:00', pos: 'Pos <lama>', buktiLokasi: {
+      lokasiId: 'POS-UTAMA', lintang: -6.295, bujur: 107.168, radiusMeter: 150,
+      jarakMeter: 12, akurasiMeter: 8, status: 'dalam_radius', waktu: Date.UTC(2026, 11, 15),
+    } },
+    { opId: 'OP001', tanggal: '2026-11-15', jam: '06:15', pos: 'Pos bulan lain' },
+    { opId: 'OP002', tanggal: '2026-12-15', jam: '06:15', pos: 'Pos operator lain' },
+  ];
+  c.dataSekarang = d;
+  let isi;
+  c.bukaModal = (judul, html) => { isi = html; };
+  c.bukaRincianAbsensi('OP001', '2026-12');
+  assert.match(isi, /Bukti lokasi tercatat/);
+  assert.match(isi, /Tanpa bukti lokasi/);
+  assert.match(isi, /Pos &lt;lama&gt;/);
+  assert.match(isi, /150 m/);
+  assert.match(isi, /-6\.295000, 107\.168000/);
+  assert.match(isi, /12\.0 m/);
+  assert.match(isi, /8\.0 m/);
+  assert.match(isi, /datetime="2026-12-15T00:00:00\.000Z"/);
+  assert.doesNotMatch(isi, /999 m|Pos bulan lain|Pos operator lain/);
+  assert.equal(e.state.writes, 0);
+});
+
 test('izin: write gagal mempertahankan data/cache; retry satu record dan audit terbaru tetap ada', () => {
   const e = lingkungan(), { ctx: c, state: s } = e;
   const before = s.raw, cache = JSON.stringify(c.dataSekarang);
