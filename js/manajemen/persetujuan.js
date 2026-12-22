@@ -2,6 +2,7 @@
 var sesi = wajibLogin('manajemen');
 var gajiDitinjau = {};
 if (sesi) {
+  dataKontrak(); // data lama di browser belum punya kontrak
   pasangAtasKantor('manajemen', 'persetujuan');
   judulHalaman('Persetujuan');
   pasangTinjauKerusakanManajemen(el('daftarpersetujuankerusakan'), sesi.id, selesaiTinjauKerusakanPersetujuan);
@@ -10,6 +11,14 @@ if (sesi) {
     if (tombol) { konfirmasiSetujuiGaji(tombol.getAttribute('data-setujui-gaji')); return; }
     var tolak = e.target.closest('[data-tolak-gaji]');
     if (tolak) bukaTolakGaji(tolak.getAttribute('data-tolak-gaji'));
+  });
+  el('daftarpersetujuankontrak').addEventListener('click', function (e) {
+    var tinjau = e.target.closest('[data-tinjau-kontrak]');
+    if (tinjau) tinjauKontrak(tinjau.dataset.tinjauKontrak, function () {
+      tampilPersetujuan();
+      pasangAtasKantor('manajemen', 'persetujuan');
+      el('judulpersetujuan').focus();
+    });
   });
   tampilPersetujuan();
   pasangPembaruanAntrian('manajemen', function () { tampilPersetujuan(); pasangAtasKantor('manajemen', 'persetujuan'); });
@@ -34,6 +43,9 @@ function tampilPersetujuan() {
   el('daftarpersetujuankerusakan').innerHTML = kerusakan.map(function (item) {
     return kartuPersetujuanKerusakan(item, data);
   }).join('');
+  var kontrak = kontrakMenunggu(data);
+  el('bagianpersetujuankontrak').hidden = kontrak.length === 0;
+  el('daftarpersetujuankontrak').innerHTML = kontrak.map(kartuTinjauKontrak).join('');
   tampilPersetujuanGaji();
 }
 

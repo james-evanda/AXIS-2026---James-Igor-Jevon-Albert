@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/umum.css" />
   <link rel="stylesheet" href="../css/kantor.css" />
+  <link rel="stylesheet" href="../css/partner.css" />
 </head>
 <body>
   <a class="loncat" href="#isi">Langsung ke isi</a>
@@ -32,6 +33,10 @@
         <h2 class="sembunyi" id="judulpersetujuankerusakan">Kerusakan dan hasil perbaikan yang perlu keputusan</h2>
         <ul class="daftarantrian" id="daftarpersetujuankerusakan"></ul>
       </section>
+      <section class="kartu" id="bagianpersetujuankontrak" aria-labelledby="judulpersetujuankontrak" hidden>
+        <h2 class="sembunyi" id="judulpersetujuankontrak">Kontrak partner yang perlu keputusan</h2>
+        <ul class="daftarantrian" id="daftarpersetujuankontrak"></ul>
+      </section>
       <p class="kartu kosong" id="kosongpersetujuan" hidden>Tidak ada keputusan yang menunggu. Semua pengajuan sudah ditangani.</p>
     </div>
   </main>
@@ -43,6 +48,9 @@
   <script src="../js/antrian.js"></script>
   <script src="../js/kerusakan.js"></script>
   <script src="../js/kerusakan-tinjau.js"></script>
+  <script src="../js/kontrak.js"></script>
+  <script src="../js/kontrak-tampil.js"></script>
+  <script src="../js/kontrak-tinjau.js"></script>
   <script src="../js/manajemen/persetujuan.js"></script>
 </body>
 </html>
