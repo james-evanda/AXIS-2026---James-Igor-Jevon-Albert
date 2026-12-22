@@ -86,7 +86,7 @@ function tampilGajiAdmin() {
     el('labelpotongangaji').textContent = 'Potongan terlambat (' + k.potonganTelat + '%)';
     el('ringkasansakitgaji').hidden = !k.sakitDibayar;
     el('upahsakitgaji').textContent = rupiah(r.upahSakit);
-    el('kebijakangaji').textContent = 'Upah harian ' + rupiah(k.upahHarian) + ' · Sakit ' + (k.sakitDibayar ? 'dibayar sesuai upah dasar' : 'tidak dibayar') + '.';
+    el('kebijakangaji').textContent = 'Tarif umum ' + rupiah(k.upahHarian) + ' · Sakit ' + (k.sakitDibayar ? 'dibayar sesuai upah dasar' : 'tidak dibayar') + '.';
     var judul, pesan;
     if (revisi) {
       judul = lengkap ? 'Pratinjau revisi siap ditinjau' : 'Pratinjau revisi belum lengkap';
@@ -182,7 +182,7 @@ function tampilRiwayatRevisiGaji(g) {
     });
     detail.innerHTML = '<summary>Revisi ' + aman(lama.revisi) + ' · ' + aman(labelStatus(lama.status)) + ' · ' + aman(rupiah(lama.total)) + '</summary>' +
       '<p class="petunjuk catatanarsipgaji" id="' + petunjuk + '">Catatan Manajemen: ' + aman(lama.catatan || 'Belum dicatat.') +
-      aman(tanggal) + '\nUpah harian ' + aman(rupiah(lama.kebijakan.upahHarian)) + ' · Lembur ×' + aman(lama.kebijakan.pengaliLembur) + ' · Potongan telat ' + aman(lama.kebijakan.potonganTelat) + '%.</p><div></div>';
+      aman(tanggal) + '\nTarif umum ' + aman(rupiah(lama.kebijakan.upahHarian)) + ' · Lembur ×' + aman(lama.kebijakan.pengaliLembur) + ' · Potongan telat ' + aman(lama.kebijakan.potonganTelat) + '%.</p><div></div>';
     tampilTabelGaji(lama, detail.querySelector('div'), { petunjuk: petunjuk });
     wadah.appendChild(detail);
   });

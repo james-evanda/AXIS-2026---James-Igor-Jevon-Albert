@@ -207,6 +207,44 @@ test('snapshot lembur lama tetap bisa disetujui dan dibayar tanpa perhitungan ul
   assert.deepEqual(JSON.parse(JSON.stringify(dibayar.rincian)), lama.rincian);
 });
 
+test('tarif posisi efektif per tanggal berlaku untuk upah, lembur, potongan dan sakit; snapshot tetap terkunci', () => {
+  const e = pengajuan(), d = JSON.parse(e.state.raw);
+  masuk(d, '2026-11-03'); masuk(d, '2026-11-04', 'terlambat');
+  tandaiLembur(d, '2026-11-04');
+  cuti(d, '2026-11-05', 'sakit');
+  d.kebijakan.sakitDibayar = true;
+  d.tarifHarian = [
+    { divisiId: 'OPERASIONAL', posisiKerjaId: 'OP-EXC', mulai: '2026-11-03', upahHarian: 320000 },
+    { divisiId: 'OPERASIONAL', posisiKerjaId: 'OP-EXC', mulai: '2026-11-04', upahHarian: 360000 },
+  ];
+  e.state.raw = JSON.stringify(d);
+  const hitungan = e.ctx.hitungGajiBulan('2026-11', d), r = hitungan.rincian[0];
+  assert.equal(r.posisiKerja, 'Operator Excavator');
+  assert.equal(r.divisi, 'Operasional');
+  assert.equal(r.upahPokok, 620000);
+  assert.equal(r.lembur, 540000);
+  assert.equal(r.potongan, 90000);
+  assert.equal(r.upahSakit, 360000);
+  assert.equal(r.rincian[1].tarifMulai, null);
+  assert.equal(r.rincian[2].upahHarian, 320000);
+  const tinjau = JSON.stringify(hitungan);
+  d.tarifHarian[1].upahHarian = 380000;
+  e.state.raw = JSON.stringify(d);
+  assert.throws(() => e.ctx.ajukanGajiBulan('2026-11', 'ADM01', tinjau), /Rekap berubah/);
+  d.tarifHarian[1].upahHarian = 360000;
+  e.state.raw = JSON.stringify(d);
+  const diajukan = e.ctx.ajukanGajiBulan('2026-11', 'ADM01', tinjau);
+  const tersimpan = JSON.parse(e.state.raw);
+  tersimpan.tarifHarian[1].upahHarian = 400000;
+  e.state.raw = JSON.stringify(tersimpan);
+  e.state.sesi = { id: 'MGR01', peran: 'manajemen' };
+  const setuju = e.ctx.setujuiGajiBulan('2026-11', 'MGR01', JSON.stringify(diajukan));
+  e.state.sesi = { id: 'ADM01', peran: 'admin' };
+  const dibayar = e.ctx.tandaiGajiDibayar('2026-11', 'ADM01', JSON.stringify(setuju));
+  assert.equal(dibayar.total, 1430000);
+  assert.deepEqual(dibayar.rincian, diajukan.rincian);
+});
+
 test('pengajuan tidak menduplikasi atau menimpa bulan tersimpan pada status apa pun', () => {
   for (const status of ['dihitung', 'diajukan', 'disetujui', 'ditolak', 'dibayar']) {
     const e = pengajuan(), d = JSON.parse(e.state.raw); d.gaji.push({ bulan: '2026-11', status }); e.state.raw = JSON.stringify(d);

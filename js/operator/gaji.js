@@ -100,7 +100,7 @@ function tampilGajiLalu() {
     isi.innerHTML = (lengkap ? tracker(['Dihitung', 'Diajukan', 'Disetujui', 'Dibayar'], tahap[status]) : '') +
       '<p class="pesanslip">' + aman(pesan) + '</p>' + waktuStatus + '<dl class="rincianslip">' + baris.map(function (b) {
         return '<div><dt>' + aman(b[0]) + '</dt><dd>' + aman(b[1]) + '</dd></div>';
-      }).join('') + '</dl><p class="petunjuk aturanslip">Upah harian ' + aman(rupiah(k.upahHarian)) + ' · Lembur ×' +
+      }).join('') + '</dl><p class="petunjuk aturanslip">Tarif umum ' + aman(rupiah(k.upahHarian)) + ' · Lembur ×' +
       aman(String(k.pengaliLembur).replace('.', ',')) + ' · Potongan telat ' + aman(k.potonganTelat) + '% dari upah dasar.</p>';
   } catch (err) {
     el('statusgajilalu').innerHTML = pill('nonaktif', 'Belum tersedia');

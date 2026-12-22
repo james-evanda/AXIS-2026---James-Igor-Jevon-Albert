@@ -22,8 +22,6 @@ function hitungGajiBulan(bulan, data, tanggalAcuan) {
     if (!Number.isSafeInteger(hasil) || hasil < 0) throw new Error('Nominal penggajian melampaui batas rupiah yang aman.');
     return hasil;
   }
-  var upahLembur = nominal(k.upahHarian * k.pengaliLembur);
-  var potonganHarian = nominal(k.upahHarian * k.potonganTelat / 100);
   var kebijakan = { upahHarian: k.upahHarian, pengaliLembur: k.pengaliLembur, potonganTelat: k.potonganTelat, sakitDibayar: k.sakitDibayar };
   var daftarId = new Set();
   data.operator.forEach(function (op) {
@@ -53,13 +51,20 @@ function hitungGajiBulan(bulan, data, tanggalAcuan) {
     return hasil;
   }
   var rincian = data.operator.map(function (op) {
-    var baris = Object.assign({ opId: op.id, nama: op.nama || op.id, jenis: op.jenis || '', rincian: [] }, ringkasanKosong());
+    var profil = profilPosisiKerja(op, data);
+    var baris = Object.assign({
+      opId: op.id, nama: op.nama || op.id, jenis: op.jenis || '', rincian: [],
+      posisiKerja: profil.posisi ? profil.posisi.nama : null,
+      divisi: profil.divisi ? profil.divisi.nama : null
+    }, ringkasanKosong());
     tanggal.forEach(function (tgl) {
       var sel = jadwal[op.id] && jadwal[op.id][tgl];
       if (typeof sel !== 'string' || !/^(C|L|X|[A-Z]{2,4}-\d{2,})$/.test(sel)) {
         masalah.push({ opId: op.id, tanggal: tgl, pesan: 'Jadwal tidak tersedia atau tidak valid.' });
         return;
       }
+      var tarif = tarifHarianPada(data, op, tgl), upahHarian = tarif.upahHarian;
+      var upahLembur = nominal(upahHarian * k.pengaliLembur);
       var catatan = absen.get(op.id + ':' + tgl), status, penghasilan = 0, potongan = 0;
       if (!apakahKerja(sel)) status = sel === 'X' ? 'nonaktif' : 'libur';
       else {
@@ -72,18 +77,23 @@ function hitungGajiBulan(bulan, data, tanggalAcuan) {
       }
       if (status === 'hadir' || status === 'terlambat') {
         if (jadwalLembur(data, op.id, tgl)) { baris.hariLembur++; penghasilan = upahLembur; baris.lembur = nominal(baris.lembur + penghasilan); }
-        else { baris.hariBiasa++; penghasilan = k.upahHarian; baris.upahPokok = nominal(baris.upahPokok + penghasilan); }
-        if (status === 'terlambat') { baris.terlambat++; potongan = potonganHarian; baris.potongan = nominal(baris.potongan + potongan); }
+        else { baris.hariBiasa++; penghasilan = upahHarian; baris.upahPokok = nominal(baris.upahPokok + penghasilan); }
+        if (status === 'terlambat') {
+          baris.terlambat++;
+          potongan = nominal(upahHarian * k.potonganTelat / 100);
+          baris.potongan = nominal(baris.potongan + potongan);
+        }
       } else {
         baris[status]++;
         if (status === 'sakit' && k.sakitDibayar) {
           baris.sakitDibayar++;
-          penghasilan = k.upahHarian;
+          penghasilan = upahHarian;
           baris.upahSakit = nominal(baris.upahSakit + penghasilan);
         } else if (status === 'izin' || status === 'alpa' || status === 'sakit') baris.tidakMasuk++;
       }
       baris.total = nominal(baris.total + penghasilan - potongan);
-      baris.rincian.push({ tanggal: tgl, status: status, penghasilan: penghasilan, potongan: potongan, total: penghasilan - potongan });
+      baris.rincian.push({ tanggal: tgl, status: status, upahHarian: upahHarian, tarifMulai: tarif.mulai,
+        penghasilan: penghasilan, potongan: potongan, total: penghasilan - potongan });
     });
     return baris;
   });

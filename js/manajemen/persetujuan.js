@@ -102,7 +102,7 @@ function tampilPersetujuanGaji() {
         '<div><dt>Potongan terlambat (' + aman(k.potonganTelat) + '%)</dt><dd>' + aman(rupiah(-r.potongan)) + '</dd></div>' +
         '<div><dt>Hari tidak dibayar</dt><dd>' + aman(r.tidakMasuk) + ' hari</dd></div>' +
         (k.sakitDibayar ? '<div><dt>Upah sakit</dt><dd>' + aman(rupiah(r.upahSakit)) + '</dd></div>' : '') + '</dl>' +
-        '<p class="petunjuk kebijakangaji" id="' + petunjuk + '">Upah harian ' + aman(rupiah(k.upahHarian)) + ' · Sakit ' + (k.sakitDibayar ? 'dibayar sesuai upah dasar' : 'tidak dibayar') + '. Angka berasal dari pengajuan tersimpan.</p>' +
+        '<p class="petunjuk kebijakangaji" id="' + petunjuk + '">Tarif umum ' + aman(rupiah(k.upahHarian)) + ' · Sakit ' + (k.sakitDibayar ? 'dibayar sesuai upah dasar' : 'tidak dibayar') + '. Angka berasal dari pengajuan tersimpan.</p>' +
         '<div class="pratinjaugajimanajemen"></div><details class="rincianpersetujuangaji"><summary>Lihat rincian ' + aman(g.jumlahOperator) + ' operator</summary><div class="tabelpersetujuangaji"></div></details>';
       tampilTabelGaji(g, kartu.querySelector('.pratinjaugajimanajemen'), { ringkas: true, petunjuk: petunjuk });
       tampilTabelGaji(g, kartu.querySelector('.tabelpersetujuangaji'), { petunjuk: petunjuk });
