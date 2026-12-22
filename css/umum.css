@@ -220,3 +220,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--biru); width: 18px
   .tabel.bisatumpuk td::before { content: attr(data-label); color: var(--tinta3); font-size: 12.5px; text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.detailtarifgaji { margin-top: 4px; white-space: normal; }
+.detailtarifgaji summary { cursor: pointer; color: var(--biru-tua); }
+.rinciantarifgaji { margin: 8px 0; overflow-wrap: anywhere; }
+.rinciantarifgaji dt { color: var(--tinta2); font-size: 13px; }
+.rinciantarifgaji dd { margin: 0 0 6px; }

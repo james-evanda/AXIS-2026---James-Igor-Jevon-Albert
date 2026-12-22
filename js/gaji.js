@@ -318,6 +318,36 @@ function tandaiGajiDibayar(bulan, idAdmin, rekapDitinjau) {
   return g;
 }
 
+function rincianTarifGaji(baris, kebijakan) {
+  var hariLembur = baris[kolomHariLembur(baris)], tarif = new Map();
+  (baris.rincian || []).forEach(function (hari) {
+    var dibayar = hari.status === 'hadir' || hari.status === 'terlambat' || (hari.status === 'sakit' && kebijakan.sakitDibayar);
+    if (!dibayar || !Number.isSafeInteger(hari.upahHarian)) return;
+    var kunci = JSON.stringify([hari.upahHarian, hari.tarifMulai]);
+    if (!tarif.has(kunci)) tarif.set(kunci, { upah: hari.upahHarian, mulai: hari.tarifMulai, hari: 0 });
+    tarif.get(kunci).hari++;
+  });
+  var hariKerja = baris.hariBiasa + hariLembur;
+  var daftar = Array.from(tarif.values()).map(function (t) {
+    return rupiah(t.upah) + ' · ' + t.hari + ' hari (' + (t.mulai ? 'berlaku sejak ' + tglLengkap(t.mulai) : 'tarif umum') + ')';
+  });
+  if (!daftar.length && hariKerja + (baris.sakitDibayar || 0) > 0 && !Object.hasOwn(baris, 'posisiKerja')) {
+    daftar.push(rupiah(kebijakan.upahHarian) + ' · tarif umum tersimpan');
+  }
+  return {
+    posisi: baris.posisiKerja || 'Belum tercatat', divisi: baris.divisi || 'Belum tercatat',
+    hariKerja: hariKerja, tarif: daftar.length ? daftar : ['Belum ada tarif yang tercatat untuk hari dibayar']
+  };
+}
+
+function tampilRincianTarifGaji(baris, kebijakan) {
+  var info = rincianTarifGaji(baris, kebijakan);
+  return '<dl class="rinciantarifgaji"><div><dt>Divisi</dt><dd>' + aman(info.divisi) + '</dd></div>' +
+    '<div><dt>Posisi kerja</dt><dd>' + aman(info.posisi) + '</dd></div>' +
+    '<div><dt>Hari kerja dibayar</dt><dd>' + angka(info.hariKerja) + ' hari</dd></div>' +
+    '<div><dt>Tarif harian</dt><dd>' + info.tarif.map(function (t) { return aman(t); }).join('<br>') + '</dd></div></dl>';
+}
+
 // Tampilan bersama menggunakan angka dari hasil/snapshot, bukan menghitung ulang sumbernya.
 function tampilTabelGaji(hasil, wadah, opsi) {
   opsi = opsi || {};
@@ -337,7 +367,9 @@ function tampilTabelGaji(hasil, wadah, opsi) {
   var urutan = hasil.rincian.slice().sort(function (a, b) { return b.total - a.total || a.opId.localeCompare(b.opId); });
   if (opsi.ringkas) urutan = urutan.slice(0, 5);
   var baris = urutan.map(function (r) {
-    var isi = sel(r, '<span class="orang"><b>' + aman(r.nama || r.opId) + '</b><small>' + aman(r.opId) + ' · ' + aman(namaJenis(r.jenis)) + '</small></span>');
+    var isi = sel(r, '<span class="orang"><b>' + aman(r.nama || r.opId) + '</b><small>' + aman(r.opId) + ' · ' + aman(namaJenis(r.jenis)) + '</small></span>' +
+      '<details class="detailtarifgaji"><summary>Rincian tarif dan posisi<span class="sembunyi"> ' + aman(r.nama || r.opId) + '</span></summary>' +
+      tampilRincianTarifGaji(r, hasil.kebijakan) + '</details>');
     return isi.map(function (teks, i) { return i ? '<span>' + aman(teks) + '</span>' : teks; });
   });
   wadah.innerHTML = tabel(kolom, baris, 'Belum ada operator untuk periode ini.');

@@ -227,6 +227,11 @@ test('tarif posisi efektif per tanggal berlaku untuk upah, lembur, potongan dan 
   assert.equal(r.upahSakit, 360000);
   assert.equal(r.rincian[1].tarifMulai, null);
   assert.equal(r.rincian[2].upahHarian, 320000);
+  const rincian = e.ctx.tampilRincianTarifGaji(r, hitungan.kebijakan);
+  assert.match(rincian, /Operasional.*Operator Excavator.*Hari kerja dibayar.*3 hari/);
+  assert.match(rincian, /Rp300\.000.*tarif umum.*Rp320\.000.*3 Nov.*Rp360\.000.*2 hari/);
+  const historis = e.ctx.tampilRincianTarifGaji({ hariBiasa: 2, hariAkhirPekan: 1 }, hitungan.kebijakan);
+  assert.match(historis, /Belum tercatat.*3 hari.*Rp300\.000 · tarif umum tersimpan/);
   const tinjau = JSON.stringify(hitungan);
   d.tarifHarian[1].upahHarian = 380000;
   e.state.raw = JSON.stringify(d);
