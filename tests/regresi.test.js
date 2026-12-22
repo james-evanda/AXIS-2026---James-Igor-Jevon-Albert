@@ -203,6 +203,30 @@ test('cek awal: retry setelah gagal tersimpan satu kali; kiriman ganda dari tab 
   assert.equal(e.state.writes, 1);
 });
 
+test('cek awal dan akhir: temuan hilang tersimpan tanpa keterangan', () => {
+  const e = sudahAbsen(lingkungan()), c = e.ctx;
+  const [hilang, rusak] = c.CHECKLIST;
+  const awal = cekBaik(c), akhir = cekBaik(c);
+  awal[hilang] = { kondisi: 'hilang' };
+  akhir[hilang] = { kondisi: 'hilang', ket: 'Teks tersisa dari pilihan sebelumnya' };
+  const ketRusak = 'Ada retakan pada komponen';
+  awal[rusak] = akhir[rusak] = { kondisi: 'rusak', ket: ketRusak };
+  const riwayat = e.data().kerusakan.find(l => l.temuan.some(t => t.kondisi === 'hilang' && t.ket));
+  const meter = e.data().unit.find(u => u.id === 'EXC-01').meter + 1;
+  const cekAwal = c.simpanCekAwal('OP001', 'EXC-01', { meter, foto, cek: awal });
+  const cekAkhir = c.simpanCekAkhir('OP001', { meter: meter + 1, foto, cek: akhir });
+  const d = e.data();
+  const lap = d.laporanKerja.find(l => l.id === cekAwal.laporan.id);
+  assert.equal(lap.awal.cek[hilang].ket, '');
+  assert.equal(lap.akhir.cek[hilang].ket, '');
+  for (const hasil of [cekAwal, cekAkhir]) {
+    const report = d.kerusakan.find(l => l.id === hasil.kerusakan.id);
+    assert.equal(report.temuan.find(t => t.item === hilang).ket, '');
+    assert.equal(report.temuan.find(t => t.item === rusak).ket, ketRusak);
+  }
+  assert.deepEqual(d.kerusakan.find(l => l.id === riwayat.id), riwayat);
+});
+
 test('cek akhir: gagal simpan tidak mengubah laporan, meter, atau cache', () => {
   const e = sudahAbsen(lingkungan()), c = e.ctx;
   const meter = e.data().unit.find(u => u.id === 'EXC-01').meter + 1;

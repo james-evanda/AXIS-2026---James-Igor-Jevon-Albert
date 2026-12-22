@@ -22,11 +22,11 @@ function tampilChecklist() {
     var cocok = /^cek(\d+)$/.exec(e.target.name);
     if (!cocok) return;
     var i = cocok[1];
-    var adaMasalah = e.target.value !== 'baik';
-    el('bungkusket' + i).hidden = !adaMasalah;
+    var perluKet = e.target.value === 'rusak';
+    el('bungkusket' + i).hidden = !perluKet;
     el('salahcek' + i).textContent = '';
     el('item' + i).classList.remove('ada-salah');
-    if (adaMasalah) el('ket' + i).focus();
+    if (perluKet) el('ket' + i).focus();
     else tandaiSalah(el('ket' + i), '');
     perbaruiProgres();
   });
@@ -51,7 +51,7 @@ function nilaiChecklist() {
   var form = el('formcek'), hasil = {};
   CHECKLIST.forEach(function (item, i) {
     var kondisi = form.elements['cek' + i].value;
-    if (kondisi) hasil[item] = { kondisi: kondisi, ket: kondisi === 'baik' ? '' : el('ket' + i).value.trim() };
+    if (kondisi) hasil[item] = { kondisi: kondisi, ket: kondisi === 'rusak' ? el('ket' + i).value.trim() : '' };
   });
   return hasil;
 }
@@ -78,7 +78,7 @@ function cekChecklist() {
       el('salahcek' + i).textContent = 'Pilih kondisi ' + item + '.';
       el('item' + i).classList.add('ada-salah');
       pertama = pertama || el('cek' + i + 'baik');
-    } else if (kondisi !== 'baik' && ket.value.trim().length < 5) {
+    } else if (kondisi === 'rusak' && ket.value.trim().length < 5) {
       tandaiSalah(ket, 'Jelaskan temuannya, minimal 5 huruf.');
       pertama = pertama || ket;
     } else {
