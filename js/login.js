@@ -11,7 +11,7 @@ el('ikon2').innerHTML = ikon('sertif', 16);
 el('ikon3').innerHTML = ikon('dompet', 16);
 
 // angka ringkas di kiri
-var d = ambilData();
+var d = dataKontrak(); // sekalian menyiapkan akun partner
 el('jmlOperator').textContent = d.operator.length;
 el('jmlUnit').textContent = d.unit.length;
 el('jmlSiap').textContent = d.unit.filter(function (u) { return u.status === 'siap'; }).length;
