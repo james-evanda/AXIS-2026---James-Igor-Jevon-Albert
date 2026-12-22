@@ -2,6 +2,59 @@
 var TAHAP_KERUSAKAN = ['dilaporkan', 'diteruskan', 'perbaikan', 'verifikasi', 'selesai'];
 var LABEL_TAHAP_KERUSAKAN = ['Dilaporkan', 'Diteruskan Admin', 'Perbaikan', 'Verifikasi', 'Selesai'];
 var PRIORITAS_KERUSAKAN = ['Rendah', 'Sedang', 'Tinggi'];
+var BATAS_LAMPIRAN_INVOICE = 1024 * 1024;
+var TIPE_LAMPIRAN_INVOICE = { 'image/jpeg': '/9j/', 'image/png': 'iVBORw0KGgo', 'application/pdf': 'JVBERi0' };
+
+function periksaInvoicePerbaikan(kiriman) {
+  var alasan = typeof kiriman.alasanTanpaInvoice === 'string' ? kiriman.alasanTanpaInvoice.trim() : '';
+  var invoice = kiriman.invoice;
+  if (!invoice) {
+    if (alasan.length < 5 || alasan.length > 300) throw new Error('Lampirkan invoice atau isi alasan pengecualian (5–300 karakter).');
+    return { invoice: null, alasanTanpaInvoice: alasan };
+  }
+  if (alasan) throw new Error('Pilih lampiran invoice atau pengecualian.');
+  var nomor = typeof invoice.nomor === 'string' ? invoice.nomor.trim() : '';
+  var vendor = typeof invoice.vendor === 'string' ? invoice.vendor.trim() : '';
+  var tgl = invoice.tanggal;
+  if (!nomor || nomor.length > 80 || !vendor || vendor.length > 120 ||
+      typeof tgl !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(tgl) || keISO(dariISO(tgl)) !== tgl ||
+      !Number.isSafeInteger(invoice.jumlah) || invoice.jumlah < 0) {
+    throw new Error('Isi nomor invoice, pemasok, tanggal yang valid, dan nominal rupiah bulat.');
+  }
+  var file = invoice.lampiran;
+  var format = file && typeof file.src === 'string' && /^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/.exec(file.src);
+  var tipe = format && TIPE_LAMPIRAN_INVOICE[format[1]];
+  var isi = format && format[2];
+  if (!tipe || format[1] !== file.tipe || !isi.startsWith(tipe) || isi.length % 4 ||
+      typeof file.nama !== 'string' || !file.nama.trim() || file.nama.length > 255) {
+    throw new Error('Lampiran invoice harus berupa JPG, PNG, atau PDF yang valid.');
+  }
+  var ukuran = isi.length / 4 * 3 - (isi.endsWith('==') ? 2 : isi.endsWith('=') ? 1 : 0);
+  if (ukuran !== file.ukuran || ukuran > BATAS_LAMPIRAN_INVOICE) throw new Error('Ukuran lampiran invoice tidak valid atau melebihi 1 MB.');
+  return {
+    invoice: { nomor: nomor, vendor: vendor, tanggal: tgl, jumlah: invoice.jumlah,
+      lampiran: { nama: file.nama, tipe: file.tipe, ukuran: ukuran, src: file.src } },
+    alasanTanpaInvoice: ''
+  };
+}
+
+function pengajuanPerbaikanTerakhir(laporan) {
+  var daftar = buktiPemeliharaan(laporan).perbaikan;
+  return daftar[daftar.length - 1];
+}
+
+function rincianInvoicePerbaikan(laporan) {
+  var kiriman = pengajuanPerbaikanTerakhir(laporan);
+  if (!kiriman) return '';
+  if (kiriman.alasanTanpaInvoice) {
+    return '<div class="catatan kuning"><div><b>Pengecualian tanpa invoice</b><p>' + aman(kiriman.alasanTanpaInvoice) + '</p></div></div>';
+  }
+  var invoice = kiriman.invoice, file = invoice && invoice.lampiran;
+  if (!file) return '';
+  return '<div class="catatan biru"><div><b>Invoice ' + aman(invoice.nomor) + '</b><p>' +
+    aman(invoice.vendor) + ' · ' + aman(tglLengkap(invoice.tanggal)) + ' · ' + rupiah(invoice.jumlah) +
+    '</p><p>' + aman(file.nama) + (Number.isFinite(file.ukuran) ? ' · ' + angka(Math.ceil(file.ukuran / 1024)) + ' KB' : '') + '</p></div></div>';
+}
 
 function komponenHilang(laporan) {
   return (laporan.temuan || []).filter(function (t) { return t.kondisi === 'hilang'; })
@@ -78,6 +131,7 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   }
   var kiriman = isian.bukti || {};
   var fotoSesudah = kiriman.fotoSesudah || [], fotoPenggantian = kiriman.fotoPenggantian || [];
+  var buktiInvoice;
   if (aksi === 'ajukanhasil') {
     var hilang = komponenHilang(laporan);
     if (!Array.isArray(fotoSesudah) || !fotoSesudah.every(fotoJpegTersimpan) ||
@@ -91,6 +145,7 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
     })) {
       throw new Error('Lampirkan foto setiap komponen pengganti yang sudah terpasang.');
     }
+    buktiInvoice = periksaInvoicePerbaikan(kiriman);
   }
   var alasan = typeof isian.alasan === 'string' ? isian.alasan.trim() : '';
   if (aksi === 'kembalikan' && alasan.length < 5) throw new Error('Tulis alasan pengembalian, minimal 5 karakter.');
@@ -106,18 +161,21 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
     laporan.hasil = hasil;
     laporan.biaya = isian.biaya;
     var bukti = buktiPemeliharaan(laporan);
-    var invoice = kiriman.invoice;
     laporan.bukti = Object.assign({}, laporan.bukti, {
       perbaikan: bukti.perbaikan.concat({
         fotoSesudah: fotoSesudah,
         fotoPenggantian: fotoPenggantian,
-        invoice: invoice ? { lampiran: invoice.lampiran || null, nomor: invoice.nomor || '', tanggal: invoice.tanggal || '', vendor: invoice.vendor || '' } : null,
+        invoice: buktiInvoice.invoice, alasanTanpaInvoice: buktiInvoice.alasanTanpaInvoice,
         hasil: hasil, biaya: isian.biaya, waktu: waktu, oleh: akun.id
       })
     });
     teks = 'Mengajukan hasil perbaikan untuk verifikasi: ' + hasil + ' Biaya: ' + rupiah(isian.biaya) + '.';
+    if (buktiInvoice.alasanTanpaInvoice) teks += ' Pengecualian tanpa invoice: ' + buktiInvoice.alasanTanpaInvoice;
   }
-  if (aksi === 'setujui') teks = 'Menyetujui hasil perbaikan';
+  if (aksi === 'setujui') {
+    var pengajuan = pengajuanPerbaikanTerakhir(laporan);
+    teks = 'Menyetujui hasil perbaikan' + (pengajuan && pengajuan.alasanTanpaInvoice ? ' dan pengecualian tanpa invoice' : '');
+  }
   if (aksi === 'kembalikan') {
     teks = 'Mengembalikan hasil perbaikan. Alasan: ' + alasan + '\nHasil pengajuan sebelumnya: ' + (laporan.hasil || 'Belum dicatat') +
       '\nBiaya pengajuan sebelumnya: ' + (Number.isFinite(laporan.biaya) && laporan.biaya >= 0 ? rupiah(laporan.biaya) : 'Belum dicatat') + '.';
@@ -158,7 +216,7 @@ function rincianPerbaikan(laporan) {
       (laporan.hasil ? '<p>' + aman(laporan.hasil) + '</p>' : '') +
       '<p>' + (adaBiaya ? 'Biaya: ' + aman(rupiah(laporan.biaya)) : 'Biaya belum dicatat.') + '</p></div></div>';
   }
-  return isi;
+  return isi + rincianInvoicePerbaikan(laporan);
 }
 
 function riwayatKerusakan(laporan) {

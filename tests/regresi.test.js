@@ -298,7 +298,7 @@ test('keputusan izin: save gagal tidak meninggalkan keputusan; aksi lama tidak m
 test('kerusakan: save hasil gagal mengembalikan unit, riwayat dan audit; retry dan aksi lama aman', () => {
   const e = lingkungan(), c = e.ctx; e.login('admin');
   const before = e.state.raw; e.state.gagal = true;
-  const hasil = { hasil: 'Lampu dan spion diganti, uji selesai.', biaya: 850000 };
+  const hasil = { hasil: 'Lampu dan spion diganti, uji selesai.', biaya: 850000, bukti: { alasanTanpaInvoice: 'Suku cadang dari stok internal' } };
   assert.throws(() => c.simpanTransisiKerusakan('KR-0103', 'ajukanhasil', 'ADM01', hasil), /belum tersimpan/);
   assert.equal(e.state.raw, before); assert.equal(JSON.stringify(c.dataSekarang), before);
   e.state.gagal = false;
@@ -320,27 +320,56 @@ test('bukti pemeliharaan memisahkan foto awal, perbaikan, dan riwayat pengajuan'
   assert.equal(baru.bukti.awal.waktu, baru.riwayat[0].waktu);
 
   e.login('admin');
-  c.simpanTransisiKerusakan(laporan.id, 'ajukanhasil', 'ADM01', { hasil: 'Sudah diperbaiki', biaya: 0 });
+  c.simpanTransisiKerusakan(laporan.id, 'ajukanhasil', 'ADM01', { hasil: 'Sudah diperbaiki', biaya: 0, bukti: { alasanTanpaInvoice: 'Perbaikan internal tanpa biaya' } });
   const baca = () => e.data().kerusakan.find(l => l.id === laporan.id);
   const pertama = baca().bukti.perbaikan[0];
   assert.deepEqual(pertama.fotoSesudah, []);
   assert.deepEqual(pertama.fotoPenggantian, []);
   assert.equal(pertama.invoice, null);
+  assert.equal(pertama.alasanTanpaInvoice, 'Perbaikan internal tanpa biaya');
   e.login('manajemen');
   c.simpanTransisiKerusakan(laporan.id, 'kembalikan', 'MGR01', { alasan: 'Periksa kembali hasil' });
   e.login('admin');
-  const invoice = { lampiran: { nama: 'contoh.pdf' }, nomor: 'INV-UJI', tanggal: '2026-12-15', vendor: 'Vendor uji' };
+  const pdf = Buffer.from('%PDF-1.7');
+  const invoice = { lampiran: { nama: 'contoh.pdf', tipe: 'application/pdf', ukuran: pdf.length, src: 'data:application/pdf;base64,' + pdf.toString('base64') }, nomor: 'INV-UJI', tanggal: '2026-12-15', vendor: 'Vendor uji', jumlah: 500 };
   c.simpanTransisiKerusakan(laporan.id, 'ajukanhasil', 'ADM01', {
     hasil: 'Selesai diperiksa ulang', biaya: 500,
     bukti: { fotoSesudah: [foto], fotoPenggantian: ['data:image/jpeg;base64,AQ=='], invoice },
   });
   const akhir = baca();
   assert.equal(c.fotoAwalKerusakan(akhir), laporan.foto);
+  assert.match(c.rincianInvoicePerbaikan(akhir), /INV-UJI.*Vendor uji.*Rp500.*contoh\.pdf · 1 KB/);
   assert.deepEqual(akhir.bukti.perbaikan[0], pertama);
   assert.deepEqual(akhir.bukti.perbaikan[1], {
-    fotoSesudah: [foto], fotoPenggantian: ['data:image/jpeg;base64,AQ=='], invoice,
+    fotoSesudah: [foto], fotoPenggantian: ['data:image/jpeg;base64,AQ=='], invoice, alasanTanpaInvoice: '',
     hasil: 'Selesai diperiksa ulang', biaya: 500, waktu: akhir.riwayat.at(-1).waktu, oleh: 'ADM01',
   });
+});
+
+test('invoice perbaikan: pilihan wajib, lampiran dibatasi, dan pengecualian diaudit saat disetujui', () => {
+  const e = lingkungan(), c = e.ctx;
+  e.login('admin');
+  const sebelum = e.state.raw;
+  const simpan = bukti => c.simpanTransisiKerusakan('KR-0103', 'ajukanhasil', 'ADM01', { hasil: 'Perbaikan internal selesai', biaya: 0, bukti });
+  const pdf = Buffer.from('%PDF-1.7');
+  const invoice = { nomor: 'INV-UJI', vendor: 'Vendor uji', tanggal: '2026-12-15', jumlah: 0 };
+  const lampiran = { nama: 'uji.pdf', tipe: 'application/pdf', ukuran: pdf.length, src: 'data:application/pdf;base64,' + pdf.toString('base64') };
+  assert.throws(() => simpan({}), /Lampirkan invoice atau isi alasan/);
+  assert.throws(() => simpan({ invoice: { ...invoice, tanggal: '2026-02-30', lampiran } }), /tanggal yang valid/);
+  assert.throws(() => simpan({ invoice: { ...invoice, lampiran: { ...lampiran, src: 'data:text/html;base64,AA==' } } }), /JPG, PNG, atau PDF/);
+  const besar = Buffer.concat([pdf, Buffer.alloc(1024 * 1024)]);
+  assert.throws(() => simpan({ invoice: { ...invoice, lampiran: { ...lampiran, ukuran: besar.length, src: 'data:application/pdf;base64,' + besar.toString('base64') } } }), /melebihi 1 MB/);
+  assert.equal(e.state.raw, sebelum);
+  assert.equal(e.state.writes, 0);
+
+  simpan({ alasanTanpaInvoice: 'Perbaikan internal tanpa biaya' });
+  const laporan = () => e.data().kerusakan.find(l => l.id === 'KR-0103');
+  assert.equal(laporan().status, 'verifikasi');
+  assert.match(c.rincianInvoicePerbaikan(laporan()), /Pengecualian tanpa invoice/);
+  assert.equal(laporan().bukti.perbaikan[0].invoice, null);
+  e.login('manajemen');
+  c.simpanTransisiKerusakan('KR-0103', 'setujui', 'MGR01');
+  assert.match(e.data().audit[0].teks, /Menyetujui hasil perbaikan dan pengecualian tanpa invoice/);
 });
 
 test('hasil perbaikan: setiap komponen hilang memerlukan foto yang sudah terpasang', () => {
@@ -350,7 +379,7 @@ test('hasil perbaikan: setiap komponen hilang memerlukan foto yang sudah terpasa
   e.state.raw = JSON.stringify(d);
   e.login('admin');
   const ajukan = fotoPenggantian => c.simpanTransisiKerusakan(laporan.id, 'ajukanhasil', 'ADM01', {
-    hasil: 'Komponen selesai dipasang', biaya: 500, bukti: { fotoSesudah: [foto], fotoPenggantian },
+    hasil: 'Komponen selesai dipasang', biaya: 500, bukti: { fotoSesudah: [foto], fotoPenggantian, alasanTanpaInvoice: 'Komponen dari stok internal' },
   });
   const spion = { item: 'Spion', src: 'data:image/jpeg;base64,AQ==' };
   const apar = { item: 'APAR', src: 'data:image/jpeg;base64,Ag==' };

@@ -11,6 +11,82 @@ function konfirmasiTeruskanKerusakan(id, idAdmin, selesai) {
   });
 }
 
+function isianInvoicePerbaikan() {
+  return '<section class="tumpuk" aria-labelledby="judulinvoiceperbaikan"><h3 id="judulinvoiceperbaikan">Invoice perbaikan</h3>' +
+    '<label><input id="tanpainvoiceperbaikan" type="checkbox"> Ajukan pengecualian tanpa invoice</label>' +
+    '<div class="isian" id="isianalasantanpainvoice" hidden><label for="alasantanpainvoice">Alasan pengecualian</label>' +
+    '<textarea id="alasantanpainvoice" rows="2" maxlength="300" aria-describedby="petunjukpengecualian salahalasantanpainvoice"></textarea>' +
+    '<p class="petunjuk" id="petunjukpengecualian">Manajemen akan meninjau alasan ini saat memverifikasi hasil perbaikan.</p>' +
+    '<p class="pesansalah" id="salahalasantanpainvoice"></p></div>' +
+    '<div class="tumpuk" id="isianinvoice">' +
+    '<div class="isian"><label for="lampiraninvoice">Lampiran invoice</label>' +
+    '<input type="file" id="lampiraninvoice" accept="image/jpeg,image/png,application/pdf" aria-describedby="petunjuklampiraninvoice salahlampiraninvoice">' +
+    '<p class="petunjuk" id="petunjuklampiraninvoice">JPG, PNG, atau PDF. Maksimal 1 MB.</p>' +
+    '<p class="petunjuk" id="namalampiraninvoice" role="status"></p><p class="pesansalah" id="salahlampiraninvoice"></p></div>' +
+    '<div class="isian"><label for="nomorinvoice">Nomor invoice</label><input id="nomorinvoice" maxlength="80"></div>' +
+    '<div class="isian"><label for="vendorinvoice">Pemasok</label><input id="vendorinvoice" maxlength="120"></div>' +
+    '<div class="isian"><label for="tanggalinvoice">Tanggal invoice</label><input id="tanggalinvoice" type="date"></div>' +
+    '<div class="isian"><label for="jumlahinvoice">Nominal invoice (Rp)</label><input id="jumlahinvoice" type="number" min="0" step="1"></div>' +
+    '</div></section>';
+}
+
+function pasangInvoicePerbaikan() {
+  var fileInput = el('lampiraninvoice'), tanpa = el('tanpainvoiceperbaikan');
+  tanpa.addEventListener('change', function () {
+    el('isianinvoice').hidden = tanpa.checked;
+    el('isianalasantanpainvoice').hidden = !tanpa.checked;
+  });
+  fileInput.addEventListener('change', function () {
+    fileInput.dataInvoice = null;
+    el('namalampiraninvoice').textContent = '';
+    tandaiSalah(fileInput, '');
+    var file = fileInput.files[0];
+    if (!file) return;
+    if (!Object.hasOwn(TIPE_LAMPIRAN_INVOICE, file.type) || !file.size || file.size > BATAS_LAMPIRAN_INVOICE) {
+      tandaiSalah(fileInput, 'Pilih JPG, PNG, atau PDF dengan ukuran maksimal 1 MB.');
+      return;
+    }
+    var baca = new FileReader();
+    baca.onload = function () {
+      if (fileInput.files[0] !== file) return;
+      fileInput.dataInvoice = { nama: file.name, tipe: file.type, ukuran: file.size, src: baca.result };
+      el('namalampiraninvoice').textContent = file.name + ' · ' + angka(Math.ceil(file.size / 1024)) + ' KB';
+    };
+    baca.onerror = function () {
+      if (fileInput.files[0] === file) tandaiSalah(fileInput, 'Lampiran invoice tidak dapat dibaca.');
+    };
+    baca.readAsDataURL(file);
+  });
+}
+
+function invoicePerbaikanDariForm() {
+  if (el('tanpainvoiceperbaikan').checked) {
+    var input = el('alasantanpainvoice');
+    var alasan = input.value.trim();
+    if (alasan.length < 5) {
+      tandaiSalah(input, 'Isi alasan pengecualian, minimal 5 karakter.');
+      input.focus();
+      return null;
+    }
+    tandaiSalah(input, '');
+    return { alasanTanpaInvoice: alasan };
+  }
+  var fileInput = el('lampiraninvoice');
+  if (!fileInput.dataInvoice) {
+    if (fileInput.getAttribute('aria-invalid') !== 'true') tandaiSalah(fileInput, 'Pilih lampiran atau tunggu hingga file selesai dibaca.');
+    fileInput.focus();
+    return null;
+  }
+  var jumlah = el('jumlahinvoice').value;
+  return { invoice: {
+    nomor: el('nomorinvoice').value,
+    vendor: el('vendorinvoice').value,
+    tanggal: el('tanggalinvoice').value,
+    jumlah: jumlah === '' ? NaN : Number(jumlah),
+    lampiran: fileInput.dataInvoice
+  } };
+}
+
 function bukaHasilPerbaikan(id, idAdmin, selesai) {
   var laporan = ambilData().kerusakan.find(function (l) { return l.id === id; });
   if (!laporan) { kabari('Laporan tidak tersedia.', 'gagal'); return; }
@@ -31,9 +107,10 @@ function bukaHasilPerbaikan(id, idAdmin, selesai) {
         (f.item ? ' required' : '') + '><p class="pesansalah" id="salah' + f.id + '"></p>' +
         '<div class="pratinjau" id="pratinjau' + f.id + '" hidden></div>' +
         '<button type="button" class="tombol tautan" id="hapus' + f.id + '" hidden>Hapus foto<span class="sembunyi"> ' + aman(f.label) + '</span></button></div>';
-    }).join('') + '</form>',
+    }).join('') + isianInvoicePerbaikan() + '</form>',
     '<button type="button" class="tombol kedua" onclick="tutupModal()">Batal</button><button type="submit" form="formhasilperbaikan" class="tombol utama">Ajukan hasil perbaikan</button>');
   var form = el('formhasilperbaikan');
+  pasangInvoicePerbaikan();
   var aturan = {
     hasil: function (nilai) { return nilai.length < 5 ? 'Tulis hasil perbaikan, minimal 5 karakter.' : ''; },
     biaya: function (nilai) { return nilai === '' || !Number.isSafeInteger(Number(nilai)) || Number(nilai) < 0 ? 'Isi biaya berupa rupiah bulat, minimal 0.' : ''; }
@@ -58,14 +135,15 @@ function bukaHasilPerbaikan(id, idAdmin, selesai) {
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!cekForm(form, aturan)) return;
+    var bukti = invoicePerbaikanDariForm();
+    if (!bukti) return;
     try {
       var sesudah = el('fotosesudah').dataFoto;
+      bukti.fotoSesudah = sesudah ? [sesudah] : [];
+      bukti.fotoPenggantian = foto.slice(1).map(function (f) { return { item: f.item, src: el(f.id).dataFoto }; });
       simpanTransisiKerusakan(id, 'ajukanhasil', idAdmin, {
         hasil: form.elements.hasil.value, biaya: Number(form.elements.biaya.value),
-        bukti: {
-          fotoSesudah: sesudah ? [sesudah] : [],
-          fotoPenggantian: foto.slice(1).map(function (f) { return { item: f.item, src: el(f.id).dataFoto }; })
-        }
+        bukti: bukti
       });
     } catch (err) {
       if (err.laporanBerubah) {
@@ -93,7 +171,12 @@ function pasangTinjauKerusakanManajemen(wadah, idManajemen, selesai) {
 }
 
 function setujuiHasilPerbaikan(id, idManajemen, selesai) {
-  konfirmasi('Setujui hasil perbaikan?', 'Laporan ' + aman(id) + ' akan ditandai selesai. Unit hanya siap pakai jika tidak nonaktif dan tidak ada laporan lain yang belum selesai.', 'Setujui hasil', function () {
+  var laporan = ambilData().kerusakan.find(function (l) { return l.id === id; });
+  var kiriman = laporan && pengajuanPerbaikanTerakhir(laporan);
+  var pengecualian = kiriman && kiriman.alasanTanpaInvoice;
+  konfirmasi(pengecualian ? 'Setujui hasil dan pengecualian invoice?' : 'Setujui hasil perbaikan?',
+    'Laporan ' + aman(id) + ' akan ditandai selesai. Unit hanya siap pakai jika tidak nonaktif dan tidak ada laporan lain yang belum selesai.' +
+    (pengecualian ? '<br><strong>Alasan pengecualian:</strong> ' + aman(pengecualian) : ''), 'Setujui hasil', function () {
     var pesan, gagal = false;
     try {
       simpanTransisiKerusakan(id, 'setujui', idManajemen);
