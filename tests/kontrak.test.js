@@ -175,3 +175,32 @@ test('halaman partner: file ada, tidak memuat antrian kantor, dan ikut terbit di
   }
   assert.match(fs.readFileSync(path.join(root, '.vercelignore'), 'utf8'), /^!partner\/\*\*$/m);
 });
+
+test('notif Manajemen: muncul saat tidak sesuai kontrak, hilang setelah diperbaiki', () => {
+  const e = lingkungan(), c = e.ctx, id = e.laporan(T, HARI).id;
+  const muncul = () => c.daftarNotif('manajemen').filter(n => n.kode && n.kode.startsWith(id));
+  // samakan isi kontrak dengan laporan, jadi awalnya pas
+  c.simpanKontrakAtomik(d => {
+    const l = d.laporanHarian.find(x => x.id === id);
+    l.kebutuhan = c.bandingkanLaporan(l.orang, l.alat, []).map(b => ({ jenis: b.jenis, orang: b.adaOrang, unit: b.adaUnit }));
+    return { ok: true };
+  });
+  assert.equal(muncul().length, 0);
+  const l = e.laporan(T, HARI), cek = semuaCek(l), hilang = l.alat[0];
+  cek.alat[hilang.unitId] = 'tidak';
+  e.login('PTN01', 'partner');
+  assert.equal(c.putuskanLaporan(id, false, cek, 'Unit belum sampai.', 0).ok, true);
+  assert.equal(muncul().length, 1);
+  assert.match(muncul()[0].teks, /Ditolak partner: Unit belum sampai\. Kurang 1 unit/);
+  assert.equal(c.daftarNotif('manajemen')[0].kode.startsWith(id), true);
+  // Admin kirim ulang sesuai kebutuhan laporan
+  c.simpanKontrakAtomik(d => { d.kontrak.find(k => k.id === T).kebutuhan = l.kebutuhan; return { ok: true }; });
+  e.login('ADM01', 'admin');
+  assert.equal(c.kirimLaporan(T, HARI, pilihan(c.rancangLaporan(c.cariKontrak(T), HARI)), 'Unit sudah di lokasi.').ok, true);
+  assert.equal(muncul().length, 0);
+});
+
+test('halaman Manajemen memuat aturan kontrak untuk notifikasi', () => {
+  const dir = path.join(__dirname, '..', 'manajemen');
+  for (const f of fs.readdirSync(dir)) assert.match(fs.readFileSync(path.join(dir, f), 'utf8'), /js\/kontrak\.js/);
+});
