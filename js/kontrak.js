@@ -146,19 +146,27 @@ function rancangLaporan(k, tgl, d) {
   d = d || dataKontrak();
   var jadwal = (d.jadwal[bulanDari(tgl)] || {}), sisa = {};
   var lokasi = lokasiKontrak(d, k.lokasi, k.lokasiId);
+  var penugasan = penugasanKontrakPada(d, tgl);
+  var roster = penugasan.filter(function (p) { return p.kontrakId === k.id; });
   k.kebutuhan.forEach(function (b) { sisa[b.jenis] = { orang: b.orang, unit: b.unit }; });
   var orang = d.absen.filter(function (a) {
     if (a.tanggal !== tgl) return false;
+    var tugas = penugasan.find(function (p) { return p.opId === a.opId; });
+    if (tugas ? tugas.kontrakId !== k.id : roster.length) return false;
     var buktiId = a.buktiLokasi && a.buktiLokasi.lokasiId;
-    var id = k.lokasiId || (lokasi && lokasi.id);
+    var id = tugas ? tugas.lokasiId : k.lokasiId || (lokasi && lokasi.id);
     if (buktiId && id) return buktiId === id;
     var posLama = !buktiId && lokasiKontrak(d, a.pos);
-    return a.pos === k.lokasi || (posLama && posLama.id === id);
+    return (!tugas && a.pos === k.lokasi) || (posLama && posLama.id === id);
   }).map(function (a) {
     var op = d.operator.find(function (o) { return o.id === a.opId; });
     if (!op) return null;
     var sel = (jadwal[op.id] || {})[tgl];
     var unit = d.unit.find(function (u) { return u.id === sel; });
+    if (unit) {
+      var tugasUnit = penugasan.find(function (p) { return p.unitId === unit.id; });
+      if (tugasUnit ? tugasUnit.kontrakId !== k.id || tugasUnit.opId !== a.opId : roster.length) unit = null;
+    }
     // unit yang sedang rusak / diperbaiki tidak mungkin dipakai hari ini
     if (unit && tgl === hariIni() && unit.status !== 'siap') unit = null;
     return { opId: op.id, jenis: op.jenis, jam: a.jam, unitId: unit ? unit.id : '' };
@@ -177,6 +185,42 @@ function rancangLaporan(k, tgl, d) {
     alat.push({ unitId: o.unitId, jenis: o.jenis, pilih: pilihUnit });
   });
   return { orang: orang, alat: alat };
+}
+
+function tambahPenugasanKontrak(id, isian) {
+  return simpanKontrakAtomik(function (d) {
+    var sesi = periksaSesi('manajemen'), akun = d.akun.manajemen;
+    if (sesi.id !== akun.id) throw galatPengguna('Sesi Manajemen tidak aktif.');
+    var k = d.kontrak.find(function (x) { return x.id === id; });
+    if (!bisaHentikanKontrak(k)) throw galatPengguna('Penugasan baru memerlukan kontrak aktif yang belum berakhir.');
+    var mulai = isian.mulai, sampai = isian.sampai;
+    function valid(tgl) { return typeof tgl === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(tgl) && keISO(dariISO(tgl)) === tgl; }
+    if (!valid(mulai) || !valid(sampai) || mulai < hariIni() || mulai < k.mulai || sampai > k.sampai || mulai > sampai) {
+      throw galatPengguna('Pilih periode penugasan mulai hari ini atau sesudahnya dalam masa kontrak.');
+    }
+    var lokasi = lokasiKontrak(d, k.lokasi, k.lokasiId);
+    if (!lokasi || !lokasi.aktif) throw galatPengguna('Lokasi absensi kontrak tidak aktif atau tidak tersedia.');
+    var op = d.operator.find(function (o) { return o.id === isian.opId; });
+    var unit = d.unit.find(function (u) { return u.id === isian.unitId; });
+    if (!op || !unit || op.jenis !== unit.jenis || !k.kebutuhan.some(function (b) { return b.jenis === unit.jenis; })) {
+      throw galatPengguna('Pilih operator dan unit dengan jenis alat sesuai kebutuhan kontrak.');
+    }
+    var daftar = d.penugasanKontrak || [];
+    var bentrok = daftar.find(function (p) {
+      if (p.opId !== op.id && p.unitId !== unit.id) return false;
+      var lain = d.kontrak.find(function (x) { return x.id === p.kontrakId; });
+      if (!lain || !['aktif', 'dihentikan'].includes(lain.status)) return false;
+      var awal = p.mulai > lain.mulai ? p.mulai : lain.mulai;
+      var akhir = akhirMasaKontrak(lain);
+      if (p.sampai < akhir) akhir = p.sampai;
+      return awal <= akhir && mulai <= akhir && sampai >= awal;
+    });
+    if (bentrok) throw galatPengguna('Operator atau unit sudah ditugaskan pada periode yang bertumpang tindih di ' + bentrok.kontrakId + '.');
+    var tugas = { kontrakId: id, opId: op.id, unitId: unit.id, lokasiId: lokasi.id, mulai: mulai, sampai: sampai, dibuat: Date.now(), oleh: akun.id };
+    d.penugasanKontrak = daftar.concat(tugas);
+    catat(akun.nama, 'manajemen', 'Menugaskan ' + op.id + ' dan ' + unit.id + ' ke ' + id + ' (' + mulai + ' s.d. ' + sampai + ')');
+    return { ok: true, tugas: tugas };
+  });
 }
 
 // pilihan = { orang: [opId], alat: [unitId] }. penjelasan wajib kalau kirim ulang

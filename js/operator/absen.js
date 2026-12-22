@@ -56,7 +56,8 @@ function periksaLokasiAbsen(posisi, lokasi) {
 function lokasiPosAbsen() {
   var op = sesi && cariOperator(sesi.id);
   if (!op) return null;
-  var id = op.lokasiAbsensiId || 'POS-UTAMA';
+  var tugas = penugasanKontrakPada(ambilData(), hariIni()).find(function (p) { return p.opId === op.id; });
+  var id = tugas ? tugas.lokasiId : op.lokasiAbsensiId || 'POS-UTAMA';
   return daftarLokasiAbsensi().find(function (l) { return l && l.id === id; });
 }
 

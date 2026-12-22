@@ -11,15 +11,17 @@ if (sesi) {
     if (tombol) bukaProfilMitra(tombol.dataset.profilMitra);
   });
   el('daftarkontrakmanajemen').addEventListener('click', function (e) {
-    var tombol = e.target.closest('[data-lihat-kontrak], [data-edit-kontrak], [data-hentikan-kontrak]');
+    var tombol = e.target.closest('[data-lihat-kontrak], [data-edit-kontrak], [data-hentikan-kontrak], [data-tugas-kontrak]');
     if (!tombol) return;
     if (tombol.dataset.editKontrak) { bukaFormKontrak(tombol.dataset.editKontrak); return; }
     if (tombol.dataset.hentikanKontrak) { bukaPenghentianKontrak(tombol.dataset.hentikanKontrak); return; }
+    if (tombol.dataset.tugasKontrak) { bukaPenugasanKontrak(tombol.dataset.tugasKontrak); return; }
     var k = cariKontrak(tombol.dataset.lihatKontrak);
     if (k) bukaModal(k.nomor + ' · ' + namaPerusahaan(k.partnerId),
       '<div class="tumpuk"><p>' + pillKontrak(k) + ' · ' + aman(k.proyek) + '</p><p>' + aman(k.lokasi) + ' · ' +
       masaKontrak(k.mulai, k.sampai) + ' · Sisa ' + progresKontrak(k).sisaHari + ' hari</p>' +
       rincianMetadataKontrak(k, dataKontrak()) +
+      rincianPenugasanKontrak(k.id) +
       (k.terminasi ? '<p>Dihentikan ' + aman(tglLengkap(k.terminasi.tanggal)) + ' · ' + aman(k.terminasi.alasan) + '</p>' : '') + '</div>');
   });
   el('daftartinjau').addEventListener('click', function (e) {
@@ -33,6 +35,50 @@ if (sesi) {
     history.replaceState(null, '', 'kontrak.html');
     if (!el('tutorial')) lihatLaporan(laporanDipilih);
   }
+}
+
+function rincianPenugasanKontrak(id) {
+  var d = dataKontrak();
+  var baris = (d.penugasanKontrak || []).filter(function (p) { return p.kontrakId === id; }).map(function (p) {
+    var op = cariOperator(p.opId), lokasi = lokasiKontrak(d, '', p.lokasiId);
+    return [aman(op ? op.nama + ' · ' + op.id : p.opId), aman(p.unitId),
+      aman(lokasi ? lokasi.nama : p.lokasiId), masaKontrak(p.mulai, p.sampai)];
+  });
+  return '<section><h3>Riwayat penugasan</h3>' +
+    tabel([['Operator'], ['Unit'], ['Pos absensi'], ['Periode']], baris, 'Belum ada penugasan khusus.') + '</section>';
+}
+
+function bukaPenugasanKontrak(id) {
+  var d = dataKontrak(), k = cariKontrak(id);
+  if (!bisaHentikanKontrak(k)) { kabari('Kontrak ini tidak menerima penugasan baru.', 'gagal'); return; }
+  var jenis = k.kebutuhan.map(function (b) { return b.jenis; });
+  var pertama = k.mulai > hariIni() ? k.mulai : hariIni();
+  bukaModal('Tugaskan sumber daya · ' + k.nomor,
+    '<form id="formpenugasankontrak" class="tumpuk"><p class="petunjuk">Pos absensi mengikuti lokasi kontrak. Hari libur dan jadwal unit tetap mengikuti rotasi.</p>' +
+    '<div class="isian"><label for="operatorpenugasan">Operator</label><select name="opId" id="operatorpenugasan" required>' +
+    opsiPosisiKerja(d.operator.filter(function (o) { return jenis.includes(o.jenis); }).map(function (o) {
+      return { id: o.id, nama: o.nama + ' · ' + o.id + ' · ' + namaJenis(o.jenis) };
+    }), 'Pilih operator') + '</select></div><div class="isian"><label for="unitpenugasan">Unit</label><select name="unitId" id="unitpenugasan" required></select></div>' +
+    '<div class="isian"><label for="mulaipenugasan">Mulai</label><input name="mulai" id="mulaipenugasan" type="date" required min="' + aman(pertama) + '" max="' + aman(k.sampai) + '" value="' + aman(pertama) + '"></div>' +
+    '<div class="isian"><label for="sampaipenugasan">Sampai</label><input name="sampai" id="sampaipenugasan" type="date" required min="' + aman(pertama) + '" max="' + aman(k.sampai) + '" value="' + aman(pertama) + '"></div></form>',
+    '<button class="tombol utama" type="submit" form="formpenugasankontrak">Simpan penugasan</button>');
+  var form = el('formpenugasankontrak');
+  function isiUnit() {
+    var op = cariOperator(el('operatorpenugasan').value);
+    el('unitpenugasan').innerHTML = opsiPosisiKerja(op ? d.unit.filter(function (u) { return u.jenis === op.jenis; })
+      .map(function (u) { return { id: u.id, nama: u.id + ' · ' + u.model }; }) : [], 'Pilih unit');
+  }
+  isiUnit();
+  el('operatorpenugasan').addEventListener('change', isiUnit);
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var hasil = tambahPenugasanKontrak(id, Object.fromEntries(new FormData(form)));
+    if (!hasil.ok) { kabari(hasil.pesan, 'gagal'); return; }
+    tutupModal(true);
+    tampilHalamanKontrak();
+    el('judulkontrak').focus();
+    kabari('Penugasan kontrak disimpan.');
+  });
 }
 
 function bukaPenghentianKontrak(id) {
@@ -87,7 +133,8 @@ function tampilHalamanKontrak() {
       '<button type="button" class="tombol tautan" data-lihat-kontrak="' + id + '">Lihat</button>' +
       (k.usulan || !['aktif', 'ditolak', 'draf'].includes(k.status) || statusKontrak(k) === 'berakhir' ? '' :
         ' <button type="button" class="tombol tautan" data-edit-kontrak="' + id + '">Ubah</button>') +
-      (bisaHentikanKontrak(k) ? ' <button type="button" class="tombol tautan" data-hentikan-kontrak="' + id + '">Hentikan</button>' : '')];
+      (bisaHentikanKontrak(k) ? ' <button type="button" class="tombol tautan" data-tugas-kontrak="' + id + '">Tugaskan</button>' +
+        ' <button type="button" class="tombol tautan" data-hentikan-kontrak="' + id + '">Hentikan</button>' : '')];
   }), 'Belum ada kontrak.');
   el('kartutidaksesuai').hidden = beda.length === 0;
   el('daftartidaksesuai').innerHTML = beda.map(function (l) {

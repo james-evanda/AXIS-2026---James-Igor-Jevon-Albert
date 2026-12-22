@@ -174,6 +174,36 @@ test('penghentian memerlukan Manajemen dan alasan serta mempertahankan riwayat k
   assert.equal(c.ajukanKontrak(isian({ mulai: '2027-02-30' })).ok, false);
 });
 
+test('penugasan kontrak mencegah konflik operator dan unit serta membatasi rancangan laporan', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const a = { opId: 'OP001', unitId: 'EXC-01', mulai: HARI, sampai: '2026-12-24' };
+  d.jadwal['2026-12'].OP001[HARI] = 'EXC-01';
+  d.unit.find(u => u.id === 'EXC-01').status = 'siap';
+  d.absen = [
+    { opId: 'OP001', tanggal: HARI, jam: '07:00', buktiLokasi: { lokasiId: 'POS-B' } },
+    { opId: 'OP002', tanggal: HARI, jam: '07:00', buktiLokasi: { lokasiId: 'POS-B' } }
+  ];
+  e.state.raw = JSON.stringify(d);
+  e.login('ADM01', 'admin');
+  assert.equal(c.tambahPenugasanKontrak(T, a).ok, false);
+  e.login('MGR01', 'manajemen');
+  assert.equal(c.tambahPenugasanKontrak('KTR-2026-016', a).ok, false);
+  assert.equal(c.tambahPenugasanKontrak(T, { ...a, mulai: '2026-12-21' }).ok, false);
+  assert.equal(c.tambahPenugasanKontrak(T, a).ok, true);
+  assert.match(c.tambahPenugasanKontrak(Q, { ...a, unitId: 'EXC-02' }).pesan, /bertumpang tindih/);
+  assert.match(c.tambahPenugasanKontrak(Q, { ...a, opId: 'OP002' }).pesan, /bertumpang tindih/);
+  assert.equal(c.tambahPenugasanKontrak(Q, { ...a, mulai: '2026-12-25', sampai: '2026-12-25' }).ok, true);
+  const setelah = e.data();
+  assert.deepEqual(setelah.jadwal, d.jadwal);
+  assert.deepEqual(setelah.laporanHarian, d.laporanHarian);
+  const tugas = c.penugasanKontrakPada(setelah, HARI);
+  assert.equal(tugas.length, 1);
+  assert.equal(tugas[0].lokasiId, 'POS-B');
+  const r = c.rancangLaporan(setelah.kontrak.find(k => k.id === T), HARI, setelah);
+  assert.deepEqual(Array.from(r.orang, o => o.opId), ['OP001']);
+  assert.deepEqual(Array.from(r.alat, u => u.unitId), ['EXC-01']);
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];

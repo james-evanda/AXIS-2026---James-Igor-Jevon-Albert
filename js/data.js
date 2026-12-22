@@ -120,6 +120,16 @@ function daftarLokasiAbsensi() {
   return Array.isArray(lokasi) ? lokasi : salinLokasiAbsensiContoh();
 }
 
+function penugasanKontrakPada(data, tanggal) {
+  return (data.penugasanKontrak || []).filter(function (p) {
+    if (tanggal < p.mulai || tanggal > p.sampai) return false;
+    return (data.kontrak || []).some(function (k) {
+      return k.id === p.kontrakId && tanggal >= k.mulai && tanggal <= k.sampai &&
+        (k.status === 'aktif' || (k.status === 'dihentikan' && k.terminasi && tanggal < k.terminasi.tanggal));
+    });
+  });
+}
+
 var CHECKLIST = ['Oli mesin', 'Oli hidrolik', 'Air radiator', 'Ban / track', 'Lampu & sein', 'Kaca & spion', 'Klakson & alarm mundur', 'APAR (pemadam)', 'Bucket / attachment', 'Kebocoran oli / solar'];
 
 var KEBIJAKAN_AWAL = {
