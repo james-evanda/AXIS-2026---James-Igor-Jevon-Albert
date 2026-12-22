@@ -138,11 +138,6 @@ function buktiPemeliharaan(laporan) {
   };
 }
 
-function fotoAwalKerusakan(laporan) {
-  var foto = buktiPemeliharaan(laporan).awal.foto[0];
-  return typeof foto === 'string' ? foto : foto && foto.src;
-}
-
 function cariGaji(bulan) { return ambilData().gaji.find(function (g) { return g.bulan === bulan; }) || null; }
 
 // catat ke jejak audit

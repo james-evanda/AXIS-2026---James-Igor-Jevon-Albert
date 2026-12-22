@@ -61,6 +61,65 @@ function komponenHilang(laporan) {
     .map(function (t) { return t.item; });
 }
 
+var LABEL_BUKTI_PERBAIKAN = {
+  sebelum: 'Lihat Foto Sebelum',
+  sesudah: 'Lihat Foto Sesudah',
+  penggantian: 'Lihat Bukti Penggantian',
+  invoice: 'Lihat Bukti Invoice',
+  bandingkan: 'Bandingkan bukti'
+};
+
+function tombolBuktiPerbaikan(laporan) {
+  var bagian = ['sebelum'];
+  if (pengajuanPerbaikanTerakhir(laporan) || laporan.hasil || laporan.status === 'selesai' || laporan.status === 'verifikasi') {
+    bagian.push('sesudah');
+    if (komponenHilang(laporan).length) bagian.push('penggantian');
+    bagian.push('invoice', 'bandingkan');
+  }
+  return bagian.map(function (jenis) {
+    return '<button type="button" class="tombol kedua" data-bukti-kerusakan="' + aman(laporan.id) +
+      '" data-jenis-bukti="' + jenis + '" aria-haspopup="dialog">' + LABEL_BUKTI_PERBAIKAN[jenis] +
+      '<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>';
+  }).join('');
+}
+
+function galeriBuktiPerbaikan(daftar) {
+  var galeri = (Array.isArray(daftar) ? daftar : []).map(function (foto) {
+    var src = typeof foto === 'string' ? foto : foto && foto.src;
+    if (!src || !/^data:image\/(?:jpeg|png|svg\+xml)[;,]/.test(src)) return '';
+    var label = typeof foto === 'object' && foto.item ? foto.item : 'Foto bukti';
+    return '<figure class="fotobuktiperbaikan"><img class="gambarpenuh" src="' + aman(src) +
+      '" alt="' + aman(label) + '"><figcaption>' + aman(label) + '</figcaption></figure>';
+  }).join('');
+  return galeri || '<p class="petunjuk">Foto bukti belum tersedia.</p>';
+}
+
+function lampiranInvoicePerbaikan(laporan, kiriman) {
+  var ringkasan = rincianInvoicePerbaikan(laporan);
+  var file = kiriman.invoice && kiriman.invoice.lampiran;
+  if (file && typeof file.src === 'string') {
+    if (/^data:application\/pdf;base64,[A-Za-z0-9+/]+={0,2}$/.test(file.src)) {
+      return ringkasan + '<a class="tombol kedua" href="' + aman(file.src) + '" download="' + aman(file.nama || 'invoice.pdf') + '">Unduh PDF invoice</a>';
+    }
+    if (/^data:image\/(jpeg|png);base64,/.test(file.src)) return ringkasan + galeriBuktiPerbaikan([file.src]);
+  }
+  return ringkasan + '<p class="petunjuk">Lampiran invoice tidak tersedia.</p>';
+}
+
+function isiBuktiPerbaikan(laporan, jenis) {
+  var kiriman = pengajuanPerbaikanTerakhir(laporan) || {};
+  var sebelum = function () { return galeriBuktiPerbaikan(buktiPemeliharaan(laporan).awal.foto); };
+  var sesudah = function () { return galeriBuktiPerbaikan(kiriman.fotoSesudah); };
+  if (jenis === 'sebelum') return sebelum();
+  if (jenis === 'sesudah') return sesudah();
+  if (jenis === 'penggantian') return galeriBuktiPerbaikan(kiriman.fotoPenggantian);
+  if (jenis === 'invoice') return lampiranInvoicePerbaikan(laporan, kiriman);
+  return '<div class="bandingbuktiperbaikan"><section><h3>Sebelum perbaikan</h3>' + sebelum() +
+    '</section><section><h3>Sesudah perbaikan</h3>' + sesudah() + '</section></div>' +
+    (komponenHilang(laporan).length ? '<section><h3>Bukti penggantian</h3>' + galeriBuktiPerbaikan(kiriman.fotoPenggantian) + '</section>' : '') +
+    '<section><h3>Bukti invoice</h3>' + lampiranInvoicePerbaikan(laporan, kiriman) + '</section>';
+}
+
 function kartuKerusakan(laporan, opsi) {
   opsi = opsi || {};
   var unit = cariUnit(laporan.unitId), operator = cariOperator(laporan.opId);
@@ -78,7 +137,7 @@ function kartuKerusakan(laporan, opsi) {
     (temuan ? '<ul class="temuanlaporan">' + temuan + '</ul>' : '<p class="petunjuk">Belum ada temuan pada laporan ini.</p>') +
     rincianPerbaikan(laporan) +
     '<div class="aksilaporankerusakan">' +
-    (fotoAwalKerusakan(laporan) ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) + '">Lihat foto<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '<p class="petunjuk">Foto bukti belum tersedia.</p>') +
+    tombolBuktiPerbaikan(laporan) +
     (opsi.teruskan && laporan.status === 'dilaporkan' ? '<button type="button" class="tombol utama" data-teruskan-kerusakan="' + aman(laporan.id) + '">Teruskan ke Manajemen<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
     (opsi.perbaiki && laporan.status === 'diteruskan' ? '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) + '">Perintahkan perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
     (opsi.hasil && laporan.status === 'perbaikan' ? '<button type="button" class="tombol utama" data-hasil-kerusakan="' + aman(laporan.id) + '">Ajukan hasil perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
@@ -233,20 +292,13 @@ function riwayatKerusakan(laporan) {
 
 // Delegasi tetap bekerja ketika kartu diganti lewat tab Admin atau Manajemen.
 document.addEventListener('click', function (e) {
-  var tombol = e.target.closest('[data-foto-kerusakan]');
+  var tombol = e.target.closest('[data-bukti-kerusakan]');
   if (!tombol) return;
-  var laporan = ambilData().kerusakan.find(function (l) { return l.id === tombol.getAttribute('data-foto-kerusakan'); });
-  var foto = laporan && fotoAwalKerusakan(laporan);
-  if (!foto) { kabari('Foto bukti belum tersedia.', 'info'); return; }
-  var daftar = buktiPemeliharaan(laporan).awal.foto;
-  var judul = 'Foto laporan ' + laporan.id + ' · ' + laporan.unitId;
-  if (typeof daftar[0] === 'string') lihatGambar(aman(foto), judul);
-  else {
-    bukaModal(judul, daftar.map(function (bukti) {
-      return '<section class="tumpuk"><h3>' + aman(bukti.item) + '</h3>' +
-        '<img class="gambarpenuh" src="' + aman(bukti.src) + '" alt="Foto temuan ' + aman(bukti.item) + '"></section>';
-    }).join(''), '', true);
-  }
+  var laporan = ambilData().kerusakan.find(function (l) { return l.id === tombol.dataset.buktiKerusakan; });
+  var jenis = tombol.dataset.jenisBukti;
+  if (!laporan || !Object.hasOwn(LABEL_BUKTI_PERBAIKAN, jenis)) { kabari('Bukti laporan belum tersedia.', 'info'); return; }
+  var judul = LABEL_BUKTI_PERBAIKAN[jenis] + ' · ' + laporan.id + ' · ' + laporan.unitId;
+  bukaModal(judul, '<div class="tumpuk">' + isiBuktiPerbaikan(laporan, jenis) + '</div>', '', true);
   var modal = el('modal');
   modal.querySelectorAll('img').forEach(function (img) {
     function tampilGagal() {

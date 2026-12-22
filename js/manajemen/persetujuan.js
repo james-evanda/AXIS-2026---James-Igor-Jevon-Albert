@@ -47,14 +47,12 @@ function kartuPersetujuanKerusakan(item, data) {
   var detail = verifikasi ? 'Biaya ' + rupiah(laporan.biaya) + '. Hasil menunggu verifikasi Manajemen.' :
     'Dilaporkan ' + (op ? op.nama : laporan.opId) + '. Laporan ' + laporan.id + ' diteruskan Admin untuk keputusan perbaikan.';
   var nama = laporan.id + ' · ' + laporan.unitId;
-  var tombol = verifikasi ? '<button type="button" class="tombol kedua" data-kembalikan-kerusakan="' + aman(laporan.id) +
+  var tombol = tombolBuktiPerbaikan(laporan) + (verifikasi ? '<button type="button" class="tombol kedua" data-kembalikan-kerusakan="' + aman(laporan.id) +
     '" aria-haspopup="dialog" aria-label="Kembalikan hasil ' + aman(nama) + '">Kembalikan</button>' +
     '<button type="button" class="tombol utama" data-setujui-kerusakan="' + aman(laporan.id) +
     '" aria-haspopup="dialog" aria-label="Setujui hasil ' + aman(nama) + '">Setujui hasil</button>' :
-    (fotoAwalKerusakan(laporan) ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) +
-      '" aria-haspopup="dialog" aria-label="Lihat foto laporan ' + aman(nama) + '">Lihat foto</button>' : '') +
     '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) +
-    '" aria-haspopup="dialog" aria-label="Perintahkan perbaikan ' + aman(nama) + '">Perintahkan perbaikan</button>';
+    '" aria-haspopup="dialog" aria-label="Perintahkan perbaikan ' + aman(nama) + '">Perintahkan perbaikan</button>');
   return kartuAntrian({
     warna: verifikasi ? 'biru' : 'merah',
     kategori: verifikasi ? 'Perbaikan selesai · menunggu verifikasimu' : 'Kerusakan diteruskan Admin · ' + tglLengkap(laporan.tanggal),

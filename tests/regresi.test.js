@@ -315,7 +315,7 @@ test('bukti pemeliharaan memisahkan foto awal, perbaikan, dan riwayat pengajuan'
   assert.equal(awal.awal.waktu, null);
   assert.equal(awal.perbaikan.length, 0);
   const baru = c.laporanDariTemuan('OP001', 'EXC-01', { 'Oli mesin': { kondisi: 'rusak', ket: 'Oli bocor' } }, 'awal', foto);
-  assert.equal(c.fotoAwalKerusakan(baru), foto);
+  assert.equal(c.buktiPemeliharaan(baru).awal.foto[0], foto);
   assert.equal(baru.bukti.awal.oleh, 'OP001');
   assert.equal(baru.bukti.awal.waktu, baru.riwayat[0].waktu);
 
@@ -337,13 +337,25 @@ test('bukti pemeliharaan memisahkan foto awal, perbaikan, dan riwayat pengajuan'
     bukti: { fotoSesudah: [foto], fotoPenggantian: ['data:image/jpeg;base64,AQ=='], invoice },
   });
   const akhir = baca();
-  assert.equal(c.fotoAwalKerusakan(akhir), laporan.foto);
+  assert.equal(c.buktiPemeliharaan(akhir).awal.foto[0], laporan.foto);
   assert.match(c.rincianInvoicePerbaikan(akhir), /INV-UJI.*Vendor uji.*Rp500.*contoh\.pdf · 1 KB/);
+  assert.match(c.isiBuktiPerbaikan(akhir, 'bandingkan'), /Sebelum perbaikan.*Sesudah perbaikan.*INV-UJI.*Unduh PDF invoice/);
+  assert.match(c.isiBuktiPerbaikan(akhir, 'invoice'), /download="contoh.pdf"/);
   assert.deepEqual(akhir.bukti.perbaikan[0], pertama);
   assert.deepEqual(akhir.bukti.perbaikan[1], {
     fotoSesudah: [foto], fotoPenggantian: ['data:image/jpeg;base64,AQ=='], invoice, alasanTanpaInvoice: '',
     hasil: 'Selesai diperiksa ulang', biaya: 500, waktu: akhir.riwayat.at(-1).waktu, oleh: 'ADM01',
   });
+});
+
+test('penampil bukti menunjukkan lampiran historis yang tidak tersedia tanpa menyalin foto awal', () => {
+  const e = lingkungan(), c = e.ctx;
+  const laporan = e.data().kerusakan.find(l => l.status === 'selesai');
+  assert.match(c.tombolBuktiPerbaikan(laporan), /Lihat Foto Sebelum.*Lihat Foto Sesudah.*Lihat Bukti Invoice.*Bandingkan bukti/);
+  assert.match(c.isiBuktiPerbaikan(laporan, 'sebelum'), /data:image\/svg\+xml/);
+  assert.match(c.isiBuktiPerbaikan(laporan, 'sesudah'), /Foto bukti belum tersedia/);
+  assert.doesNotMatch(c.isiBuktiPerbaikan(laporan, 'sesudah'), /<img/);
+  assert.match(c.isiBuktiPerbaikan(laporan, 'invoice'), /Lampiran invoice tidak tersedia/);
 });
 
 test('invoice perbaikan: pilihan wajib, lampiran dibatasi, dan pengecualian diaudit saat disetujui', () => {
@@ -563,7 +575,8 @@ test('foto temuan terkait komponen dan unit pada cek awal serta cek akhir', () =
     assert.equal(l.unitId, 'EXC-01');
     assert.deepEqual(l.bukti.awal.foto, [{ item: hilang, src: fotoHilang }, { item: rusak, src: fotoRusak }]);
     assert.equal(l.temuan.find(t => t.item === hilang).ket, '');
-    assert.equal(c.fotoAwalKerusakan(l), fotoHilang);
+    const galeri = c.isiBuktiPerbaikan(l, 'sebelum');
+    assert.ok(galeri.includes('src="' + fotoHilang + '"') && galeri.includes('src="' + fotoRusak + '"'));
   }
   const kerja = d.laporanKerja.find(l => l.opId === 'OP001' && l.tanggal === '2026-12-15');
   assert.equal(kerja.awal.foto, foto);
