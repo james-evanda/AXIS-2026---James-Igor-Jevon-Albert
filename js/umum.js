@@ -232,6 +232,10 @@ function pantauForm(form, aturan) {
 }
 
 // kecilin foto biar localStorage ga penuh
+function fotoJpegTersimpan(src) {
+  return typeof src === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
+}
+
 function kecilkanFoto(file) {
   return new Promise(function (berhasil, gagal) {
     if (!file || !/^image\//.test(file.type)) { gagal(new Error('File harus foto (JPG atau PNG).')); return; }

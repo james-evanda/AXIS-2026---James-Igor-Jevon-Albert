@@ -119,6 +119,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--biru); width: 18px
 .ambilfoto:focus-within { border-color: var(--biru); background: var(--biru-muda); }
 .ada-salah .ambilfoto { border-color: var(--merah); }
 .pratinjau { display: flex; gap: 12px; align-items: center; font-size: 13px; }
+#formhasilperbaikan [hidden] { display: none; }
 .pratinjau img { width: 96px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--garis); }
 
 /* pilihan segmen (tab kecil) */

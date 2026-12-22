@@ -9,7 +9,7 @@ function laporanDariTemuan(opId, unitId, cek, tahap, foto, isianCek) {
   temuan.forEach(function (t) {
     var src = isianCek && isianCek[t.item] && isianCek[t.item].foto;
     if (!src || (t.kondisi !== 'rusak' && t.kondisi !== 'hilang')) return;
-    if (typeof src !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src)) {
+    if (!fotoJpegTersimpan(src)) {
       throw galatPengguna('Foto temuan tidak valid. Pilih ulang foto untuk ' + t.item + '.');
     }
     fotoTemuan.push({ item: t.item, src: src });

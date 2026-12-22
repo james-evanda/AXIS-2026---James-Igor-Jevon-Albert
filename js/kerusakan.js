@@ -3,6 +3,11 @@ var TAHAP_KERUSAKAN = ['dilaporkan', 'diteruskan', 'perbaikan', 'verifikasi', 's
 var LABEL_TAHAP_KERUSAKAN = ['Dilaporkan', 'Diteruskan Admin', 'Perbaikan', 'Verifikasi', 'Selesai'];
 var PRIORITAS_KERUSAKAN = ['Rendah', 'Sedang', 'Tinggi'];
 
+function komponenHilang(laporan) {
+  return (laporan.temuan || []).filter(function (t) { return t.kondisi === 'hilang'; })
+    .map(function (t) { return t.item; });
+}
+
 function kartuKerusakan(laporan, opsi) {
   opsi = opsi || {};
   var unit = cariUnit(laporan.unitId), operator = cariOperator(laporan.opId);
@@ -71,6 +76,22 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   if (aksi === 'ajukanhasil' && (hasil.length < 5 || !Number.isSafeInteger(isian.biaya) || isian.biaya < 0)) {
     throw new Error('Isi hasil perbaikan minimal 5 karakter dan biaya berupa rupiah bulat, minimal 0.');
   }
+  var kiriman = isian.bukti || {};
+  var fotoSesudah = kiriman.fotoSesudah || [], fotoPenggantian = kiriman.fotoPenggantian || [];
+  if (aksi === 'ajukanhasil') {
+    var hilang = komponenHilang(laporan);
+    if (!Array.isArray(fotoSesudah) || !fotoSesudah.every(fotoJpegTersimpan) ||
+        !Array.isArray(fotoPenggantian) || !fotoPenggantian.every(function (f) {
+          return hilang.length ? f && hilang.indexOf(f.item) >= 0 && fotoJpegTersimpan(f.src) : fotoJpegTersimpan(f);
+        })) {
+      throw new Error('Foto hasil atau penggantian tidak valid. Pilih ulang foto.');
+    }
+    if (hilang.some(function (item) {
+      return !fotoPenggantian.some(function (f) { return f.item === item; });
+    })) {
+      throw new Error('Lampirkan foto setiap komponen pengganti yang sudah terpasang.');
+    }
+  }
   var alasan = typeof isian.alasan === 'string' ? isian.alasan.trim() : '';
   if (aksi === 'kembalikan' && alasan.length < 5) throw new Error('Tulis alasan pengembalian, minimal 5 karakter.');
   var sebelum = JSON.parse(mentah), pelaku = akun.nama, waktu = Date.now();
@@ -84,12 +105,12 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   if (aksi === 'ajukanhasil') {
     laporan.hasil = hasil;
     laporan.biaya = isian.biaya;
-    var bukti = buktiPemeliharaan(laporan), kiriman = isian.bukti || {};
+    var bukti = buktiPemeliharaan(laporan);
     var invoice = kiriman.invoice;
     laporan.bukti = Object.assign({}, laporan.bukti, {
       perbaikan: bukti.perbaikan.concat({
-        fotoSesudah: Array.isArray(kiriman.fotoSesudah) ? kiriman.fotoSesudah : [],
-        fotoPenggantian: Array.isArray(kiriman.fotoPenggantian) ? kiriman.fotoPenggantian : [],
+        fotoSesudah: fotoSesudah,
+        fotoPenggantian: fotoPenggantian,
         invoice: invoice ? { lampiran: invoice.lampiran || null, nomor: invoice.nomor || '', tanggal: invoice.tanggal || '', vendor: invoice.vendor || '' } : null,
         hasil: hasil, biaya: isian.biaya, waktu: waktu, oleh: akun.id
       })

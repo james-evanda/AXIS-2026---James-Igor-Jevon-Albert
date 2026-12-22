@@ -332,15 +332,39 @@ test('bukti pemeliharaan memisahkan foto awal, perbaikan, dan riwayat pengajuan'
   const invoice = { lampiran: { nama: 'contoh.pdf' }, nomor: 'INV-UJI', tanggal: '2026-12-15', vendor: 'Vendor uji' };
   c.simpanTransisiKerusakan(laporan.id, 'ajukanhasil', 'ADM01', {
     hasil: 'Selesai diperiksa ulang', biaya: 500,
-    bukti: { fotoSesudah: ['foto hasil uji'], fotoPenggantian: ['foto komponen uji'], invoice },
+    bukti: { fotoSesudah: [foto], fotoPenggantian: ['data:image/jpeg;base64,AQ=='], invoice },
   });
   const akhir = baca();
   assert.equal(c.fotoAwalKerusakan(akhir), laporan.foto);
   assert.deepEqual(akhir.bukti.perbaikan[0], pertama);
   assert.deepEqual(akhir.bukti.perbaikan[1], {
-    fotoSesudah: ['foto hasil uji'], fotoPenggantian: ['foto komponen uji'], invoice,
+    fotoSesudah: [foto], fotoPenggantian: ['data:image/jpeg;base64,AQ=='], invoice,
     hasil: 'Selesai diperiksa ulang', biaya: 500, waktu: akhir.riwayat.at(-1).waktu, oleh: 'ADM01',
   });
+});
+
+test('hasil perbaikan: setiap komponen hilang memerlukan foto yang sudah terpasang', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const laporan = d.kerusakan.find(l => l.status === 'perbaikan');
+  laporan.temuan = [{ item: 'Spion', kondisi: 'hilang' }, { item: 'APAR', kondisi: 'hilang' }];
+  e.state.raw = JSON.stringify(d);
+  e.login('admin');
+  const ajukan = fotoPenggantian => c.simpanTransisiKerusakan(laporan.id, 'ajukanhasil', 'ADM01', {
+    hasil: 'Komponen selesai dipasang', biaya: 500, bukti: { fotoSesudah: [foto], fotoPenggantian },
+  });
+  const spion = { item: 'Spion', src: 'data:image/jpeg;base64,AQ==' };
+  const apar = { item: 'APAR', src: 'data:image/jpeg;base64,Ag==' };
+  const sebelum = e.state.raw;
+  assert.throws(() => ajukan([]), /foto setiap komponen/);
+  assert.throws(() => ajukan([spion, spion]), /foto setiap komponen/);
+  assert.throws(() => ajukan([spion, { ...apar, src: 'bukan foto' }]), /Foto hasil atau penggantian tidak valid/);
+  assert.equal(e.state.raw, sebelum);
+  assert.equal(e.state.writes, 0);
+  ajukan([spion, apar]);
+  const tersimpan = e.data().kerusakan.find(l => l.id === laporan.id);
+  assert.equal(tersimpan.status, 'verifikasi');
+  assert.deepEqual(tersimpan.bukti.perbaikan[0].fotoPenggantian, [spion, apar]);
+  assert.deepEqual(tersimpan.bukti.perbaikan[0].fotoSesudah, [foto]);
 });
 
 test('verifikasi SIO: write gagal utuh; retry mengisi jadwal mendatang tanpa mengubah sejarah', () => {
