@@ -98,8 +98,8 @@ function tampilHasilCek() {
   var banding = bandingkanLaporan(denganTanda(l.orang, 'orang', 'opId'), denganTanda(l.alat, 'alat', 'unitId'), l.kebutuhan);
   var selisih = teksSelisih(banding);
   el('tabelcek').innerHTML = tabelBanding(banding);
-  el('hasilcek').className = 'catatan ' + (selisih ? 'kuning' : 'hijau');
-  el('hasilcek').innerHTML = ikon(selisih ? 'awas' : 'centang', 18) + '<p>' + aman(selisih ? 'Dibanding kontrak: ' + selisih + '.' : 'Jumlah orang dan alat sesuai kontrak.') + '</p>';
+  el('hasilcek').className = 'teksbantu';
+  el('hasilcek').textContent = selisih ? 'Belum sesuai kontrak: ' + selisih + '.' : 'Jumlah orang dan alat sesuai kontrak.';
   el('jumlahcek').textContent = n.dicek + ' dari ' + n.total + ' dicek' + (n.tidak ? ', ' + n.tidak + ' tidak ada' : '');
 }
 

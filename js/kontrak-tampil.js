@@ -24,16 +24,15 @@ function teksKebutuhan(kebutuhan) {
   return kebutuhan.map(function (b) { return b.orang + ' orang + ' + b.unit + ' unit ' + namaJenis(b.jenis); }).join(', ');
 }
 
-// tabel kontrak vs lokasi. angka yang tidak pas dikasih tanda, bukan cuma warna
+// tabel kontrak vs lokasi. yang tidak pas ditulis kurang/lebih berapa
 function tabelBanding(banding) {
   function sel(ada, minta) {
     var beda = ada - minta;
-    return '<b>' + ada + '</b> / ' + minta + (beda ? ' <span class="beda">' + (beda > 0 ? '+' : '−') + Math.abs(beda) + '</span>' : '');
+    return ada + ' dari ' + minta + (beda ? ' <span class="beda">' + (beda > 0 ? 'lebih ' : 'kurang ') + Math.abs(beda) + '</span>' : '');
   }
-  return '<div class="bungkustabel"><table class="tabel tabelbanding"><thead><tr><th scope="col">Jenis alat</th><th scope="col">Orang</th><th scope="col">Unit</th><th scope="col">Hasil</th></tr></thead><tbody>' +
+  return '<div class="bungkustabel"><table class="tabel tabelbanding"><thead><tr><th scope="col">Jenis alat</th><th scope="col">Orang</th><th scope="col">Unit</th></tr></thead><tbody>' +
     banding.map(function (b) {
-      return '<tr><th scope="row">' + aman(namaJenis(b.jenis)) + '</th><td>' + sel(b.adaOrang, b.mintaOrang) + '</td><td>' + sel(b.adaUnit, b.mintaUnit) + '</td>' +
-        '<td>' + (b.cocok ? '<span class="pill hijau">Sesuai</span>' : '<span class="pill merah">Beda</span>') + '</td></tr>';
+      return '<tr><th scope="row">' + aman(namaJenis(b.jenis)) + '</th><td>' + sel(b.adaOrang, b.mintaOrang) + '</td><td>' + sel(b.adaUnit, b.mintaUnit) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
 }
 
