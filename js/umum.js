@@ -237,6 +237,7 @@ function kecilkanFoto(file) {
     if (!file || !/^image\//.test(file.type)) { gagal(new Error('File harus foto (JPG atau PNG).')); return; }
     if (file.size > 10 * 1024 * 1024) { gagal(new Error('Ukuran foto maksimal 10 MB.')); return; }
     var baca = new FileReader();
+    baca.onerror = function () { gagal(new Error('Foto tidak bisa dibaca.')); };
     baca.onload = function () {
       var img = new Image();
       img.onload = function () {
@@ -257,14 +258,17 @@ function pasangFoto(idInput, idPratinjau) {
   var input = el(idInput), pv = el(idPratinjau);
   input.addEventListener('change', function () {
     input.dataFoto = null;
+    pv.hidden = true;
+    tandaiSalah(input, '');
     var f = input.files[0];
-    if (!f) { pv.hidden = true; return; }
+    if (!f) return;
     kecilkanFoto(f).then(function (data) {
+      if (input.files[0] !== f) return;
       input.dataFoto = data;
       tandaiSalah(input, '');
       pv.hidden = false;
       pv.innerHTML = '<img src="' + data + '" alt="Pratinjau foto"><span>' + aman(f.name) + '<br><small>' + Math.round(data.length * 0.75 / 1024) + ' KB</small></span>';
-    }).catch(function (err) { tandaiSalah(input, err.message); });
+    }).catch(function (err) { if (input.files[0] === f) tandaiSalah(input, err.message); });
   });
 }
 

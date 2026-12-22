@@ -139,7 +139,8 @@ function buktiPemeliharaan(laporan) {
 }
 
 function fotoAwalKerusakan(laporan) {
-  return buktiPemeliharaan(laporan).awal.foto[0];
+  var foto = buktiPemeliharaan(laporan).awal.foto[0];
+  return typeof foto === 'string' ? foto : foto && foto.src;
 }
 
 function cariGaji(bulan) { return ambilData().gaji.find(function (g) { return g.bulan === bulan; }) || null; }

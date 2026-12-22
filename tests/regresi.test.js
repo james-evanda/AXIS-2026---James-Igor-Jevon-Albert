@@ -488,6 +488,35 @@ test('cek awal dan akhir: temuan hilang tersimpan tanpa keterangan', () => {
   assert.deepEqual(d.kerusakan.find(l => l.id === riwayat.id), riwayat);
 });
 
+test('foto temuan terkait komponen dan unit pada cek awal serta cek akhir', () => {
+  const e = sudahAbsen(lingkungan()), c = e.ctx;
+  const [hilang, rusak, baik] = c.CHECKLIST;
+  const fotoHilang = 'data:image/jpeg;base64,AQ==', fotoRusak = 'data:image/jpeg;base64,Ag==';
+  const cek = cekBaik(c);
+  cek[hilang] = { kondisi: 'hilang', foto: fotoHilang };
+  cek[rusak] = { kondisi: 'rusak', ket: 'Bagian retak', foto: fotoRusak };
+  cek[baik].foto = fotoHilang;
+  const meter = e.data().unit.find(u => u.id === 'EXC-01').meter + 1;
+  c.simpanCekAwal('OP001', 'EXC-01', { meter, foto, cek });
+  const sebelum = e.state.raw;
+  const akhir = { ...cek, [hilang]: { kondisi: 'hilang', foto: 'bukan foto' } };
+  assert.throws(() => c.simpanCekAkhir('OP001', { meter: meter + 1, foto, cek: akhir }), /Foto temuan tidak valid/);
+  assert.equal(e.state.raw, sebelum);
+  c.simpanCekAkhir('OP001', { meter: meter + 1, foto, cek });
+  const d = e.data();
+  const laporan = d.kerusakan.filter(l => l.opId === 'OP001' && l.tanggal === '2026-12-15');
+  assert.equal(laporan.length, 2);
+  for (const l of laporan) {
+    assert.equal(l.unitId, 'EXC-01');
+    assert.deepEqual(l.bukti.awal.foto, [{ item: hilang, src: fotoHilang }, { item: rusak, src: fotoRusak }]);
+    assert.equal(l.temuan.find(t => t.item === hilang).ket, '');
+    assert.equal(c.fotoAwalKerusakan(l), fotoHilang);
+  }
+  const kerja = d.laporanKerja.find(l => l.opId === 'OP001' && l.tanggal === '2026-12-15');
+  assert.equal(kerja.awal.foto, foto);
+  assert.equal(kerja.akhir.cek[hilang].foto, undefined);
+});
+
 test('cek akhir: gagal simpan tidak mengubah laporan, meter, atau cache', () => {
   const e = sudahAbsen(lingkungan()), c = e.ctx;
   const meter = e.data().unit.find(u => u.id === 'EXC-01').meter + 1;

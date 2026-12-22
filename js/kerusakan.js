@@ -159,10 +159,25 @@ document.addEventListener('click', function (e) {
   var laporan = ambilData().kerusakan.find(function (l) { return l.id === tombol.getAttribute('data-foto-kerusakan'); });
   var foto = laporan && fotoAwalKerusakan(laporan);
   if (!foto) { kabari('Foto bukti belum tersedia.', 'info'); return; }
-  lihatGambar(aman(foto), 'Foto laporan ' + laporan.id + ' · ' + laporan.unitId);
+  var daftar = buktiPemeliharaan(laporan).awal.foto;
+  var judul = 'Foto laporan ' + laporan.id + ' · ' + laporan.unitId;
+  if (typeof daftar[0] === 'string') lihatGambar(aman(foto), judul);
+  else {
+    bukaModal(judul, daftar.map(function (bukti) {
+      return '<section class="tumpuk"><h3>' + aman(bukti.item) + '</h3>' +
+        '<img class="gambarpenuh" src="' + aman(bukti.src) + '" alt="Foto temuan ' + aman(bukti.item) + '"></section>';
+    }).join(''), '', true);
+  }
   var modal = el('modal');
-  modal.querySelector('img').addEventListener('error', function () {
-    if (!document.body.contains(modal)) return;
-    modal.querySelector('.isimodal').innerHTML = '<p class="teksbantu" role="status">Foto bukti tidak dapat dimuat.</p>';
+  modal.querySelectorAll('img').forEach(function (img) {
+    function tampilGagal() {
+      var pesan = document.createElement('p');
+      pesan.className = 'teksbantu';
+      pesan.setAttribute('role', 'status');
+      pesan.textContent = 'Foto bukti tidak dapat dimuat.';
+      img.replaceWith(pesan);
+    }
+    if (img.complete && !img.naturalWidth) tampilGagal();
+    else img.addEventListener('error', tampilGagal, { once: true });
   });
 });

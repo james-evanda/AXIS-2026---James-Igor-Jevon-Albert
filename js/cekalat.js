@@ -39,7 +39,10 @@ function alasanTidakBisaCek(opId) {
 function cekUntukDisimpan(cek) {
   return Object.fromEntries(Object.entries(cek).map(function (entry) {
     var item = entry[0], hasil = entry[1];
-    return [item, hasil.kondisi === 'hilang' ? { kondisi: 'hilang', ket: '' } : hasil];
+    var catatan = Object.assign({}, hasil);
+    delete catatan.foto;
+    if (catatan.kondisi === 'hilang') catatan.ket = '';
+    return [item, catatan];
   }));
 }
 
@@ -59,7 +62,7 @@ function simpanCekAwal(opId, unitId, isi) {
     d.laporanKerja.push(lap);
     cariUnit(unitId).meter = isi.meter;
     catat(op.nama, 'operator', 'Cek awal ' + unitId + ', meter ' + angka(isi.meter));
-    var rusak = laporanDariTemuan(opId, unitId, lap.awal.cek, 'awal', isi.foto);
+    var rusak = laporanDariTemuan(opId, unitId, lap.awal.cek, 'awal', isi.foto, isi.cek);
     return { laporan: lap, kerusakan: rusak };
   });
 }
@@ -72,7 +75,7 @@ function simpanCekAkhir(opId, isi) {
     lap.akhir = { jam: jamSekarang(), meter: isi.meter, foto: isi.foto, cek: cekUntukDisimpan(isi.cek) };
     cariUnit(lap.unitId).meter = isi.meter;
     catat(op.nama, 'operator', 'Cek akhir ' + lap.unitId + ', meter ' + angka(isi.meter) + ' (+' + angka(isi.meter - lap.awal.meter) + ')');
-    var rusak = laporanDariTemuan(opId, lap.unitId, lap.akhir.cek, 'akhir', isi.foto);
+    var rusak = laporanDariTemuan(opId, lap.unitId, lap.akhir.cek, 'akhir', isi.foto, isi.cek);
     return { laporan: lap, kerusakan: rusak };
   });
 }
