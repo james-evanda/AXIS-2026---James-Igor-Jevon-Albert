@@ -1,7 +1,7 @@
 /* gaya yang dipakai semua halaman. warna ikut "Fondasi ALBERA" di figma v3 */
 :root {
-  --latar: #EDECE7;
-  --latar-hp: #F6F7F9;
+  --latar: #F4F5F7;
+  --latar-hp: #F4F5F7;
   --putih: #FFFFFF;
   --putih2: #F8F9FB;
   --garis: #E3E6EB;
@@ -29,6 +29,7 @@
   --catatan: #FFF8E6;
   --catatan-garis: #F1D48B;
   --merah-angka: #E0483B;
+  --aksen: #F5B301;
   --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
 }
@@ -70,27 +71,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tombolikon:hover { background: rgba(148, 163, 184, .18); }
 
 /* ---------- kartu ---------- */
-.kartu { background: var(--putih); border: 1px solid var(--garis); border-radius: 8px; }
+.kartu { background: var(--putih); border: 1px solid var(--garis); border-radius: 6px; }
 .kepalakartu { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--garis); flex-wrap: wrap; }
 .kepalakartu h2 { font-size: 15px; font-weight: 600; }
 .isikartu { padding: 16px 18px; }
 .kosong { padding: 32px 16px; text-align: center; color: var(--tinta3); }
 
-/* ---------- pill status ---------- */
-.pill { display: inline-block; padding: 2px 9px; border-radius: 4px; font-size: 12.5px; font-weight: 600; white-space: nowrap; line-height: 20px; }
-.pill.hijau { background: var(--hijau-muda); color: var(--hijau); }
-.pill.kuning { background: var(--kuning-muda); color: var(--kuning); }
-.pill.merah { background: var(--merah-muda); color: var(--merah); }
-.pill.ungu { background: var(--ungu-muda); color: var(--ungu); }
-.pill.biru { background: var(--biru-muda); color: var(--biru-tua); }
-.pill.abu { background: var(--abu); color: var(--tinta2); }
+/* ---------- status ----------
+   teks biasa. warna cuma untuk yang butuh perhatian */
+.pill { display: inline-block; font-size: 13px; font-weight: 500; white-space: nowrap; line-height: 20px; color: var(--tinta2); }
+.pill.kuning { color: var(--kuning); }
+.pill.merah { color: var(--merah); font-weight: 600; }
+.pill.abu { color: var(--tinta3); }
 
 /* ---------- catatan / peringatan ---------- */
-.catatan { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; border: 1px solid; font-size: 14px; }
-.catatan.kuning { background: var(--catatan); border-color: var(--catatan-garis); color: #6B4300; }
-.catatan.merah { background: var(--merah-muda); border-color: #F3B8B2; color: #8A1A12; }
-.catatan.hijau { background: var(--hijau-muda); border-color: #B5DEC1; color: #17602F; }
-.catatan.biru { background: var(--biru-muda); border-color: #BCD6F3; color: #0A4A8C; }
+.catatan { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--garis2); background: var(--putih); font-size: 14px; }
+.catatan > .ikon { margin-top: 2px; color: var(--tinta3); }
+.catatan.kuning > .ikon { color: var(--kuning); } .catatan.merah > .ikon { color: var(--merah); }
+.catatan.hijau > .ikon { color: var(--hijau); } .catatan.biru > .ikon { color: var(--biru); }
 .catatan b { display: block; }
 
 /* ---------- form ---------- */
@@ -128,8 +126,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--biru); width: 18px
 /* ---------- tabel ---------- */
 .bungkustabel { overflow-x: auto; }
 .tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
-.tabel th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--tinta2); background: var(--putih2); padding: 10px 14px; border-bottom: 1px solid var(--garis); white-space: nowrap; }
-.tabel td { padding: 12px 14px; border-bottom: 1px solid var(--garis); vertical-align: middle; }
+.tabel th { text-align: left; font-size: 12.5px; font-weight: 500; color: var(--tinta3); padding: 10px 18px; border-bottom: 1px solid var(--garis); white-space: nowrap; }
+.tabel td { padding: 12px 18px; border-bottom: 1px solid var(--garis); vertical-align: middle; }
 .tabel tr:last-child td { border-bottom: 0; }
 .tabel .angka { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tabel tfoot td { font-weight: 700; background: var(--putih2); border-top: 1px solid var(--garis); }
@@ -152,23 +150,18 @@ input[type=checkbox], input[type=radio] { accent-color: var(--biru); width: 18px
 
 /* ---------- antrian (admin & manajemen) ---------- */
 .daftarantrian { list-style: none; margin: 0; padding: 0; }
-.antrian { display: flex; gap: 16px; align-items: center; padding: 14px 18px 14px 22px; border-bottom: 1px solid var(--garis); position: relative; flex-wrap: wrap; }
+.antrian { display: flex; gap: 16px; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--garis); flex-wrap: wrap; }
 .antrian:last-child { border-bottom: 0; }
-.antrian::before { content: ''; position: absolute; left: 12px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--garis2); }
-.antrian.merah::before { background: var(--merah); } .antrian.merah .kategori { color: var(--merah); }
-.antrian.ungu::before { background: var(--ungu); } .antrian.ungu .kategori { color: var(--ungu); }
-.antrian.oranye::before { background: var(--oranye); } .antrian.oranye .kategori { color: var(--oranye); }
-.antrian.biru::before { background: var(--biru); } .antrian.biru .kategori { color: var(--biru-tua); }
-.antrian.hitam::before { background: var(--tinta); }
+.antrian.merah .kategori { color: var(--merah); }
 .isiantrian { flex: 1 1 320px; min-width: 0; }
-.kategori { font-size: 12.5px; font-weight: 600; color: var(--tinta2); }
+.kategori { font-size: 13px; color: var(--tinta3); }
 .antrian h3 { font-size: 15px; font-weight: 600; margin: 2px 0; }
 .aksiantrian { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ---------- topbar, dropdown ---------- */
 .atas { background: var(--nav); color: var(--navteks); position: sticky; top: 0; z-index: 30; }
 .isiatas { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 16px; }
-.namaapp { color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; margin-right: 12px; letter-spacing: .3px; }
+.namaapp { color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; margin-right: 12px; }
 .namaapp:hover { color: #fff; }
 .spasi { flex: 1; }
 .bungkusdrop { position: relative; }

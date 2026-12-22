@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Persetujuan · ALBERA</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23243042%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-family=%27Arial%27 font-weight=%27700%27 font-size=%2716%27 fill=%27white%27 text-anchor=%27middle%27%3EA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/umum.css" />
+  <link rel="stylesheet" href="../css/kantor.css" />
+  <link rel="stylesheet" href="../css/partner.css" />
+  <link rel="stylesheet" href="../css/gerak.css" />
+  <script src="../js/gerak.js"></script>
+</head>
+<body>
+  <a class="loncat" href="#isi">Langsung ke isi</a>
+  <header class="atas" id="atas"></header>
+
+  <main class="halaman halamanpartner adabawah" id="isi">
+    <div class="judulhalaman">
+      <div>
+        <h1 id="judullaporan" tabindex="-1">Persetujuan</h1>
+        <p id="ketlaporan"></p>
+      </div>
+    </div>
+
+    <div class="segmen" id="pilihlaporan" role="group" aria-label="Pilih laporan yang mau dicek" hidden></div>
+
+    <div class="tumpuk" id="isilaporan" hidden>
+      <div class="catatan biru" id="penjelasanadmin" hidden></div>
+      <section class="kartu" id="kartubanding" aria-labelledby="judulbanding">
+        <div class="kepalakartu"><h2 id="judulbanding">Dibanding kontrak</h2></div>
+        <div id="tabelcek"></div>
+        <div class="isikartu"><div id="hasilcek" role="status"></div></div>
+      </section>
+      <div class="tumpuk" id="daftarcek"></div>
+    </div>
+
+    <p class="kartu kosong" id="kosonglaporan" hidden>Tidak ada laporan yang menunggu. <a href="riwayat.html">Lihat riwayat</a></p>
+  </main>
+
+  <div class="bawahpartner" id="bawahlaporan" hidden>
+    <i class="majucek" id="majucek"></i>
+    <div>
+      <p id="jumlahcek" aria-live="polite"></p>
+      <button type="button" class="tombol kedua" id="tolaklaporan" aria-haspopup="dialog">Tolak</button>
+      <button type="button" class="tombol utama" id="setujuilaporan" aria-haspopup="dialog">Setujui</button>
+    </div>
+  </div>
+
+  <script src="../js/umum.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/tutorial.js"></script>
+  <script src="../js/kontrak.js"></script>
+  <script src="../js/kontrak-tampil.js"></script>
+  <script src="../js/partner/atas.js"></script>
+  <script src="../js/partner/persetujuan.js"></script>
+</body>
+</html>

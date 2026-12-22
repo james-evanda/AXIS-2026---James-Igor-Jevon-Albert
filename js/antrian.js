@@ -63,6 +63,16 @@ function hitungAntrianAdmin(data, tanggalAcuan) {
   if (!Object.prototype.hasOwnProperty.call(data.jadwal, bulanDepan)) {
     daftar.push(itemAntrian('jadwal', bulanDepan, 'belum', 'buat', 6, bulanDepan + '-01', 0));
   }
+  // laporan harian ke partner: yang ditolak harus diperbaiki, lalu yang hari ini belum dikirim
+  var laporan = data.laporanHarian || [];
+  laporan.forEach(function (l) {
+    if (l.status === 'ditolak') daftar.push(itemAntrian('laporan', l.kontrakId + '|' + l.tanggal, 'ditolak', 'perbaiki', 1, l.tanggal, l.diputus));
+  });
+  (data.kontrak || []).forEach(function (k) {
+    if (k.status !== 'aktif' || tanggalAcuan < k.mulai || tanggalAcuan > k.sampai) return;
+    if (laporan.some(function (l) { return l.kontrakId === k.id && l.tanggal === tanggalAcuan; })) return;
+    daftar.push(itemAntrian('laporan', k.id + '|' + tanggalAcuan, 'belum', 'kirim', 2, tanggalAcuan, 0));
+  });
   return urutkanAntrian(daftar);
 }
 
@@ -80,6 +90,11 @@ function hitungAntrianManajemen(data) {
     daftar.push(itemAntrian('kerusakan', laporan.id, laporan.status,
       verifikasi ? 'verifikasi' : 'perbaiki', verifikasi ? 1 : 2,
       laporan.tanggal, riwayat.length ? riwayat[0].waktu : 0));
+  });
+  // kontrak partner: baru, atau perubahan kontrak yang sudah aktif
+  (data.kontrak || []).forEach(function (k) {
+    if (k.status !== 'diajukan' && !k.usulan) return;
+    daftar.push(itemAntrian('kontrak', k.id, k.usulan ? 'perubahan' : 'baru', 'tinjau', 3, '', k.usulan ? k.usulan.diajukan : k.diajukan));
   });
   return urutkanAntrian(daftar);
 }
@@ -131,7 +146,7 @@ function perbaruiAntrianKantor() {
     if (d.akun[p.peran].id !== sesiAktif.id) { location.href = '../index.html'; return; }
     antrian = p.peran === 'admin' ? hitungAntrianAdmin(d) : hitungAntrianManajemen(d);
   } catch (err) { return; }
-  var fokus = document.activeElement;
+  var fokus = document.activeElement, notifLama = p.notif || [];
   var id = fokus.id, label = fokus.getAttribute('aria-label'), href = fokus.getAttribute('href');
   var terbuka = Array.from(document.querySelectorAll('details[open]')).map(function (detail) {
     var kartu = detail.closest('article');
@@ -162,5 +177,21 @@ function perbaruiAntrianKantor() {
     if (!jumlah) { if (badge) badge.remove(); return; }
     if (!badge) { badge = document.createElement('span'); badge.className = 'angkamerah'; link.appendChild(badge); }
     badge.textContent = jumlah;
+  });
+  perbaruiLonceng(p, notifLama);
+}
+
+// Isi lonceng ikut diperbarui. Laporan yang tidak sesuai kontrak langsung dikabarkan.
+function perbaruiLonceng(p, lama) {
+  var wadah = el('bungkusnotif');
+  if (!wadah) return;
+  var fokus = wadah.contains(document.activeElement);
+  p.notif = daftarNotif(p.peran);
+  wadah.outerHTML = tombolNotif(p.notif);
+  if (fokus) document.querySelector('.lonceng').focus();
+  p.notif.forEach(function (n) {
+    if (!n.kode || lama.some(function (x) { return x.kode === n.kode; })) return;
+    document.querySelector('.lonceng').classList.add('bunyi');
+    kabari(n.judul + '. Buka lonceng untuk melihat.', 'gagal');
   });
 }
