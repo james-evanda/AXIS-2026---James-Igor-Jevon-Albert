@@ -72,7 +72,9 @@ function kartuCek(jenis, judul, daftar) {
 }
 
 function tandaiSemua(jenis) {
-  document.querySelectorAll('input[data-jenis="' + jenis + '"][value=ada]').forEach(function (r) {
+  document.querySelectorAll('input[data-jenis="' + jenis + '"][value=ada]').forEach(function (r, i) {
+    r.nextElementSibling.style.transitionDelay = i * 35 + 'ms'; // tercentang beruntun
+    setTimeout(function () { r.nextElementSibling.style.transitionDelay = ''; }, 700);
     r.checked = true;
     tandaCek[jenis][r.dataset.id] = 'ada';
   });
@@ -100,6 +102,8 @@ function tampilHasilCek() {
   el('tabelcek').innerHTML = tabelBanding(banding);
   el('hasilcek').className = 'teksbantu';
   el('hasilcek').textContent = selisih ? 'Belum sesuai kontrak: ' + selisih + '.' : 'Jumlah orang dan alat sesuai kontrak.';
+  el('majucek').style.transform = 'scaleX(' + (n.total ? n.dicek / n.total : 0) + ')';
+  el('majucek').className = 'majucek' + (n.tidak ? ' adatidak' : n.dicek === n.total ? ' lengkap' : '');
   el('jumlahcek').textContent = n.dicek + ' dari ' + n.total + ' dicek' + (n.tidak ? ', ' + n.tidak + ' tidak ada' : '');
 }
 
