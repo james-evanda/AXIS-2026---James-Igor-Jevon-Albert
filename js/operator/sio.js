@@ -1,8 +1,10 @@
 // Sertifikat SIO (operator)
 var sesi = wajibLogin('operator');
+var tampilDokumenSertifikasi;
 if (sesi) {
   pasangAtasOperator('sio');
-  judulHalaman('Sertifikat SIO');
+  judulHalaman('Sertifikasi');
+  tampilDokumenSertifikasi = pasangDokumenKepatuhan(sesi);
   pasangFormSIO();
   tampilHalamanSIO();
 }
@@ -40,7 +42,7 @@ function tampilKartuSIO(info) {
   sisa.className = info.sisa < 0 ? 'merah' : info.sisa <= batas ? 'kuning' : '';
 }
 
-function tampilLangkah(ajuan) {
+function tampilLangkahSIO(ajuan) {
   var menunggu = ajuan && ajuan.status === 'menunggu';
   el('langkahsio').innerHTML = ambilData().langkahSIO.map(function (l, i) {
     // langkah 1-4 dianggap beres kalau SIO baru sudah dikirim
@@ -68,6 +70,7 @@ function tampilHalamanSIO() {
   var op = cariOperator(sesi.id), info = infoSIO(op), ajuan = ajuanTerakhir(op.id);
   tampilPeringatan(op, info, ajuan);
   tampilKartuSIO(info);
-  tampilLangkah(ajuan);
+  tampilLangkahSIO(ajuan);
   tampilAjuan(ajuan);
+  tampilDokumenSertifikasi();
 }

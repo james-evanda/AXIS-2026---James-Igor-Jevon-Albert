@@ -1,3 +1,28 @@
+function koordinatAbsensiValid(pos) {
+  return !!pos &&
+    Number.isFinite(pos.lintang) && Math.abs(pos.lintang) <= 90 &&
+    Number.isFinite(pos.bujur) && Math.abs(pos.bujur) <= 180;
+}
+
+function validasiGeofenceAbsensi(posisi, lokasi) {
+  if (!lokasi) return { layak: false, status: 'lokasi_tidak_tersedia', jarakMeter: null };
+  if (lokasi.aktif !== true) return { layak: false, status: 'lokasi_nonaktif', jarakMeter: null };
+  if (!koordinatAbsensiValid(lokasi) || !Number.isFinite(lokasi.radiusMeter) || lokasi.radiusMeter <= 0) {
+    return { layak: false, status: 'lokasi_tidak_valid', jarakMeter: null };
+  }
+  if (!posisi) return { layak: false, status: 'posisi_tidak_tersedia', jarakMeter: null };
+  if (!koordinatAbsensiValid(posisi)) return { layak: false, status: 'posisi_tidak_valid', jarakMeter: null };
+
+  var rad = Math.PI / 180;
+  var dLintang = (posisi.lintang - lokasi.lintang) * rad;
+  var dBujur = (posisi.bujur - lokasi.bujur) * rad;
+  var a = Math.sin(dLintang / 2) ** 2 +
+    Math.cos(lokasi.lintang * rad) * Math.cos(posisi.lintang * rad) * Math.sin(dBujur / 2) ** 2;
+  var jarak = 2 * 6371000 * Math.asin(Math.sqrt(Math.min(1, a)));
+  var layak = jarak <= lokasi.radiusMeter;
+  return { layak: layak, status: layak ? 'dalam_radius' : 'luar_radius', jarakMeter: jarak };
+}
+
 // Rekap absensi bersama untuk halaman kantor. Tidak mengubah jadwal atau data tersimpan.
 function statusAbsensiPada(opId, tanggal) {
   if (!selJadwal(opId, tanggal) && !absenPada(opId, tanggal) && !izinPada(opId, tanggal)) return 'tanpajadwal';
@@ -52,6 +77,41 @@ function dataKehadiran14Hari() {
   });
 }
 
+function rincianLokasiAbsensi(absen) {
+  var bukti = absen.buktiLokasi;
+  var lengkap = bukti && bukti.status === 'dalam_radius' && typeof bukti.lokasiId === 'string' && bukti.lokasiId &&
+    koordinatAbsensiValid(bukti) && Number.isFinite(bukti.radiusMeter) && bukti.radiusMeter > 0 &&
+    Number.isFinite(bukti.jarakMeter) && bukti.jarakMeter >= 0 && bukti.jarakMeter <= bukti.radiusMeter &&
+    Number.isFinite(bukti.akurasiMeter) && bukti.akurasiMeter >= 0 &&
+    Number.isFinite(bukti.waktu) && Number.isFinite(new Date(bukti.waktu).getTime());
+  var rincian = '<dt>Pos kumpul</dt><dd>' + aman(absen.pos || 'Tidak tercatat') + '</dd>';
+  if (lengkap) {
+    rincian += '<dt>ID lokasi</dt><dd>' + aman(bukti.lokasiId) + '</dd>' +
+      '<dt>Koordinat tercatat</dt><dd>' + bukti.lintang.toFixed(6) + ', ' + bukti.bujur.toFixed(6) + '</dd>' +
+      '<dt>Radius saat absen</dt><dd>' + bukti.radiusMeter + ' m</dd>' +
+      '<dt>Jarak dari pos</dt><dd>' + bukti.jarakMeter.toFixed(1) + ' m</dd>' +
+      '<dt>Akurasi lokasi</dt><dd>±' + bukti.akurasiMeter.toFixed(1) + ' m</dd>' +
+      '<dt>Waktu pengambilan lokasi</dt><dd><time datetime="' + new Date(bukti.waktu).toISOString() + '">' +
+      aman(waktu(bukti.waktu)) + '</time></dd>';
+  }
+  return '<details class="rincianlokasiabsensi"><summary>' + aman(tglLengkap(absen.tanggal) + ' · ' + absen.jam) + ' ' +
+    (lengkap ? pill('berjalan', 'Bukti lokasi tercatat') : pill('nonaktif', 'Tanpa bukti lokasi')) +
+    '</summary><dl>' + rincian + '</dl></details>';
+}
+
+function bukaRincianAbsensi(opId, bulan) {
+  var op = cariOperator(opId);
+  if (!op) return;
+  var d = ambilData();
+  var catatan = d.absen.filter(function (a) {
+    return a.opId === opId && a.tanggal.slice(0, 7) === bulan;
+  }).sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
+  var isi = '<p class="petunjuk">' + aman(namaBulan(bulan)) + '</p><p class="teksbantu">' +
+    aman(labelPosisiKerja(profilPosisiKerja(op, d))) + '</p>' +
+    (catatan.length ? catatan.map(rincianLokasiAbsensi).join('') : '<p class="kosong">Belum ada catatan absen pada bulan ini.</p>');
+  bukaModal('Rincian absensi · ' + op.nama, isi);
+}
+
 function tampilGrafikKehadiran() {
   var data = dataKehadiran14Hari(), kunci = ['hadir', 'terlambat', 'izin', 'alpa'];
   var label = ['Hadir', 'Terlambat', 'Izin / sakit', 'Alpa'];
@@ -100,6 +160,10 @@ function pasangRekapAbsensi() {
     daftarBulan.map(function (b) { return '<option value="' + b + '"' + (b === bulan ? ' selected' : '') + '>' + aman(namaBulan(b)) + '</option>'; }).join('') + '</select></div>' +
     '<div class="isian"><label for="jenisabsensi">Jenis alat</label><select id="jenisabsensi" name="jenis"><option value="">Semua jenis alat</option>' +
     JENIS_ALAT.map(function (j) { return '<option value="' + aman(j.kode) + '">' + aman(j.nama) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="isian"><label for="divisiabsensi">Divisi</label><select id="divisiabsensi" name="divisi">' +
+    opsiPosisiKerja(d.divisi || DIVISI_CONTOH, 'Semua divisi') + '</select></div>' +
+    '<div class="isian"><label for="posisiabsensi">Posisi kerja</label><select id="posisiabsensi" name="posisi">' +
+    opsiPosisiKerja(d.posisiKerja || POSISI_KERJA_CONTOH, 'Semua posisi') + '</select></div>' +
     '<div class="isian"><label for="statusabsensi">Status hari ini</label><select id="statusabsensi" name="status"><option value="">Semua status</option>' +
     status.map(function (s) { return '<option value="' + s + '">' + aman(s === 'tanpajadwal' ? 'Belum ada jadwal' : labelStatus(s)) + '</option>'; }).join('') + '</select></div>' +
     '<div class="isian cariabsensi"><label for="cariabsensi">Cari operator</label><div class="kolomcari">' + ikon('cari', 18) +
@@ -112,12 +176,18 @@ function pasangRekapAbsensi() {
   el('lihatbelumabsen').addEventListener('click', function () {
     el('bulanabsensi').value = bulanDari(hariIni());
     el('jenisabsensi').value = '';
+    el('divisiabsensi').value = '';
+    el('posisiabsensi').value = '';
     el('cariabsensi').value = '';
     el('statusabsensi').value = 'belum';
     tampilRekapAbsensi();
     el('statusabsensi').focus();
   });
   var form = el('filterabsensi');
+  el('tabelrekapabsensi').addEventListener('click', function (e) {
+    var tombol = e.target.closest('button[data-rincian-absensi]');
+    if (tombol) bukaRincianAbsensi(tombol.dataset.rincianAbsensi, el('bulanabsensi').value);
+  });
   form.addEventListener('submit', function (e) { e.preventDefault(); });
   form.addEventListener('input', function (e) { if (e.target.name === 'cari') tampilRekapAbsensi(); });
   form.addEventListener('change', tampilRekapAbsensi);
@@ -125,6 +195,8 @@ function pasangRekapAbsensi() {
     e.preventDefault();
     el('bulanabsensi').value = bulanDari(hariIni());
     el('jenisabsensi').value = '';
+    el('divisiabsensi').value = '';
+    el('posisiabsensi').value = '';
     el('statusabsensi').value = '';
     el('cariabsensi').value = '';
     tampilRekapAbsensi();
@@ -137,17 +209,22 @@ function tampilRekapAbsensi() {
   tampilLapanganPagi();
   var d = ambilData(), bulan = el('bulanabsensi').value, hari = hariIni();
   var jenis = el('jenisabsensi').value, status = el('statusabsensi').value;
+  var divisi = el('divisiabsensi').value, posisi = el('posisiabsensi').value;
   var cari = el('cariabsensi').value.trim().toLowerCase();
   var operator = d.operator.filter(function (op) {
     return (!jenis || op.jenis === jenis) && (!status || statusAbsensiPada(op.id, hari) === status) &&
+      cocokPosisiKerja(profilPosisiKerja(op, d), divisi, posisi) &&
       (!cari || op.nama.toLowerCase().indexOf(cari) >= 0 || op.id.toLowerCase().indexOf(cari) >= 0);
   });
-  var kolom = [['Operator'], ['Jenis alat'], ['Status hari ini'], ['Hadir', 'angka'], ['Terlambat', 'angka'], ['Izin', 'angka'], ['Sakit', 'angka'], ['Alpa', 'angka']];
+  var kolom = [['Operator'], ['Jenis alat'], ['Status hari ini'], ['Hadir', 'angka'], ['Terlambat', 'angka'], ['Izin', 'angka'], ['Sakit', 'angka'], ['Alpa', 'angka'], ['Rincian']];
   var baris = operator.map(function (op) {
     var r = rekapAbsensiBulan(op.id, bulan), st = statusAbsensiPada(op.id, hari);
-    return ['<span class="orang"><b>' + aman(op.nama) + '</b><small>' + aman(op.id) + '</small></span>',
+    return ['<span class="orang"><b>' + aman(op.nama) + '</b><small>' + aman(op.id) + ' · ' +
+      aman(labelPosisiKerja(profilPosisiKerja(op, d))) + '</small></span>',
       aman(namaJenis(op.jenis)), st === 'tanpajadwal' ? pill('nonaktif', 'Belum ada jadwal') : pill(st),
-      String(r.hadir), String(r.terlambat), String(r.izin), String(r.sakit), String(r.alpa)];
+      String(r.hadir), String(r.terlambat), String(r.izin), String(r.sakit), String(r.alpa),
+      '<button type="button" class="tombol tautan" data-rincian-absensi="' + aman(op.id) + '">Lihat rincian' +
+      '<span class="sembunyi"> ' + aman(op.nama) + '</span></button>'];
   });
   el('judulrekapabsensi').textContent = 'Rekap ' + namaBulan(bulan);
   el('jumlahrekapabsensi').textContent = operator.length + ' dari ' + d.operator.length + ' operator';

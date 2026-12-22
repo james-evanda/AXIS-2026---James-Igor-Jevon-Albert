@@ -19,12 +19,12 @@ function tampilEstimasiGaji() {
     el('statusestimasigaji').innerHTML = hasil.lengkap ? pill('berjalan') : pill('menunggu', 'Data belum lengkap');
     var baris = [
       ['Hari kerja biasa · ' + r.hariBiasa + ' hari', rupiah(r.upahPokok)],
-      ['Lembur Sabtu/Minggu · ' + r.hariAkhirPekan + ' hari', rupiah(r.lembur)],
+      ['Lembur · ' + r[kolomHariLembur(r)] + ' hari', rupiah(r.lembur)],
       ['Potongan terlambat · ' + r.terlambat + ' kali', rupiah(-r.potongan)]
     ];
     if (hasil.kebijakan.sakitDibayar) baris.push(['Sakit dibayar · ' + r.sakitDibayar + ' hari', rupiah(r.upahSakit)]);
     baris.push(['Total sementara', rupiah(r.total)]);
-    isi.innerHTML = '<dl class="rincianslip">' + baris.map(function (b) {
+    isi.innerHTML = tampilRincianTarifGaji(r, hasil.kebijakan) + '<dl class="rincianslip">' + baris.map(function (b) {
       return '<div><dt>' + aman(b[0]) + '</dt><dd>' + aman(b[1]) + '</dd></div>';
     }).join('') + '</dl><p class="petunjuk">Dihitung sampai <time datetime="' + aman(hasil.tanggalAcuan) + '">' +
       aman(tglLengkap(hasil.tanggalAcuan)) + '</time>. Angka dapat berubah mengikuti absensi dan kebijakan. Pekerjaan mendatang belum dihitung.</p>' +
@@ -62,7 +62,7 @@ function tampilGajiLalu() {
     var r = punya[0], k = hasil.kebijakan, status = simpan ? simpan.status : 'dihitung';
     var tahap = { dihitung: 0, diajukan: 1, disetujui: 2, dibayar: 3, ditolak: 0 };
     if (punya.length !== 1 || !Object.prototype.hasOwnProperty.call(tahap, status) || !k ||
-        !['hariBiasa', 'hariAkhirPekan', 'terlambat', 'tidakMasuk', 'sakitDibayar', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'].every(function (nama) {
+        !['hariBiasa', kolomHariLembur(r), 'terlambat', 'tidakMasuk', 'sakitDibayar', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'].every(function (nama) {
           return Number.isSafeInteger(r[nama]) && r[nama] >= 0;
         }) || r.total !== r.upahPokok + r.lembur + r.upahSakit - r.potongan ||
         !Number.isSafeInteger(k.upahHarian) || k.upahHarian < 0 || !Number.isFinite(k.pengaliLembur) || k.pengaliLembur < 1 ||
@@ -90,7 +90,7 @@ function tampilGajiLalu() {
     }
     var baris = [
       ['Hari kerja biasa · ' + r.hariBiasa + ' hari', rupiah(r.upahPokok)],
-      ['Lembur Sabtu/Minggu · ' + r.hariAkhirPekan + ' hari', rupiah(r.lembur)],
+      ['Lembur · ' + r[kolomHariLembur(r)] + ' hari', rupiah(r.lembur)],
       ['Potongan terlambat · ' + r.terlambat + ' kali', rupiah(-r.potongan)]
     ];
     if (k.sakitDibayar) baris.push(['Sakit dibayar · ' + r.sakitDibayar + ' hari', rupiah(r.upahSakit)]);
@@ -98,9 +98,9 @@ function tampilGajiLalu() {
     baris.push([simpan && status !== 'ditolak' ? 'Total' : 'Total sementara', rupiah(r.total)]);
     isi.classList.toggle('slipdibayar', status === 'dibayar');
     isi.innerHTML = (lengkap ? tracker(['Dihitung', 'Diajukan', 'Disetujui', 'Dibayar'], tahap[status]) : '') +
-      '<p class="pesanslip">' + aman(pesan) + '</p>' + waktuStatus + '<dl class="rincianslip">' + baris.map(function (b) {
+      '<p class="pesanslip">' + aman(pesan) + '</p>' + waktuStatus + tampilRincianTarifGaji(r, k) + '<dl class="rincianslip">' + baris.map(function (b) {
         return '<div><dt>' + aman(b[0]) + '</dt><dd>' + aman(b[1]) + '</dd></div>';
-      }).join('') + '</dl><p class="petunjuk aturanslip">Upah harian ' + aman(rupiah(k.upahHarian)) + ' · Lembur ×' +
+      }).join('') + '</dl><p class="petunjuk aturanslip">Tarif umum ' + aman(rupiah(k.upahHarian)) + ' · Lembur ×' +
       aman(String(k.pengaliLembur).replace('.', ',')) + ' · Potongan telat ' + aman(k.potonganTelat) + '% dari upah dasar.</p>';
   } catch (err) {
     el('statusgajilalu').innerHTML = pill('nonaktif', 'Belum tersedia');

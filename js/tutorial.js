@@ -19,7 +19,7 @@ function langkahTutorial(peran) {
     { sasaran: '#aksihari', judul: 'Tombol langkah berikutnya', isi: 'Tombol ini selalu menunjukkan apa yang harus kamu kerjakan sekarang.' },
     { sasaran: '.menubawah a[href="jadwal.html"]', judul: 'Jadwal', isi: 'Hari kerja, hari libur, dan unit yang kamu pegang sampai bulan depan.' },
     { sasaran: '.menubawah a[href="izin.html"]', judul: 'Izin', isi: 'Izin pribadi diajukan paling lambat H-1. Izin sakit wajib surat dokter dan tidak memotong jatah ' + d.kebijakan.jatahIzin + ' hari.' },
-    { sasaran: '.menubawah a[href="gaji.html"]', judul: 'Gaji', isi: 'Rincian upah, lembur Sabtu dan Minggu, dan potongan terlambat tiap bulan.' },
+    { sasaran: '.menubawah a[href="gaji.html"]', judul: 'Gaji', isi: 'Rincian upah, shift lembur, dan potongan terlambat tiap bulan.' },
     { sasaran: '.menubawah a[href="sio.html"]', judul: 'SIO', isi: 'Kalau SIO hampir habis, unggah yang baru di sini. Tanpa SIO yang berlaku, kamu tidak bisa dijadwalkan.' },
     { sasaran: '.lonceng', judul: 'Notifikasi', isi: 'Kabar izin disetujui, SIO diverifikasi, dan pengingat lain muncul di sini.' },
     { sasaran: '.bulatakun', judul: 'Menu akun', isi: 'Tutorial ini bisa dibuka lagi dari sini kalau kamu lupa.' }

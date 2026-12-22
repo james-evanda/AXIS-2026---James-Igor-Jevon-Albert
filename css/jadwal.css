@@ -12,14 +12,14 @@
 .kalender .namahari { text-align: center; font-size: 12.5px; color: var(--tinta3); padding-bottom: 2px; }
 .harikal { min-height: 50px; border: 1px solid var(--garis); border-radius: 6px; padding: 4px; display: flex; flex-direction: column; gap: 3px; background: var(--putih); }
 .harikal b { font-size: 13px; font-weight: 600; }
-.harikal span { font-size: 10px; font-weight: 600; border-radius: 3px; padding: 1px 3px; text-align: center; white-space: pre-line; line-height: 1.2; overflow: hidden; color: var(--tinta3); }
+.harikal > span { font-size: 10px; font-weight: 600; border-radius: 3px; padding: 1px 3px; text-align: center; white-space: pre-line; line-height: 1.2; overflow: hidden; color: var(--tinta3); }
 .harikal.kosongkal { border: 0; background: none; }
 .harikal.hariini { border: 2px solid var(--biru); }
 .harikal .hadir { background: var(--hijau-muda); color: var(--hijau); }
 .harikal .alpa { background: var(--merah-muda); color: var(--merah); }
 .harikal .izin { background: var(--ungu-muda); color: var(--ungu); }
 .harikal .kerja { background: var(--biru-muda); color: var(--biru-tua); }
-.harikal .akhirpekan { background: var(--kuning-muda); color: var(--kuning); }
+.harikal .lembur, .harikal .telat { background: var(--kuning-muda); color: var(--kuning); }
 .harikal .cadangan { background: var(--abu); color: var(--tinta2); }
 .harikal .sio { background: var(--merah-muda); color: var(--merah); }
 .rekapjadwal { padding: 14px 18px; }
@@ -38,17 +38,16 @@
 .tabeljadwal th, .tabeljadwal td { border-bottom: 1px solid var(--garis); border-right: 1px solid var(--garis); padding: 0; text-align: center; }
 .tabeljadwal thead th { background: var(--putih2); font-weight: 400; color: var(--tinta3); padding: 4px 2px; min-width: 34px; line-height: 1.2; }
 .tabeljadwal thead th b { display: block; color: var(--tinta); font-size: 13px; }
-.tabeljadwal thead th.sabmin { background: var(--kuning-muda); }
 .tabeljadwal thead th.hariini b { color: var(--biru); }
 .tabeljadwal .kolomnama { position: sticky; left: 0; z-index: 1; background: var(--putih); text-align: left; padding: 6px 10px; min-width: 170px; }
 .tabeljadwal thead .kolomnama { background: var(--putih2); font-weight: 600; color: var(--tinta2); }
 .tabeljadwal .kolomnama b { display: block; font-size: 13px; color: var(--tinta); }
-.tabeljadwal .kolomnama small { color: var(--tinta3); font-size: 11.5px; }
+.tabeljadwal .kolomnama small { display: block; color: var(--tinta3); font-size: 11.5px; }
 .seljadwal { display: grid; place-items: center; width: 100%; min-width: 34px; height: 40px; border: 0; background: var(--putih); font-family: var(--mono); font-size: 9.5px; line-height: 1.15; white-space: pre-line; color: var(--tinta3); padding: 0; }
 button.seljadwal { cursor: pointer; }
 button.seljadwal:hover { outline: 2px solid var(--biru); outline-offset: -2px; }
 .seljadwal.kerja { background: var(--biru-muda); color: var(--biru-tua); }
-.seljadwal.akhirpekan { background: var(--kuning-muda); color: var(--kuning); }
+.seljadwal.lembur { background: var(--kuning-muda); color: var(--kuning); }
 .seljadwal.hadir { background: var(--hijau-muda); color: var(--hijau); }
 .seljadwal.cadangan { background: var(--abu); color: var(--tinta2); }
 .seljadwal.alpa { background: var(--merah-muda); color: var(--merah); font-weight: 600; }
@@ -71,5 +70,5 @@ button.seljadwal:hover { outline: 2px solid var(--biru); outline-offset: -2px; }
 @media (max-width: 760px) {
   .filterjadwal select, .filterjadwal .kolomcari { min-width: 0; flex: 1 1 100%; }
   .harikal { min-height: 44px; }
-  .harikal span { font-size: 9px; padding: 1px; }
+  .harikal > span { font-size: 9px; padding: 1px; }
 }

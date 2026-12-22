@@ -36,6 +36,16 @@ function alasanTidakBisaCek(opId) {
   return { teks: 'Unit untuk hari ini tidak ditemukan. Hubungi Admin.', link: 'hariini.html', tombol: 'Kembali ke Hari ini' };
 }
 
+function cekUntukDisimpan(cek) {
+  return Object.fromEntries(Object.entries(cek).map(function (entry) {
+    var item = entry[0], hasil = entry[1];
+    var catatan = Object.assign({}, hasil);
+    delete catatan.foto;
+    if (catatan.kondisi === 'hilang') catatan.ket = '';
+    return [item, catatan];
+  }));
+}
+
 // simpan cek awal. isi = { meter, foto, cek: { 'Oli mesin': { kondisi, ket }, ... } }
 // dua-duanya dibaca ulang dari storage dan cuma sukses kalau tersimpan (lihat simpanAtomik di data.js)
 function simpanCekAwal(opId, unitId, isi) {
@@ -46,13 +56,13 @@ function simpanCekAwal(opId, unitId, isi) {
     var lap = {
       id: 'LK' + String(d.laporanKerja.length + 1).padStart(4, '0'),
       opId: opId, tanggal: hariIni(), unitId: unitId,
-      awal: { jam: jamSekarang(), meter: isi.meter, foto: isi.foto, cek: isi.cek },
+      awal: { jam: jamSekarang(), meter: isi.meter, foto: isi.foto, cek: cekUntukDisimpan(isi.cek) },
       akhir: null
     };
     d.laporanKerja.push(lap);
     cariUnit(unitId).meter = isi.meter;
     catat(op.nama, 'operator', 'Cek awal ' + unitId + ', meter ' + angka(isi.meter));
-    var rusak = laporanDariTemuan(opId, unitId, isi.cek, 'awal', isi.foto);
+    var rusak = laporanDariTemuan(opId, unitId, lap.awal.cek, 'awal', isi.foto, isi.cek);
     return { laporan: lap, kerusakan: rusak };
   });
 }
@@ -62,10 +72,10 @@ function simpanCekAkhir(opId, isi) {
     var lap = laporanKerjaPada(opId, hariIni()), op = cariOperator(opId);
     if (!lap) throw galatPengguna('Cek awal hari ini belum tercatat. Muat ulang halaman.');
     if (lap.akhir) throw galatPengguna('Cek akhir hari ini sudah tercatat. Muat ulang halaman.');
-    lap.akhir = { jam: jamSekarang(), meter: isi.meter, foto: isi.foto, cek: isi.cek };
+    lap.akhir = { jam: jamSekarang(), meter: isi.meter, foto: isi.foto, cek: cekUntukDisimpan(isi.cek) };
     cariUnit(lap.unitId).meter = isi.meter;
     catat(op.nama, 'operator', 'Cek akhir ' + lap.unitId + ', meter ' + angka(isi.meter) + ' (+' + angka(isi.meter - lap.awal.meter) + ')');
-    var rusak = laporanDariTemuan(opId, lap.unitId, isi.cek, 'akhir', isi.foto);
+    var rusak = laporanDariTemuan(opId, lap.unitId, lap.akhir.cek, 'akhir', isi.foto, isi.cek);
     return { laporan: lap, kerusakan: rusak };
   });
 }

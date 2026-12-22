@@ -58,13 +58,13 @@
           <div class="isian">
             <label for="upahHarian">Upah harian (Rp)</label>
             <input type="text" id="upahHarian" name="upahHarian" inputmode="numeric" autocomplete="off" aria-describedby="petunjukupahHarian salahupahHarian" />
-            <p class="petunjuk" id="petunjukupahHarian">Sama untuk semua jenis alat.</p>
+            <p class="petunjuk" id="petunjukupahHarian">Tarif cadangan saat tarif posisi belum tersedia.</p>
             <p class="pesansalah" id="salahupahHarian"></p>
           </div>
           <div class="isian">
-            <label for="pengaliLembur">Pengali lembur Sabtu dan Minggu</label>
+            <label for="pengaliLembur">Pengali upah shift lembur</label>
             <input type="text" id="pengaliLembur" name="pengaliLembur" inputmode="decimal" autocomplete="off" aria-describedby="petunjukpengaliLembur salahpengaliLembur" />
-            <p class="petunjuk" id="petunjukpengaliLembur">Upah dikali <span id="contohlembur">1,5</span>.</p>
+            <p class="petunjuk" id="petunjukpengaliLembur">Untuk shift yang ditandai lembur di jadwal dan dihadiri, upah dikali <span id="contohlembur">1,5</span>.</p>
             <p class="pesansalah" id="salahpengaliLembur"></p>
           </div>
           <div class="isian">
@@ -90,6 +90,84 @@
         <button type="submit" class="tombol utama">Simpan kebijakan</button>
       </div>
     </form>
+    <section class="kartu lokasikebijakan" aria-labelledby="judullokasiabsensi">
+      <div class="kepalakartu"><h2 id="judullokasiabsensi">Lokasi absensi</h2></div>
+      <form class="isikartu formkebijakan" id="formlokasiabsensi" novalidate>
+        <div class="isian">
+          <label for="pilihlokasiabsensi">Pilih lokasi</label>
+          <select id="pilihlokasiabsensi"></select>
+        </div>
+        <fieldset class="formkebijakan" id="isianlokasiabsensi">
+          <div class="isian">
+            <label for="namaposabsensi">Nama pos</label>
+            <input id="namaposabsensi" name="nama" maxlength="80" aria-describedby="salahnamaposabsensi" />
+            <p class="pesansalah" id="salahnamaposabsensi"></p>
+          </div>
+          <div class="isian">
+            <label for="proyekposabsensi">Proyek atau site</label>
+            <input id="proyekposabsensi" name="proyek" maxlength="80" aria-describedby="salahproyekposabsensi" />
+            <p class="pesansalah" id="salahproyekposabsensi"></p>
+          </div>
+          <div class="isian">
+            <label for="lintangposabsensi">Lintang</label>
+            <input id="lintangposabsensi" name="lintang" type="number" step="any" aria-describedby="salahlintangposabsensi" />
+            <p class="pesansalah" id="salahlintangposabsensi"></p>
+          </div>
+          <div class="isian">
+            <label for="bujurposabsensi">Bujur</label>
+            <input id="bujurposabsensi" name="bujur" type="number" step="any" aria-describedby="salahbujurposabsensi" />
+            <p class="pesansalah" id="salahbujurposabsensi"></p>
+          </div>
+          <div class="isian">
+            <label for="radiusposabsensi">Radius (meter)</label>
+            <input id="radiusposabsensi" name="radiusMeter" type="number" step="any" aria-describedby="salahradiusposabsensi" />
+            <p class="pesansalah" id="salahradiusposabsensi"></p>
+          </div>
+          <div class="isian">
+            <label><input type="checkbox" name="aktif" /> Lokasi aktif</label>
+          </div>
+          <div><button type="submit" class="tombol utama">Simpan lokasi</button></div>
+        </fieldset>
+      </form>
+    </section>
+    <section class="kartu lokasikebijakan" aria-labelledby="judulpersyaratansertifikasi">
+      <div class="kepalakartu"><h2 id="judulpersyaratansertifikasi">Persyaratan sertifikasi</h2></div>
+      <form class="isikartu formkebijakan" id="formpersyaratansertifikasi">
+        <p class="petunjuk">Atur persyaratan internal sesuai posisi dan alat yang digunakan. Sesuaikan dengan proyek dan ketentuan yang berlaku.</p>
+        <div class="isian">
+          <label for="cakupanpersyaratan">Berlaku untuk</label>
+          <select id="cakupanpersyaratan">
+            <option value="posisi">Posisi kerja</option>
+            <option value="alat">Kategori alat</option>
+          </select>
+        </div>
+        <div class="isian">
+          <label for="sasaranpersyaratan">Pilih posisi atau kategori alat</label>
+          <select id="sasaranpersyaratan"></select>
+        </div>
+        <fieldset class="isian">
+          <legend class="label">Dokumen wajib</legend>
+          <div class="tumpuk" id="pilihandokumenwajib"></div>
+        </fieldset>
+        <div><button type="submit" class="tombol utama" id="simpanpersyaratan">Simpan persyaratan</button></div>
+      </form>
+    </section>
+    <section class="kartu lokasikebijakan" aria-labelledby="judultarifharian">
+      <div class="kepalakartu"><h2 id="judultarifharian">Tarif harian per posisi</h2></div>
+      <form class="isikartu formkebijakan" id="formtarifharian">
+        <div class="isian"><label for="divisitarif">Divisi</label><select id="divisitarif" required></select></div>
+        <div class="isian"><label for="posisitarif">Posisi kerja</label><select id="posisitarif" required></select></div>
+        <div class="isian"><label for="mulaitarif">Mulai berlaku</label><input id="mulaitarif" type="date" required></div>
+        <div class="isian"><label for="nominaltarif">Tarif harian (Rp)</label><input id="nominaltarif" type="text" inputmode="numeric" required></div>
+        <div><button type="submit" class="tombol utama">Simpan tarif</button>
+          <button type="reset" class="tombol kedua">Entri baru</button></div>
+      </form>
+      <div class="isikartu formkebijakan">
+        <div class="isian"><label for="filterdivisitarif">Saring divisi</label><select id="filterdivisitarif"></select></div>
+        <div class="isian"><label for="caritarif">Cari posisi</label><input id="caritarif" type="search"></div>
+      </div>
+      <div id="daftartarifharian"></div>
+    </section>
   </main>
 
   <script src="../js/umum.js"></script>
@@ -98,6 +176,8 @@
   <script src="../js/antrian.js"></script>
   <script src="../js/kontrak.js"></script>
   <script src="../js/kebijakan.js"></script>
+  <script src="../js/lokasi-absensi.js"></script>
+  <script src="../js/persyaratan-sertifikasi.js"></script>
   <script src="../js/manajemen/kebijakan.js"></script>
 </body>
 </html>

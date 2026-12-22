@@ -69,7 +69,7 @@ function tampilRingkasanHari() {
   } else if (sel === 'X') {
     pesan = 'Kamu tidak dijadwalkan hari ini.';
     judul = 'Tidak dijadwalkan';
-    keterangan = 'Periksa status SIO kamu dan hubungi Admin untuk penugasan berikutnya.';
+    keterangan = alasanSertifikasiJadwal(op.id, hari) || 'Periksa status SIO kamu dan hubungi Admin untuk penugasan berikutnya.';
   } else if (sel === 'L') {
     pesan = 'Hari ini jadwal libur kamu.';
     judul = 'Libur';
@@ -88,7 +88,7 @@ function tampilRingkasanHari() {
     NAMA_BULAN[dariISO(hari).getMonth()] + ' · masuk ' + d.kebijakan.jamMasuk;
   el('sapaanhari').textContent = salam + ', ' + op.nama.split(' ')[0] + '. ' + pesan;
   el('tugashari').innerHTML = '<div class="kepalatugas"><h2' + (unit && kerja ? ' class="mono"' : '') + '>' +
-    aman(judul) + '</h2>' + (unit && kerja ? '<p>' + aman(unit.model) + '</p>' : '') + '</div>' +
+    (unit && kerja ? labelAlat(unit.jenis, judul) : aman(judul)) + '</h2>' + (unit && kerja ? '<p>' + aman(unit.model) + '</p>' : '') + '</div>' +
     (keterangan ? '<p class="keterangantugas">' + aman(keterangan) + '</p>' : '') +
     (kerja ? '<p class="postugas">' + ikon('pin', 16) + '<span>Kumpul di ' +
       aman((absenPada(op.id, hari) || {}).pos || POS_KUMPUL[0]) + '</span></p>' : '');

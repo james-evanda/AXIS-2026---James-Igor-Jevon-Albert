@@ -10,6 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/umum.css" />
   <link rel="stylesheet" href="../css/operator.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <link rel="stylesheet" href="../css/gerak.css" />
   <script src="../js/gerak.js"></script>
 </head>
@@ -27,11 +29,22 @@
       <div id="statusabsen" tabindex="-1" role="status" hidden></div>
       <form class="kartu formabsen" id="formabsen" novalidate>
         <div class="isian">
-          <label for="posabsen">Pos kumpul <span class="wajib">*</span></label>
-          <select id="posabsen" name="pos" required aria-describedby="petunjukpos salahpos"></select>
+          <label for="posabsen">Pos kumpul yang ditugaskan</label>
+          <input id="posabsen" type="text" readonly aria-describedby="petunjukpos" />
           <p class="petunjuk" id="petunjukpos">Absen dilakukan di pos kumpul, sebelum berangkat ke lokasi kerja.</p>
-          <p class="pesansalah" id="salahpos"></p>
         </div>
+        <div class="isian">
+          <button class="tombol kedua" id="ceklokasiabsen" type="button" aria-describedby="petunjuklokasiabsen">Cek lokasi saya</button>
+          <p class="petunjuk" id="petunjuklokasiabsen">Cek lokasi sebelum absen. Gunakan HTTPS atau localhost.</p>
+          <p id="hasillokasiabsen" role="status"></p>
+        </div>
+        <section aria-labelledby="judulpetalokasi">
+          <h2 id="judulpetalokasi">Peta jangkauan pos</h2>
+          <p id="ringkasanpetalokasi" class="petunjuk"></p>
+          <div id="petalokasiabsen" class="petalokasiabsen" aria-label="Peta pos kumpul dan posisi operator" hidden></div>
+          <p id="statuspetalokasi" class="petunjuk" role="status"></p>
+          <p id="legendapetalokasi" class="petunjuk" hidden>Lingkaran biru menunjukkan jangkauan pos. Titik hijau menunjukkan posisi kamu setelah lokasi terdeteksi.</p>
+        </section>
         <div class="isian pernyataanabsen">
           <label for="siapabsen"><input type="checkbox" id="siapabsen" name="siap" required aria-describedby="salahsiap"><span id="tekspernyataan"></span></label>
           <p class="pesansalah" id="salahsiap"></p>
@@ -44,7 +57,7 @@
     </main>
 
     <div class="tombolbawah aksiabsen">
-      <button class="tombol utama penuh" id="kirimabsen" type="submit" form="formabsen">Absen sekarang · <span id="jamabsen"></span></button>
+      <button class="tombol utama penuh" id="kirimabsen" type="submit" form="formabsen" disabled>Absen sekarang · <span id="jamabsen"></span></button>
       <a class="tombol utama penuh" id="selesaiabsen" href="hariini.html" hidden>Kembali ke Hari ini</a>
     </div>
     <nav class="menubawah" id="menubawah" aria-label="Menu operator"></nav>
@@ -52,7 +65,11 @@
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/absensi.js"></script>
   <script src="../js/tutorial.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="../js/operator/absen-peta.js"></script>
   <script src="../js/operator/absen.js"></script>
 </body>
 </html>

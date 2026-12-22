@@ -3,6 +3,8 @@ var kontrakDiubah = null;
 
 function bukaFormKontrak(id) {
   var d = dataKontrak(), k = id ? cariKontrak(id) : null, aktif = !!k && k.status === 'aktif', hari = hariIni();
+  var lokasi = k && lokasiKontrak(d, k.lokasi, k.lokasiId);
+  var pilihanLokasi = daftarLokasiAbsensi().filter(function (p) { return p.aktif || (lokasi && p.id === lokasi.id); });
   kontrakDiubah = k;
   function pilihan(daftar, terpilih) {
     return daftar.map(function (x) { return '<option value="' + aman(x[0]) + '"' + (x[0] === terpilih ? ' selected' : '') + '>' + aman(x[1]) + '</option>'; }).join('');
@@ -16,7 +18,8 @@ function bukaFormKontrak(id) {
     (k && k.catatan ? '<div class="catatan merah lebar">' + ikon('awas', 18) + '<p><b>Catatan Manajemen</b>' + aman(k.catatan) + '</p></div>' : '') +
     (aktif ? '<div class="catatan biru lebar">' + ikon('info', 18) + '<p>Kontrak lama tetap berlaku sampai Manajemen menyetujui perubahan ini.</p></div>' : '') +
     isian('partnerId', 'Perusahaan partner', '<select' + atribut('partnerId') + kunci + '><option value="">Pilih partner</option>' + pilihan(d.partner.map(function (p) { return [p.id, p.perusahaan]; }), k && k.partnerId) + '</select>') +
-    isian('lokasi', 'Lokasi kerja', '<select' + atribut('lokasi') + kunci + '><option value="">Pilih lokasi</option>' + pilihan(POS_KUMPUL.map(function (p) { return [p, p]; }), k && k.lokasi) + '</select>') +
+    isian('lokasi', 'Lokasi kerja', '<select' + atribut('lokasi') + kunci + '><option value="">Pilih lokasi</option>' +
+      pilihan(pilihanLokasi.map(function (p) { return [p.id, p.nama + ', ' + p.proyek + (p.aktif ? '' : ' · Nonaktif')]; }), lokasi && lokasi.id) + '</select>') +
     isian('proyek', 'Pekerjaan', '<input type="text"' + atribut('proyek') + ' value="' + aman(k ? k.proyek : '') + '" placeholder="Contoh: Galian saluran tahap 1" autocomplete="off">', true) +
     isian('mulai', 'Mulai', '<input type="date"' + atribut('mulai') + kunci + ' value="' + (k ? k.mulai : hari) + '">') +
     isian('sampai', 'Berakhir', '<input type="date"' + atribut('sampai') + ' value="' + (k ? k.sampai : '') + '">') +
@@ -39,12 +42,14 @@ function bukaFormKontrak(id) {
 
 function bacaFormKontrak() {
   var f = el('formkontrak').elements;
+  var lokasi = lokasiKontrak(dataKontrak(), '', f.lokasi.value);
   function nilai(apa, kode) {
     var v = document.querySelector('#formkontrak [data-' + apa + '="' + kode + '"]').value.trim();
     return v === '' ? 0 : Number(v);
   }
   return {
-    partnerId: f.partnerId.value, lokasi: f.lokasi.value, proyek: f.proyek.value.trim(), mulai: f.mulai.value, sampai: f.sampai.value,
+    partnerId: f.partnerId.value, lokasiId: f.lokasi.value, lokasi: lokasi ? lokasi.nama + ', ' + lokasi.proyek : '',
+    proyek: f.proyek.value.trim(), mulai: f.mulai.value, sampai: f.sampai.value,
     kebutuhan: JENIS_ALAT.map(function (j) { return { jenis: j.kode, orang: nilai('orang', j.kode), unit: nilai('unit', j.kode) }; })
   };
 }

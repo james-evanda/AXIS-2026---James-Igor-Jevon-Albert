@@ -3,7 +3,7 @@
 //   Admin buat kontrak -> Manajemen setujui -> kontrak aktif
 //   tiap hari Admin kirim laporan (orang + alat di lokasi) -> Partner cek -> setujui / tolak
 //   kalau ditolak, Admin perbaiki lalu kirim ulang
-// orang dianggap ada di lokasi kontrak kalau absennya di pos kumpul lokasi itu
+// cocokkan lokasi absensi dengan lokasi kontrak
 
 var BATAS_SEGERA_KONTRAK = 30; // hari sebelum berakhir, mulai diperingatkan
 
@@ -121,13 +121,29 @@ function progresKontrak(k) {
 }
 
 // ---------- menyusun laporan harian (admin) ----------
+function lokasiKontrak(data, nama, id) {
+  var lokasi = Array.isArray(data.lokasiAbsensi) ? data.lokasiAbsensi : LOKASI_ABSENSI_CONTOH;
+  if (id) return lokasi.find(function (p) { return p.id === id; });
+  var asal = LOKASI_ABSENSI_CONTOH.find(function (p) { return p.nama + ', ' + p.proyek === nama; });
+  if (asal) return lokasi.find(function (p) { return p.id === asal.id; });
+  return lokasi.find(function (p) { return p.nama + ', ' + p.proyek === nama; });
+}
+
 // semua orang yang absen di lokasi kontrak hari itu, plus unit di jadwalnya.
 // yang dicentang otomatis cuma sebanyak permintaan kontrak
 function rancangLaporan(k, tgl, d) {
   d = d || dataKontrak();
   var jadwal = (d.jadwal[bulanDari(tgl)] || {}), sisa = {};
+  var lokasi = lokasiKontrak(d, k.lokasi, k.lokasiId);
   k.kebutuhan.forEach(function (b) { sisa[b.jenis] = { orang: b.orang, unit: b.unit }; });
-  var orang = d.absen.filter(function (a) { return a.tanggal === tgl && a.pos === k.lokasi; }).map(function (a) {
+  var orang = d.absen.filter(function (a) {
+    if (a.tanggal !== tgl) return false;
+    var buktiId = a.buktiLokasi && a.buktiLokasi.lokasiId;
+    var id = k.lokasiId || (lokasi && lokasi.id);
+    if (buktiId && id) return buktiId === id;
+    var posLama = !buktiId && lokasiKontrak(d, a.pos);
+    return a.pos === k.lokasi || (posLama && posLama.id === id);
+  }).map(function (a) {
     var op = d.operator.find(function (o) { return o.id === a.opId; });
     if (!op) return null;
     var sel = (jadwal[op.id] || {})[tgl];
@@ -243,7 +259,9 @@ function periksaIsianKontrak(isi, d, lama) {
   var salah = {}, hari = hariIni();
   if (!d.partner.some(function (p) { return p.id === isi.partnerId; })) salah.partnerId = 'Pilih perusahaan partner.';
   if ((isi.proyek || '').trim().length < 5) salah.proyek = 'Tulis nama pekerjaan, minimal 5 huruf.';
-  if (POS_KUMPUL.indexOf(isi.lokasi) < 0) salah.lokasi = 'Pilih lokasi kerja.';
+  var lokasi = lokasiKontrak(d, isi.lokasi, isi.lokasiId);
+  var lokasiLama = lama && lokasiKontrak(d, lama.lokasi, lama.lokasiId);
+  if (!lokasi || (!lokasi.aktif && (!lokasiLama || lokasiLama.id !== lokasi.id))) salah.lokasi = 'Pilih lokasi kerja.';
   if (!isi.mulai) salah.mulai = 'Tanggal mulai wajib diisi.';
   if (!isi.sampai) salah.sampai = 'Tanggal berakhir wajib diisi.';
   else if (isi.mulai && isi.sampai < isi.mulai) salah.sampai = 'Harus setelah tanggal mulai.';
@@ -252,7 +270,9 @@ function periksaIsianKontrak(isi, d, lama) {
   // satu lokasi cuma boleh satu kontrak dalam waktu yang sama, supaya absen tidak dihitung dua kali
   if (!salah.lokasi && !salah.mulai && !salah.sampai) {
     var tabrakan = d.kontrak.find(function (k) {
-      return (!lama || k.id !== lama.id) && k.status !== 'ditolak' && k.lokasi === isi.lokasi && k.mulai <= isi.sampai && k.sampai >= isi.mulai;
+      if ((lama && k.id === lama.id) || k.status === 'ditolak' || k.mulai > isi.sampai || k.sampai < isi.mulai) return false;
+      var tempat = lokasiKontrak(d, k.lokasi, k.lokasiId);
+      return tempat ? tempat.id === lokasi.id : k.lokasi === isi.lokasi;
     });
     if (tabrakan) salah.lokasi = 'Lokasi ini dipakai ' + tabrakan.id + ' sampai ' + tglLengkap(tabrakan.sampai) + '.';
   }
@@ -292,7 +312,9 @@ function ajukanKontrak(isi, idLama) {
     var lama = idLama ? d.kontrak.find(function (k) { return k.id === idLama; }) : null;
     if (idLama && !lama) return { ok: false, pesan: 'Kontrak tidak ditemukan.' };
     if (lama && (lama.status === 'diajukan' || lama.usulan)) return { ok: false, pesan: 'Kontrak ini masih menunggu keputusan Manajemen.' };
-    if (lama && lama.status === 'aktif') { isi.partnerId = lama.partnerId; isi.lokasi = lama.lokasi; isi.mulai = lama.mulai; }
+    if (lama && lama.status === 'aktif') {
+      isi.partnerId = lama.partnerId; isi.lokasi = lama.lokasi; isi.lokasiId = lama.lokasiId; isi.mulai = lama.mulai;
+    }
     var salah = periksaIsianKontrak(isi, d, lama);
     if (Object.keys(salah).length) return { ok: false, pesan: salah[Object.keys(salah)[0]], salah: salah };
 
@@ -305,7 +327,9 @@ function ajukanKontrak(isi, idLama) {
       lama.catatan = '';
     } else {
       if (!lama) { k = { id: nomorKontrakBaru(d), riwayat: [], usulan: null }; d.kontrak.push(k); }
-      Object.assign(k, { partnerId: isi.partnerId, proyek: isi.proyek.trim(), lokasi: isi.lokasi, mulai: isi.mulai, sampai: isi.sampai, kebutuhan: kebutuhan, status: 'diajukan', catatan: '', diajukan: sekarang });
+      var lokasi = lokasiKontrak(d, isi.lokasi, isi.lokasiId);
+      Object.assign(k, { partnerId: isi.partnerId, proyek: isi.proyek.trim(), lokasi: lokasi.nama + ', ' + lokasi.proyek,
+        lokasiId: lokasi.id, mulai: isi.mulai, sampai: isi.sampai, kebutuhan: kebutuhan, status: 'diajukan', catatan: '', diajukan: sekarang });
     }
     var teks = k.usulan ? 'Mengajukan perubahan kontrak' : 'Mengajukan kontrak';
     k.riwayat.push({ waktu: sekarang, oleh: admin, teks: teks });

@@ -70,6 +70,7 @@ test('izin dan SIO selesai menghilangkan tugas; penolakan SIO tidak mengganti do
 test('siklus kerusakan memindahkan tugas antarperan, termasuk pengembalian dan pengajuan ulang', () => {
   const e = lingkungan(), { ctx } = e;
   const punya = (role, status) => e[role]().some(a => a.recordId === 'KR-0101' && a.status === status);
+  const bukti = { alasanTanpaInvoice: 'APAR dari stok internal', fotoSesudah: ['data:image/jpeg;base64,AQ=='], fotoPenggantian: [{ item: 'APAR (pemadam)', src: 'data:image/jpeg;base64,AA==' }] };
   ctx.simpanTransisiKerusakan('KR-0101', 'teruskan', 'ADM01');
   assert.equal(punya('admin', 'dilaporkan'), false);
   assert.equal(punya('manajemen', 'diteruskan'), true);
@@ -78,13 +79,13 @@ test('siklus kerusakan memindahkan tugas antarperan, termasuk pengembalian dan p
   assert.equal(punya('admin', 'perbaikan'), true);
   assert.equal(punya('manajemen', 'diteruskan'), false);
   e.login('admin');
-  ctx.simpanTransisiKerusakan('KR-0101', 'ajukanhasil', 'ADM01', { hasil: 'Seal diganti dan APAR dipasang', biaya: 850000 });
+  ctx.simpanTransisiKerusakan('KR-0101', 'ajukanhasil', 'ADM01', { hasil: 'Seal diganti dan APAR dipasang', biaya: 850000, bukti });
   assert.equal(punya('manajemen', 'verifikasi'), true);
   e.login('manajemen');
   ctx.simpanTransisiKerusakan('KR-0101', 'kembalikan', 'MGR01', { alasan: 'Perlu uji kebocoran sekali lagi' });
   assert.equal(punya('admin', 'perbaikan'), true);
   e.login('admin');
-  ctx.simpanTransisiKerusakan('KR-0101', 'ajukanhasil', 'ADM01', { hasil: 'Uji kebocoran selesai dan aman', biaya: 850000 });
+  ctx.simpanTransisiKerusakan('KR-0101', 'ajukanhasil', 'ADM01', { hasil: 'Uji kebocoran selesai dan aman', biaya: 850000, bukti });
   e.login('manajemen');
   ctx.simpanTransisiKerusakan('KR-0101', 'setujui', 'MGR01');
   assert.equal(e.admin().some(a => a.recordId === 'KR-0101'), false);

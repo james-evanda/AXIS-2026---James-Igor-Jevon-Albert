@@ -14,7 +14,6 @@ function tambahBulan(bln, n) { var p = bln.split('-'); var d = new Date(+p[0], +
 function jumlahHari(bln) { var p = bln.split('-'); return new Date(+p[0], +p[1], 0).getDate(); }
 function semuaTanggal(bln) { var a = []; for (var i = 1; i <= jumlahHari(bln); i++) a.push(bln + '-' + duaDigit(i)); return a; }
 function hariKe(iso) { return dariISO(iso).getDay(); }
-function akhirPekan(iso) { var h = hariKe(iso); return h === 0 || h === 6; }
 function rentang(a, b) { var hasil = [], x = a; while (x <= b) { hasil.push(x); x = tambahHari(x, 1); } return hasil; }
 
 var NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -84,7 +83,27 @@ function pill(kunci, teks) {
   var w = WARNA_PILL[kunci] || ['abu', kunci];
   return '<span class="pill ' + w[0] + '">' + aman(teks || w[1]) + '</span>';
 }
+function labelAlat(kode, teks) {
+  return /^EXC(?:-|$)/.test(kode)
+    ? '<span class="indikator-exc">' + aman(teks) + '</span>'
+    : aman(teks);
+}
 function labelStatus(kunci) { return (WARNA_PILL[kunci] || [0, kunci])[1]; }
+
+function labelPosisiKerja(profil) {
+  return profil.posisi ? profil.posisi.nama + (profil.divisi ? ' · ' + profil.divisi.nama : '') : 'Posisi belum ditetapkan';
+}
+
+function opsiPosisiKerja(daftar, semua) {
+  return '<option value="">' + aman(semua) + '</option>' + daftar.filter(Boolean).map(function (item) {
+    return '<option value="' + aman(item.id) + '">' + aman(item.nama) + '</option>';
+  }).join('');
+}
+
+function cocokPosisiKerja(profil, divisiId, posisiId) {
+  return (!divisiId || (profil.divisi && profil.divisi.id === divisiId)) &&
+    (!posisiId || (profil.posisi && profil.posisi.id === posisiId));
+}
 
 // ---------- toast ----------
 function kabari(pesan, jenis) {
@@ -227,11 +246,16 @@ function pantauForm(form, aturan) {
 }
 
 // kecilin foto biar localStorage ga penuh
+function fotoJpegTersimpan(src) {
+  return typeof src === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
+}
+
 function kecilkanFoto(file) {
   return new Promise(function (berhasil, gagal) {
     if (!file || !/^image\//.test(file.type)) { gagal(new Error('File harus foto (JPG atau PNG).')); return; }
     if (file.size > 10 * 1024 * 1024) { gagal(new Error('Ukuran foto maksimal 10 MB.')); return; }
     var baca = new FileReader();
+    baca.onerror = function () { gagal(new Error('Foto tidak bisa dibaca.')); };
     baca.onload = function () {
       var img = new Image();
       img.onload = function () {
@@ -252,14 +276,17 @@ function pasangFoto(idInput, idPratinjau) {
   var input = el(idInput), pv = el(idPratinjau);
   input.addEventListener('change', function () {
     input.dataFoto = null;
+    pv.hidden = true;
+    tandaiSalah(input, '');
     var f = input.files[0];
-    if (!f) { pv.hidden = true; return; }
+    if (!f) return;
     kecilkanFoto(f).then(function (data) {
+      if (input.files[0] !== f) return;
       input.dataFoto = data;
       tandaiSalah(input, '');
       pv.hidden = false;
       pv.innerHTML = '<img src="' + data + '" alt="Pratinjau foto"><span>' + aman(f.name) + '<br><small>' + Math.round(data.length * 0.75 / 1024) + ' KB</small></span>';
-    }).catch(function (err) { tandaiSalah(input, err.message); });
+    }).catch(function (err) { if (input.files[0] === f) tandaiSalah(input, err.message); });
   });
 }
 
@@ -282,7 +309,10 @@ var MENU = {
     ['izin', 'Izin', function (d) { return d.izin.filter(function (x) { return x.status === 'menunggu'; }).length; }],
     ['gaji', 'Gaji', function (d, antrian) { return (antrian || hitungAntrianAdmin(d)).filter(function (item) { return item.jenis === 'gaji'; }).length; }],
     ['armada', 'Armada', function (d) { return d.kerusakan.filter(function (x) { return x.status === 'dilaporkan' || x.status === 'perbaikan'; }).length; }],
-    ['sio', 'SIO operator', function (d) { return d.ajuanSIO.filter(function (x) { return x.status === 'menunggu'; }).length; }],
+    ['sio', 'Sertifikasi', function (d) {
+      return d.ajuanSIO.filter(function (x) { return x.status === 'menunggu'; }).length +
+        (d.dokumenKepatuhan || []).filter(function (x) { return x.statusVerifikasi === 'menunggu'; }).length;
+    }],
     ['kontrak', 'Kontrak', function (d, antrian) { return (antrian || hitungAntrianAdmin(d)).filter(function (item) { return item.jenis === 'laporan'; }).length; }],
     ['audit', 'Jejak audit']
   ],
@@ -293,7 +323,7 @@ var MENU = {
     ['kontrak', 'Kontrak', function (d, antrian) { return (antrian || hitungAntrianManajemen(d)).filter(function (item) { return item.jenis === 'kontrak'; }).length; }],
     ['absensi', 'Absensi'], ['audit', 'Jejak audit'], ['kebijakan', 'Kebijakan']
   ],
-  operator: [['hariini', 'Hari ini', 'rumah'], ['jadwal', 'Jadwal', 'kalender'], ['izin', 'Izin', 'berkas'], ['gaji', 'Gaji', 'dompet'], ['sio', 'SIO', 'sertif']]
+  operator: [['hariini', 'Hari ini', 'rumah'], ['jadwal', 'Jadwal', 'kalender'], ['izin', 'Izin', 'berkas'], ['gaji', 'Gaji', 'dompet'], ['sio', 'Sertifikasi', 'sertif']]
 };
 
 // topbar untuk admin & manajemen

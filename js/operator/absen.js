@@ -1,22 +1,88 @@
 // Absen (operator)
 var sesi = wajibLogin('operator');
 var tanggalFormAbsen = '', mengirimAbsen = false;
+var AKURASI_ABSEN_MAKS = 50;
+var lokasiAbsenLayak = false;
 if (sesi) {
   pasangAtasOperator('hariini');
   judulHalaman('Absen');
   el('kembaliabsen').insertAdjacentHTML('afterbegin', ikon('kiri', 16));
-  el('posabsen').innerHTML = POS_KUMPUL.map(function (pos) {
-    return '<option value="' + aman(pos) + '">' + aman(pos) + '</option>';
-  }).join('');
+  el('ceklokasiabsen').addEventListener('click', cekLokasiAbsen);
   pantauForm(el('formabsen'), aturanAbsen());
   el('formabsen').addEventListener('submit', kirimAbsen);
   tampilFormAbsen();
   setInterval(function () { el('jamabsen').textContent = jamSekarang(); }, 30000);
 }
 
+function mintaPosisiAbsen() {
+  return new Promise(function (resolve, reject) {
+    if (!window.isSecureContext || !navigator.geolocation) {
+      reject(new Error('Pemeriksaan lokasi memerlukan HTTPS atau localhost dan peramban yang mendukung geolokasi.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(resolve, function (err) {
+      var pesan = {
+        1: 'Izin lokasi ditolak. Izinkan akses lokasi di pengaturan peramban, lalu coba lagi.',
+        2: 'Lokasi perangkat tidak tersedia. Aktifkan layanan lokasi, lalu coba lagi.',
+        3: 'Waktu pemeriksaan lokasi habis. Coba lagi.'
+      };
+      reject(new Error(pesan[err.code] || pesan[2]));
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+  });
+}
+
+function periksaLokasiAbsen(posisi, lokasi) {
+  var coords = posisi.coords;
+  var titik = { lintang: coords.latitude, bujur: coords.longitude };
+  var validasi = validasiGeofenceAbsensi(titik, lokasi);
+  if (validasi.jarakMeter === null) {
+    throw new Error(validasi.status === 'posisi_tidak_valid' ? 'Koordinat perangkat tidak valid.' : 'Lokasi pos kumpul tidak tersedia atau tidak aktif.');
+  }
+  tampilPetaAbsen(lokasi, titik);
+  if (!Number.isFinite(coords.accuracy) || coords.accuracy < 0 || coords.accuracy > AKURASI_ABSEN_MAKS) {
+    throw new Error('Lokasi terdeteksi, tetapi akurasinya belum memadai. Coba lagi di area terbuka (maksimal ' + AKURASI_ABSEN_MAKS + ' m).');
+  }
+  var pesan = (validasi.layak ? 'Kamu berada dalam jangkauan pos.' : 'Kamu berada di luar jangkauan pos.') +
+    ' Jarak ' + angka(validasi.jarakMeter) + ' m · radius ' + angka(lokasi.radiusMeter) + ' m · akurasi ±' + angka(coords.accuracy) + ' m.';
+  el('hasillokasiabsen').textContent = pesan;
+  if (!validasi.layak) throw new Error(pesan);
+  return {
+    lokasiId: lokasi.id, lintang: titik.lintang, bujur: titik.bujur,
+    akurasiMeter: coords.accuracy, jarakMeter: validasi.jarakMeter, radiusMeter: lokasi.radiusMeter,
+    status: validasi.status, waktu: posisi.timestamp
+  };
+}
+
+function lokasiPosAbsen() {
+  var op = sesi && cariOperator(sesi.id);
+  if (!op) return null;
+  var id = op.lokasiAbsensiId || 'POS-UTAMA';
+  return daftarLokasiAbsensi().find(function (l) { return l && l.id === id; });
+}
+
+async function cekLokasiAbsen() {
+  var tombol = el('ceklokasiabsen'), hasil = el('hasillokasiabsen');
+  if (tombol.disabled || mengirimAbsen) return;
+  lokasiAbsenLayak = false;
+  el('kirimabsen').disabled = true;
+  tombol.disabled = true;
+  hasil.textContent = 'Mendeteksi lokasi…';
+  try {
+    var lokasi = lokasiPosAbsen();
+    if (!validasiGeofenceAbsensi(lokasi, lokasi).layak) throw new Error('Lokasi pos kumpul tidak tersedia atau tidak aktif.');
+    tampilPetaAbsen(lokasi);
+    periksaLokasiAbsen(await mintaPosisiAbsen(), lokasi);
+    lokasiAbsenLayak = true;
+  } catch (err) {
+    hasil.textContent = err.message;
+  } finally {
+    tombol.disabled = false;
+    el('kirimabsen').disabled = !lokasiAbsenLayak;
+  }
+}
+
 function aturanAbsen() {
   return {
-    pos: function (nilai) { return POS_KUMPUL.indexOf(nilai) < 0 ? 'Pilih pos kumpul yang tersedia.' : ''; },
     siap: function () { return el('siapabsen').checked ? '' : 'Centang pernyataan setelah kamu berada di pos kumpul dan siap bekerja.'; }
   };
 }
@@ -24,7 +90,8 @@ function aturanAbsen() {
 function alasanTidakAbsen(hari) {
   var sel = selJadwal(sesi.id, hari), status = statusHari(sesi.id, hari);
   if (status === 'izin' || status === 'sakit') return 'Izin kamu hari ini sudah disetujui. Kamu tidak perlu absen.';
-  if (sel === 'X') return 'Kamu tidak dijadwalkan hari ini. Periksa status SIO dan hubungi Admin.';
+  if (sel === 'X') return 'Kamu tidak dijadwalkan hari ini. ' +
+    (alasanSertifikasiJadwal(sesi.id, hari) || 'Periksa status SIO dan hubungi Admin.');
   if (sel === 'L') return 'Hari ini jadwal libur kamu. Kamu tidak perlu absen.';
   if (!apakahKerja(sel)) return 'Jadwal hari ini belum tersedia. Hubungi Admin sebelum absen.';
   return '';
@@ -39,6 +106,14 @@ function tampilFormAbsen() {
     (sel === 'C' ? 'bertugas sebagai cadangan.' : 'berangkat dengan unit ' + sel + '.');
   el('jamabsen').textContent = jamSekarang();
   el('formabsen').hidden = !!absen || !!alasan;
+  lokasiAbsenLayak = false;
+  el('kirimabsen').disabled = true;
+  if (!absen && !alasan) {
+    var lokasi = lokasiPosAbsen();
+    el('posabsen').value = lokasi ? lokasi.nama + ', ' + lokasi.proyek : 'Tidak tersedia';
+    el('hasillokasiabsen').textContent = validasiGeofenceAbsensi(lokasi, lokasi).layak ? '' : 'Lokasi pos kumpul tidak tersedia atau tidak aktif.';
+    tampilPetaAbsen(lokasi);
+  }
   el('kirimabsen').hidden = !!absen || !!alasan;
   el('selesaiabsen').hidden = !absen && !alasan;
   status.hidden = !absen && !alasan;
@@ -73,9 +148,9 @@ function tampilRiwayatAbsen() {
     '<p class="kosong">Belum ada riwayat absensi bulan ini.</p>';
 }
 
-function kirimAbsen(e) {
+async function kirimAbsen(e) {
   e.preventDefault();
-  if (mengirimAbsen) return;
+  if (mengirimAbsen || !lokasiAbsenLayak || !cekForm(el('formabsen'), aturanAbsen())) return;
   var aktif = ambilSesi();
   if (!aktif || aktif.id !== sesi.id || aktif.peran !== 'operator') {
     location.href = '../index.html';
@@ -83,7 +158,21 @@ function kirimAbsen(e) {
   }
   mengirimAbsen = true;
   el('kirimabsen').disabled = true;
+  el('ceklokasiabsen').disabled = true;
+  lokasiAbsenLayak = false;
+  el('hasillokasiabsen').textContent = 'Memeriksa ulang lokasi…';
   try {
+    var posisi;
+    try { posisi = await mintaPosisiAbsen(); }
+    catch (err) {
+      el('hasillokasiabsen').textContent = err.message;
+      return;
+    }
+    aktif = ambilSesi();
+    if (!aktif || aktif.id !== sesi.id || aktif.peran !== 'operator') {
+      location.href = '../index.html';
+      return;
+    }
     // Ambil keadaan terbaru agar jadwal, izin, dan absen dari tab lain ikut diperiksa.
     var mentah = localStorage.getItem(KUNCI_DATA);
     if (!mentah) throw new Error('Data demo berubah. Muat ulang halaman sebelum mencoba lagi.');
@@ -104,9 +193,17 @@ function kirimAbsen(e) {
       el('statusabsen').focus();
       return;
     }
+    var lokasi = lokasiPosAbsen(), bukti;
+    el('posabsen').value = lokasi ? lokasi.nama + ', ' + lokasi.proyek : 'Tidak tersedia';
+    try { bukti = periksaLokasiAbsen(posisi, lokasi); }
+    catch (err) {
+      el('hasillokasiabsen').textContent = err.message;
+      return;
+    }
+    lokasiAbsenLayak = true;
     if (!cekForm(el('formabsen'), aturanAbsen())) return;
     var jam = duaDigit(sekarang.getHours()) + ':' + duaDigit(sekarang.getMinutes());
-    var absen = { opId: sesi.id, tanggal: hari, jam: jam, pos: el('posabsen').value,
+    var absen = { opId: sesi.id, tanggal: hari, jam: jam, pos: lokasi.nama + ', ' + lokasi.proyek, buktiLokasi: bukti,
       status: jam > terbaru.kebijakan.jamMasuk ? 'terlambat' : 'hadir' };
     var auditLama = terbaru.audit.slice();
     terbaru.absen.push(absen);
@@ -127,6 +224,7 @@ function kirimAbsen(e) {
     kabari(err instanceof SyntaxError ? 'Data tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.' : err.message, 'gagal');
   } finally {
     mengirimAbsen = false;
-    el('kirimabsen').disabled = false;
+    el('ceklokasiabsen').disabled = false;
+    el('kirimabsen').disabled = !lokasiAbsenLayak;
   }
 }

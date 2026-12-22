@@ -32,3 +32,5 @@
   .filtersio .segmen { width: 100%; }
   .filtersio .kolomcari { max-width: none; }
 }
+#formdokumenkepatuhan .pratinjau[hidden] { display: none; }
+.dokumenkepatuhan .daftar li > span { min-width: 0; overflow-wrap: anywhere; }

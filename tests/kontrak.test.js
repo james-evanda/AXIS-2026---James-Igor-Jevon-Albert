@@ -40,6 +40,30 @@ test('data contoh: laporan cuma berisi orang yang absen di lokasi kontrak, tanpa
   }
 });
 
+test('laporan kontrak mengaitkan bukti lokasi berdasarkan ID setelah pos diganti nama', () => {
+  const e = lingkungan(), d = e.data();
+  const k = d.kontrak.find(x => x.id === T);
+  const pos = d.lokasiAbsensi.find(x => x.id === 'POS-B');
+  pos.nama = 'Pos masuk baru';
+  d.absen = [
+    { opId: 'OP001', tanggal: HARI, jam: '07:00', pos: pos.nama + ', ' + pos.proyek, buktiLokasi: { lokasiId: pos.id } },
+    { opId: 'OP002', tanggal: HARI, jam: '07:01', pos: k.lokasi },
+    { opId: 'OP003', tanggal: HARI, jam: '07:02', pos: k.lokasi, buktiLokasi: { lokasiId: 'POS-C' } },
+  ];
+  const orang = e.ctx.rancangLaporan(k, HARI, d).orang;
+  assert.deepEqual(Array.from(orang, o => o.opId).sort(), ['OP001', 'OP002']);
+  const tabrakan = e.ctx.periksaIsianKontrak(isian({ lokasiId: pos.id, lokasi: pos.nama + ', ' + pos.proyek }), d);
+  assert.match(tabrakan.lokasi, new RegExp(T));
+  e.state.raw = JSON.stringify(d);
+  e.login('ADM01', 'admin');
+  const lokasi = d.lokasiAbsensi.find(x => x.id === 'POS-UTAMA');
+  lokasi.nama = 'Pos workshop baru';
+  e.state.raw = JSON.stringify(d);
+  const hasil = e.ctx.ajukanKontrak(isian({ lokasiId: lokasi.id, lokasi: lokasi.nama + ', ' + lokasi.proyek }));
+  assert.equal(hasil.ok, true);
+  assert.equal(hasil.kontrak.lokasiId, lokasi.id);
+});
+
 test('data lama tanpa kontrak dilengkapi tanpa mengubah isi lainnya; akun partner bisa login', () => {
   const e = lingkungan(), lama = e.data();
   delete lama.kontrak; delete lama.partner; delete lama.laporanHarian;

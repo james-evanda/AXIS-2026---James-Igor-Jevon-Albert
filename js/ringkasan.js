@@ -30,7 +30,7 @@ function ringkasanArmada() {
 
 // rekap bulan berjalan untuk semua operator
 function ringkasanBulan(bulan) {
-  var total = { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alpa: 0, akhirPekan: 0, terjadwal: 0 }, perOp = [];
+  var total = { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alpa: 0, lembur: 0, terjadwal: 0 }, perOp = [];
   ambilData().operator.forEach(function (o) {
     var r = rekapBulan(o.id, bulan);
     Object.keys(total).forEach(function (k) { total[k] += r[k]; });

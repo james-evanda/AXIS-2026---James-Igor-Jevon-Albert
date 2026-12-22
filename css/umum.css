@@ -83,6 +83,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pill.kuning { color: var(--kuning); }
 .pill.merah { color: var(--merah); font-weight: 600; }
 .pill.abu { color: var(--tinta3); }
+.indikator-exc { background: var(--biru-muda); color: var(--biru-tua); border-radius: 3px; padding: 0 2px; }
 
 /* ---------- catatan / peringatan ---------- */
 .catatan { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--garis2); background: var(--putih); font-size: 14px; }
@@ -116,6 +117,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--biru); width: 18px
 .ambilfoto:focus-within { border-color: var(--biru); background: var(--biru-muda); }
 .ada-salah .ambilfoto { border-color: var(--merah); }
 .pratinjau { display: flex; gap: 12px; align-items: center; font-size: 13px; }
+#formhasilperbaikan [hidden] { display: none; }
 .pratinjau img { width: 96px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--garis); }
 
 /* pilihan segmen (tab kecil) */
@@ -218,3 +220,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--biru); width: 18px
   .tabel.bisatumpuk td::before { content: attr(data-label); color: var(--tinta3); font-size: 12.5px; text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.detailtarifgaji { margin-top: 4px; white-space: normal; }
+.detailtarifgaji summary { cursor: pointer; color: var(--biru-tua); }
+.rinciantarifgaji { margin: 8px 0; overflow-wrap: anywhere; }
+.rinciantarifgaji dt { color: var(--tinta2); font-size: 13px; }
+.rinciantarifgaji dd { margin: 0 0 6px; }

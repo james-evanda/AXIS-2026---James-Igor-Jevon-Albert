@@ -12,7 +12,113 @@ var JENIS_ALAT = [
   { kode: 'VR', nama: 'Vibro Roller', model: 'Sakai SV512', unit: 2, operator: 3 }
 ];
 
-var POS_KUMPUL = ['Pos Kumpul Utama, Workshop Cikarang', 'Pos Kumpul B, Gerbang Proyek Tol', 'Pos Kumpul C, Base Camp Quarry'];
+var DIVISI_CONTOH = [
+  { id: 'OPERASIONAL', nama: 'Operasional' },
+  { id: 'MANAJEMEN-SITE', nama: 'Manajemen Site' },
+  { id: 'PENGEBORAN', nama: 'Pengeboran' },
+  { id: 'PEMELIHARAAN', nama: 'Pemeliharaan' }
+];
+
+var POSISI_KERJA_CONTOH = [
+  { id: 'OP-EXC', divisiId: 'OPERASIONAL', nama: 'Operator Excavator', jenisAlat: 'EXC' },
+  { id: 'OP-DT', divisiId: 'OPERASIONAL', nama: 'Pengemudi Dump Truck', jenisAlat: 'DT' },
+  { id: 'OP-BLD', divisiId: 'OPERASIONAL', nama: 'Operator Bulldozer', jenisAlat: 'BLD' },
+  { id: 'OP-WL', divisiId: 'OPERASIONAL', nama: 'Operator Wheel Loader', jenisAlat: 'WL' },
+  { id: 'OP-MG', divisiId: 'OPERASIONAL', nama: 'Operator Motor Grader', jenisAlat: 'MG' },
+  { id: 'OP-VR', divisiId: 'OPERASIONAL', nama: 'Operator Vibro Roller', jenisAlat: 'VR' },
+  { id: 'SITE-MGR', divisiId: 'MANAJEMEN-SITE', nama: 'Manajer Site' },
+  { id: 'SITE-SPV', divisiId: 'MANAJEMEN-SITE', nama: 'Supervisor Site' },
+  { id: 'TRUCK-PUSHER', divisiId: 'MANAJEMEN-SITE', nama: 'Truck Pusher' },
+  { id: 'DRILL-OP', divisiId: 'PENGEBORAN', nama: 'Operator Pengeboran' },
+  { id: 'DRILL-SPV', divisiId: 'PENGEBORAN', nama: 'Supervisor Pengeboran' },
+  { id: 'DRILL-ASST', divisiId: 'PENGEBORAN', nama: 'Asisten Pengeboran' },
+  { id: 'MEKANIK', divisiId: 'PEMELIHARAAN', nama: 'Mekanik Alat Berat' },
+  { id: 'TEKNISI', divisiId: 'PEMELIHARAAN', nama: 'Teknisi Pemeliharaan' }
+];
+
+var JENIS_DOKUMEN_CONTOH = [
+  { id: 'SIO', nama: 'Surat Izin Operator (SIO)', tipePemilik: ['personel'] },
+  { id: 'BNSP', nama: 'Sertifikat Kompetensi BNSP', tipePemilik: ['personel'] },
+  { id: 'K3', nama: 'Sertifikat K3', tipePemilik: ['personel', 'perusahaan'] },
+  { id: 'SILO', nama: 'Surat Izin Layak Operasi (SILO)', tipePemilik: ['alat'] },
+  { id: 'LAINNYA', nama: 'Sertifikasi atau Izin Lainnya', tipePemilik: ['personel', 'alat', 'perusahaan'] }
+];
+
+function salinJenisDokumenContoh() {
+  return JENIS_DOKUMEN_CONTOH.map(function (jenis) {
+    return Object.assign({}, jenis, { tipePemilik: jenis.tipePemilik.slice() });
+  });
+}
+
+function daftarJenisDokumen(data) {
+  return Array.isArray(data.jenisDokumen) ? data.jenisDokumen : salinJenisDokumenContoh();
+}
+
+function buatDokumenKepatuhan(data, isian) {
+  var jenis = isian.jenisId === 'SIO' ? JENIS_DOKUMEN_CONTOH[0] :
+    daftarJenisDokumen(data).find(function (d) { return d && d.id === isian.jenisId; });
+  var pemilik = isian.pemilik;
+  if (!jenis || !pemilik || typeof pemilik.id !== 'string' || !pemilik.id ||
+      !Array.isArray(jenis.tipePemilik) || jenis.tipePemilik.indexOf(pemilik.tipe) < 0) {
+    throw new Error('Jenis dokumen tidak sesuai dengan pemiliknya.');
+  }
+  return {
+    id: isian.id, jenisId: isian.jenisId, pemilik: { tipe: pemilik.tipe, id: pemilik.id },
+    nomor: isian.nomor, penerbit: isian.penerbit || null, terbit: isian.terbit || null,
+    berlakuSampai: isian.berlakuSampai || null, lampiran: isian.lampiran || null,
+    statusVerifikasi: isian.statusVerifikasi || 'menunggu', posisiKerjaId: isian.posisiKerjaId || null,
+    jenisAlat: isian.jenisAlat || null, aktif: isian.aktif === true,
+    dibuat: isian.dibuat || null, diputus: isian.diputus || null, diputusOleh: isian.diputusOleh || null, catatan: isian.catatan || ''
+  };
+}
+
+function daftarDokumenKepatuhan(data) {
+  var dokumen = Array.isArray(data.dokumenKepatuhan) ? data.dokumenKepatuhan.slice() : [];
+  var ajuan = Array.isArray(data.ajuanSIO) ? data.ajuanSIO : [];
+  var operator = Array.isArray(data.operator) ? data.operator : [];
+  function sio(op, asal, id, aktif, status) {
+    return buatDokumenKepatuhan(data, {
+      id: id, jenisId: 'SIO', pemilik: { tipe: 'personel', id: op.id },
+      nomor: asal.nomor, penerbit: asal.penerbit, terbit: asal.terbit, berlakuSampai: asal.sampai,
+      lampiran: asal.foto, aktif: aktif, statusVerifikasi: status,
+      jenisAlat: (asal.nomor || '').split('/')[1] || op.jenis,
+      dibuat: asal.dibuat, diputus: asal.diputus, diputusOleh: asal.diputusOleh, catatan: asal.catatan
+    });
+  }
+  operator.forEach(function (op) {
+    var punya = ajuan.filter(function (a) { return a.opId === op.id; });
+    function cocok(a, asal) { return a.status === 'disetujui' && a.nomor === asal.nomor && a.sampai === asal.sampai; }
+    punya.forEach(function (a) {
+      dokumen.push(sio(op, a, 'SIO-AJUAN-' + a.id, !!op.sio && cocok(a, op.sio), a.status));
+    });
+    if (op.sio && !punya.some(function (a) { return cocok(a, op.sio); })) {
+      dokumen.push(sio(op, op.sio, 'SIO-AKTIF-' + op.id, true, 'tercatat'));
+    }
+    (Array.isArray(op.riwayatSIO) ? op.riwayatSIO : []).forEach(function (lama, i) {
+      if (!punya.some(function (a) { return cocok(a, lama); })) {
+        dokumen.push(sio(op, lama, 'SIO-ARSIP-' + op.id + '-' + i, false, 'tercatat'));
+      }
+    });
+  });
+  return dokumen;
+}
+
+// koordinat dan radius hanya contoh untuk simulasi
+var LOKASI_ABSENSI_CONTOH = [
+  { id: 'POS-UTAMA', nama: 'Pos Kumpul Utama', proyek: 'Workshop Cikarang', lintang: -6.295, bujur: 107.168, radiusMeter: 150, aktif: true, simulasi: true },
+  { id: 'POS-B', nama: 'Pos Kumpul B', proyek: 'Gerbang Proyek Tol', lintang: -6.366, bujur: 107.211, radiusMeter: 200, aktif: true, simulasi: true },
+  { id: 'POS-C', nama: 'Pos Kumpul C', proyek: 'Base Camp Quarry', lintang: -6.425, bujur: 107.266, radiusMeter: 250, aktif: true, simulasi: true }
+];
+var POS_KUMPUL = LOKASI_ABSENSI_CONTOH.map(function (pos) { return pos.nama + ', ' + pos.proyek; });
+
+function salinLokasiAbsensiContoh() {
+  return LOKASI_ABSENSI_CONTOH.map(function (pos) { return Object.assign({}, pos); });
+}
+
+function daftarLokasiAbsensi() {
+  var lokasi = ambilData().lokasiAbsensi;
+  return Array.isArray(lokasi) ? lokasi : salinLokasiAbsensiContoh();
+}
 
 var CHECKLIST = ['Oli mesin', 'Oli hidrolik', 'Air radiator', 'Ban / track', 'Lampu & sein', 'Kaca & spion', 'Klakson & alarm mundur', 'APAR (pemadam)', 'Bucket / attachment', 'Kebocoran oli / solar'];
 
@@ -59,12 +165,24 @@ function acakTetap(seed) {
 
 var dataSekarang = null;
 
+function siapkanPosisiKerja(d) {
+  if (!Array.isArray(d.operator)) return d;
+  if (!Array.isArray(d.divisi)) d.divisi = DIVISI_CONTOH.map(function (divisi) { return Object.assign({}, divisi); });
+  if (!Array.isArray(d.posisiKerja)) d.posisiKerja = POSISI_KERJA_CONTOH.map(function (posisi) { return Object.assign({}, posisi); });
+  d.operator.forEach(function (op) {
+    if (!op || Object.hasOwn(op, 'posisiKerjaId')) return;
+    var posisi = profilPosisiKerja(op, d).posisi;
+    op.posisiKerjaId = posisi ? posisi.id : null;
+  });
+  return d;
+}
+
 function ambilData() {
   if (dataSekarang) return dataSekarang;
   try {
     var mentah = localStorage.getItem(KUNCI_DATA);
     if (mentah) {
-      dataSekarang = JSON.parse(mentah);
+      dataSekarang = siapkanPosisiKerja(JSON.parse(mentah));
       if (!dataSekarang.jadwal[bulanDari(hariIni())]) { buatJadwal(bulanDari(hariIni())); simpanData(); }
       return dataSekarang;
     }
@@ -87,7 +205,7 @@ function simpanAtomik(ubah) {
   var cadangan = ambilData(), terbaru = null;
   try { terbaru = JSON.parse(localStorage.getItem(KUNCI_DATA)); } catch (e) { /* tidak terbaca: pakai salinan cache */ }
   if (!terbaru || !terbaru.operator) terbaru = JSON.parse(JSON.stringify(cadangan));
-  dataSekarang = terbaru;
+  dataSekarang = siapkanPosisiKerja(terbaru);
   try {
     var hasil = ubah(terbaru);
     if (hasil && hasil.ok === false) { dataSekarang = cadangan; return hasil; }
@@ -111,6 +229,42 @@ function resetData() {
 function cariOperator(id) { return ambilData().operator.find(function (o) { return o.id === id; }); }
 function cariUnit(id) { return ambilData().unit.find(function (u) { return u.id === id; }); }
 function namaJenis(kode) { var j = JENIS_ALAT.find(function (x) { return x.kode === kode; }); return j ? j.nama : kode; }
+function profilPosisiKerja(op, data) {
+  var posisi = Array.isArray(data.posisiKerja) ? data.posisiKerja : POSISI_KERJA_CONTOH;
+  var divisi = Array.isArray(data.divisi) ? data.divisi : DIVISI_CONTOH;
+  var jabatan = posisi.find(function (p) {
+    return p && (Object.hasOwn(op, 'posisiKerjaId') ? p.id === op.posisiKerjaId : op.jenis && p.jenisAlat === op.jenis);
+  });
+  var bagian = jabatan && divisi.find(function (d) { return d && d.id === jabatan.divisiId; });
+  return { posisi: jabatan || null, divisi: bagian || null };
+}
+
+function tarifHarianPada(data, op, tanggal) {
+  var profil = profilPosisiKerja(op, data), terbaru = null;
+  if (profil.posisi && profil.divisi && Array.isArray(data.tarifHarian)) {
+    data.tarifHarian.forEach(function (tarif) {
+      if (!tarif || tarif.posisiKerjaId !== profil.posisi.id || tarif.divisiId !== profil.divisi.id ||
+          typeof tarif.mulai !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(tarif.mulai) ||
+          keISO(dariISO(tarif.mulai)) !== tarif.mulai || tarif.mulai > tanggal ||
+          !Number.isSafeInteger(tarif.upahHarian) || tarif.upahHarian < 0) return;
+      if (!terbaru || tarif.mulai > terbaru.mulai) terbaru = tarif;
+    });
+  }
+  return terbaru || { upahHarian: data.kebijakan.upahHarian, mulai: null };
+}
+
+function buktiPemeliharaan(laporan) {
+  var bukti = laporan.bukti || {};
+  return {
+    awal: bukti.awal || {
+      foto: typeof laporan.foto === 'string' && laporan.foto ? [laporan.foto] : [],
+      waktu: null,
+      oleh: null
+    },
+    perbaikan: Array.isArray(bukti.perbaikan) ? bukti.perbaikan : []
+  };
+}
+
 function cariGaji(bulan) { return ambilData().gaji.find(function (g) { return g.bulan === bulan; }) || null; }
 
 // catat ke jejak audit
@@ -152,28 +306,105 @@ function statusSIO(op) {
 
 // ---------- jadwal ----------
 // 7 grup libur, tiap grup libur 2 hari berurutan.
-// tiap minggu liburnya geser 1 hari biar giliran sabtu-minggu adil
+// tiap minggu giliran libur bergeser satu hari
 function mingguKe(iso) { return Math.floor(selisihHari('2023-01-01', iso) / 7); }
 function liburRotasi(urutan, iso) {
   var grup = urutan % 7, m = mingguKe(iso), h = hariKe(iso);
   return h === (grup + m) % 7 || h === (grup + m + 1) % 7;
 }
-// isi sel: kode unit (EXC-01), 'C' = cadangan, 'L' = libur, 'X' = tidak boleh (SIO habis)
+function kendalaSertifikasiJadwal(d, op, tgl, unit) {
+  if (!unit && op.sio.sampai < tgl) return 'SIO operator kedaluwarsa.';
+  var aturan = d.persyaratanSertifikasi;
+  if (!Array.isArray(aturan) || !aturan.length) return '';
+  var posisi = profilPosisiKerja(op, d).posisi;
+  var tipe = unit ? 'alat' : 'personel';
+  var jenis = unit ? unit.jenis : op.jenis;
+  var wajib = new Set();
+  aturan.forEach(function (r) {
+    if ((r.cakupan === 'alat' && r.sasaranId === jenis) ||
+        (!unit && posisi && r.cakupan === 'posisi' && r.sasaranId === posisi.id)) {
+      r.dokumen.forEach(function (p) { if (p.tipePemilik === tipe) wajib.add(p.jenisId); });
+    }
+  });
+  var dokumen = d.dokumenKepatuhan || [], pesan = [];
+  wajib.forEach(function (id) {
+    if (id === 'SIO' && !unit) return;
+    var milik = dokumen.filter(function (dok) {
+      return dok.jenisId === id && dok.pemilik.tipe === tipe && dok.pemilik.id === (unit ? unit.id : op.id) &&
+        (!dok.jenisAlat || dok.jenisAlat === jenis) && (!dok.posisiKerjaId || (posisi && dok.posisiKerjaId === posisi.id));
+    });
+    var sah = milik.filter(function (dok) { return dok.statusVerifikasi === 'disetujui' && dok.aktif !== false; });
+    if (sah.some(function (dok) { return (!dok.terbit || dok.terbit <= tgl) && (!dok.berlakuSampai || dok.berlakuSampai >= tgl); })) return;
+    var nama = daftarJenisDokumen(d).find(function (j) { return j.id === id; });
+    var alasan = sah.some(function (dok) { return dok.berlakuSampai && dok.berlakuSampai < tgl; }) ? 'kedaluwarsa' :
+      sah.length ? 'belum berlaku' : milik.length ? 'belum terverifikasi' : 'belum tersedia';
+    pesan.push((nama ? nama.nama : id) + ' ' + (unit ? unit.id : op.nama) + ' ' + alasan + '.');
+  });
+  return pesan.join(' ');
+}
+
+function pilihUnitBersertifikasi(d, op, tgl, unit) {
+  var tersedia = [], kendala = [];
+  unit.forEach(function (u) {
+    var pesan = kendalaSertifikasiJadwal(d, op, tgl, u);
+    if (pesan) kendala.push(pesan);
+    else tersedia.push(u);
+  });
+  return { tersedia: tersedia, kendala: kendala };
+}
+
+function alasanSertifikasiJadwal(opId, tgl) {
+  var alasan = ambilData().alasanSertifikasiJadwal;
+  return alasan && alasan[tgl] && alasan[tgl][opId] || '';
+}
+
+function catatAlasanSertifikasiJadwal(d, opId, tgl, pesan) {
+  if (pesan) {
+    var semua = d.alasanSertifikasiJadwal || (d.alasanSertifikasiJadwal = {});
+    var perHari = semua[tgl] || (semua[tgl] = {});
+    perHari[opId] = pesan;
+  } else if (d.alasanSertifikasiJadwal && d.alasanSertifikasiJadwal[tgl]) {
+    delete d.alasanSertifikasiJadwal[tgl][opId];
+    if (!Object.keys(d.alasanSertifikasiJadwal[tgl]).length) delete d.alasanSertifikasiJadwal[tgl];
+  }
+}
+
+// isi sel: kode unit (EXC-01), 'C' cadangan, 'L' libur, 'X' terhalang sertifikasi
 function buatJadwal(bulan, simpanYangLewat) {
   var d = dataSekarang, lama = d.jadwal[bulan], hari = hariIni();
   var baru = {};
   d.operator.forEach(function (o) { baru[o.id] = {}; });
   semuaTanggal(bulan).forEach(function (tgl) {
     var stok = {};
-    d.unit.forEach(function (u) { if (u.status === 'siap') (stok[u.jenis] = stok[u.jenis] || []).push(u.id); });
+    d.unit.forEach(function (u) { if (u.status === 'siap') (stok[u.jenis] = stok[u.jenis] || []).push(u); });
     d.operator.forEach(function (o, i) {
       if (simpanYangLewat && lama && tgl < hari) { baru[o.id][tgl] = lama[o.id][tgl]; return; }
+      catatAlasanSertifikasiJadwal(d, o.id, tgl, '');
       if (o.sio.sampai < tgl) { baru[o.id][tgl] = 'X'; return; }
       if (liburRotasi(i, tgl)) { baru[o.id][tgl] = 'L'; return; }
+      var kendala = kendalaSertifikasiJadwal(d, o, tgl);
+      if (kendala) {
+        baru[o.id][tgl] = 'X';
+        catatAlasanSertifikasiJadwal(d, o.id, tgl, kendala);
+        return;
+      }
       var ada = stok[o.jenis] || [];
-      baru[o.id][tgl] = ada.length ? ada.shift() : 'C';
+      var pilihan = pilihUnitBersertifikasi(d, o, tgl, ada);
+      var unit = pilihan.tersedia[0];
+      baru[o.id][tgl] = unit ? unit.id : 'C';
+      if (unit) ada.splice(ada.indexOf(unit), 1);
+      else catatAlasanSertifikasiJadwal(d, o.id, tgl, pilihan.kendala[0]);
     });
   });
+  if (lama && simpanYangLewat && d.lemburJadwal) {
+    d.operator.forEach(function (op) {
+      var tanda = d.lemburJadwal[op.id];
+      if (!tanda) return;
+      Object.keys(tanda).forEach(function (tgl) {
+        if (tgl >= hari && bulanDari(tgl) === bulan && !apakahKerja(baru[op.id][tgl])) delete tanda[tgl];
+      });
+    });
+  }
   d.jadwal[bulan] = baru;
   return baru;
 }
@@ -182,6 +413,11 @@ function selJadwal(opId, tgl) {
   return j && j[opId] ? j[opId][tgl] || null : null;
 }
 function apakahKerja(sel) { return !!sel && sel !== 'L' && sel !== 'X'; }
+
+function jadwalLembur(data, opId, tgl) {
+  var jadwal = data.jadwal[bulanDari(tgl)], tanda = data.lemburJadwal && data.lemburJadwal[opId];
+  return !!(tanda && tanda[tgl] === true && jadwal && jadwal[opId] && apakahKerja(jadwal[opId][tgl]));
+}
 
 // ---------- izin & absen ----------
 function izinPada(opId, tgl) {
@@ -204,12 +440,12 @@ function statusHari(opId, tgl) {
 }
 // rekap satu bulan, cuma hari yang sudah lewat (+ hari ini kalau sudah absen)
 function rekapBulan(opId, bulan) {
-  var r = { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alpa: 0, libur: 0, akhirPekan: 0, terjadwal: 0 };
+  var r = { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alpa: 0, libur: 0, lembur: 0, terjadwal: 0 };
   semuaTanggal(bulan).forEach(function (tgl) {
     var st = statusHari(opId, tgl);
     if (tgl >= hariIni() && st !== 'hadir' && st !== 'terlambat') return;
     if (r[st] !== undefined) r[st]++;
-    if ((st === 'hadir' || st === 'terlambat') && akhirPekan(tgl)) r.akhirPekan++;
+    if ((st === 'hadir' || st === 'terlambat') && jadwalLembur(ambilData(), opId, tgl)) r.lembur++;
     if (['hadir', 'terlambat', 'izin', 'sakit', 'alpa'].indexOf(st) >= 0) r.terjadwal++;
   });
   return r;
@@ -235,6 +471,14 @@ function buatDataContoh() {
   var blnIni = bulanDari(hari), blnLalu = tambahBulan(blnIni, -1);
   var d = {
     versi: 3,
+    // contoh tarif demo, berlaku mulai bulan data dibuat
+    tarifHarian: [
+      { divisiId: 'OPERASIONAL', posisiKerjaId: 'OP-EXC', mulai: blnIni + '-01', upahHarian: 325000 },
+      { divisiId: 'OPERASIONAL', posisiKerjaId: 'OP-DT', mulai: blnIni + '-01', upahHarian: 310000 }
+    ],
+    jenisDokumen: salinJenisDokumenContoh(),
+    dokumenKepatuhan: [],
+    lokasiAbsensi: salinLokasiAbsensiContoh(),
     kebijakan: JSON.parse(JSON.stringify(KEBIJAKAN_AWAL)),
     langkahSIO: LANGKAH_SIO.slice(),
     akun: {
@@ -261,6 +505,7 @@ function buatDataContoh() {
       n++;
     }
   });
+  siapkanPosisiKerja(d);
   // kasus SIO buat demo
   var op = function (i) { return d.operator[i]; };
   op(0).sio.sampai = tambahHari(hari, 20);  // Budi Santoso, segera habis

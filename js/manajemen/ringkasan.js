@@ -58,7 +58,7 @@ function tampilGrafik() {
         '<div class="infobatang" role="tooltip"><b>' + aman(tglLengkap(h.tanggal)) + '</b>' +
         urutan.slice().reverse().map(function (u) { return '<span><i class="' + u[0] + '"></i>' + u[1] + ' <b>' + h[u[0]] + '</b></span>'; }).join('') +
         '<span>Masuk ' + persen + '%</span></div>' +
-        '<small class="' + (akhirPekan(h.tanggal) ? 'sabmin' : '') + '">' + d.getDate() + '/' + (d.getMonth() + 1) + '</small></li>';
+        '<small>' + d.getDate() + '/' + (d.getMonth() + 1) + '</small></li>';
     }).join('') + '</ol>';
 
   el('tabelhadir').innerHTML = tabel(
@@ -86,7 +86,7 @@ function tampilBulan() {
     stat('Tingkat kehadiran', String(r.persenHadir).replace('.', ',') + '%') +
     stat('Terlambat', r.terlambat, r.terlambat ? 'kuning' : '', 'kali') +
     stat('Alpa', r.alpa, r.alpa ? 'merah' : '', 'hari') +
-    stat('Shift akhir pekan', r.akhirPekan, '', 'hari lembur');
+    stat('Shift lembur dihadiri', r.lembur, '', 'hari lembur');
   el('daftartelat').innerHTML = r.seringTelat.length ? r.seringTelat.map(function (x) {
     return '<li><span>' + aman(x.op.nama) + ' <small class="kecil">' + aman(namaJenis(x.op.jenis)) + '</small></span><b>' + x.terlambat + '×</b></li>';
   }).join('') : '<li class="kosong">Belum ada yang terlambat bulan ini.</li>';
@@ -99,7 +99,7 @@ function tampilBiaya() {
     (akhir ? stat('Gaji ' + namaBulan(akhir.bulan), rupiah(akhir.total), '', pill(akhir.status)) : stat('Gaji terakhir', '-', '', 'belum ada yang diajukan')) +
     '</div>' +
     '<ul class="rincianbiaya"><li><span>Upah harian</span><b>' + rupiah(k.upahHarian) + '</b></li>' +
-    '<li><span>Lembur Sabtu dan Minggu</span><b>×' + String(k.pengaliLembur).replace('.', ',') + '</b></li>' +
+    '<li><span>Pengali shift lembur</span><b>×' + String(k.pengaliLembur).replace('.', ',') + '</b></li>' +
     '<li><span>Potongan terlambat</span><b>' + k.potonganTelat + '% upah harian</b></li></ul>' +
     '<a href="kebijakan.html" class="kecil">Ubah di Kebijakan</a>';
   el('isibiaya').innerHTML = isi;

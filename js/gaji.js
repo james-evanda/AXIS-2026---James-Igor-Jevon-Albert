@@ -22,8 +22,6 @@ function hitungGajiBulan(bulan, data, tanggalAcuan) {
     if (!Number.isSafeInteger(hasil) || hasil < 0) throw new Error('Nominal penggajian melampaui batas rupiah yang aman.');
     return hasil;
   }
-  var upahAkhirPekan = nominal(k.upahHarian * k.pengaliLembur);
-  var potonganHarian = nominal(k.upahHarian * k.potonganTelat / 100);
   var kebijakan = { upahHarian: k.upahHarian, pengaliLembur: k.pengaliLembur, potonganTelat: k.potonganTelat, sakitDibayar: k.sakitDibayar };
   var daftarId = new Set();
   data.operator.forEach(function (op) {
@@ -46,20 +44,27 @@ function hitungGajiBulan(bulan, data, tanggalAcuan) {
   });
   var tanggal = semuaTanggal(bulan).filter(function (tgl) { return tgl <= tanggalAcuan; });
   var masalah = [], jadwal = data.jadwal[bulan] || {};
-  var kolomJumlah = ['hariBiasa', 'hariAkhirPekan', 'terlambat', 'izin', 'sakit', 'alpa', 'sakitDibayar', 'tidakMasuk', 'libur', 'nonaktif', 'belum', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'];
+  var kolomJumlah = ['hariBiasa', 'hariLembur', 'terlambat', 'izin', 'sakit', 'alpa', 'sakitDibayar', 'tidakMasuk', 'libur', 'nonaktif', 'belum', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'];
   function ringkasanKosong() {
     var hasil = {};
     kolomJumlah.forEach(function (nama) { hasil[nama] = 0; });
     return hasil;
   }
   var rincian = data.operator.map(function (op) {
-    var baris = Object.assign({ opId: op.id, nama: op.nama || op.id, jenis: op.jenis || '', rincian: [] }, ringkasanKosong());
+    var profil = profilPosisiKerja(op, data);
+    var baris = Object.assign({
+      opId: op.id, nama: op.nama || op.id, jenis: op.jenis || '', rincian: [],
+      posisiKerja: profil.posisi ? profil.posisi.nama : null,
+      divisi: profil.divisi ? profil.divisi.nama : null
+    }, ringkasanKosong());
     tanggal.forEach(function (tgl) {
       var sel = jadwal[op.id] && jadwal[op.id][tgl];
       if (typeof sel !== 'string' || !/^(C|L|X|[A-Z]{2,4}-\d{2,})$/.test(sel)) {
         masalah.push({ opId: op.id, tanggal: tgl, pesan: 'Jadwal tidak tersedia atau tidak valid.' });
         return;
       }
+      var tarif = tarifHarianPada(data, op, tgl), upahHarian = tarif.upahHarian;
+      var upahLembur = nominal(upahHarian * k.pengaliLembur);
       var catatan = absen.get(op.id + ':' + tgl), status, penghasilan = 0, potongan = 0;
       if (!apakahKerja(sel)) status = sel === 'X' ? 'nonaktif' : 'libur';
       else {
@@ -71,19 +76,24 @@ function hitungGajiBulan(bulan, data, tanggalAcuan) {
         status = cuti.length ? (cuti[0].jenis === 'sakit' ? 'sakit' : 'izin') : catatan ? catatan.status : tgl < tanggalAcuan ? 'alpa' : 'belum';
       }
       if (status === 'hadir' || status === 'terlambat') {
-        if (akhirPekan(tgl)) { baris.hariAkhirPekan++; penghasilan = upahAkhirPekan; baris.lembur = nominal(baris.lembur + penghasilan); }
-        else { baris.hariBiasa++; penghasilan = k.upahHarian; baris.upahPokok = nominal(baris.upahPokok + penghasilan); }
-        if (status === 'terlambat') { baris.terlambat++; potongan = potonganHarian; baris.potongan = nominal(baris.potongan + potongan); }
+        if (jadwalLembur(data, op.id, tgl)) { baris.hariLembur++; penghasilan = upahLembur; baris.lembur = nominal(baris.lembur + penghasilan); }
+        else { baris.hariBiasa++; penghasilan = upahHarian; baris.upahPokok = nominal(baris.upahPokok + penghasilan); }
+        if (status === 'terlambat') {
+          baris.terlambat++;
+          potongan = nominal(upahHarian * k.potonganTelat / 100);
+          baris.potongan = nominal(baris.potongan + potongan);
+        }
       } else {
         baris[status]++;
         if (status === 'sakit' && k.sakitDibayar) {
           baris.sakitDibayar++;
-          penghasilan = k.upahHarian;
+          penghasilan = upahHarian;
           baris.upahSakit = nominal(baris.upahSakit + penghasilan);
         } else if (status === 'izin' || status === 'alpa' || status === 'sakit') baris.tidakMasuk++;
       }
       baris.total = nominal(baris.total + penghasilan - potongan);
-      baris.rincian.push({ tanggal: tgl, status: status, penghasilan: penghasilan, potongan: potongan, total: penghasilan - potongan });
+      baris.rincian.push({ tanggal: tgl, status: status, upahHarian: upahHarian, tarifMulai: tarif.mulai,
+        penghasilan: penghasilan, potongan: potongan, total: penghasilan - potongan });
     });
     return baris;
   });
@@ -190,6 +200,10 @@ function ajukanUlangGajiBulan(bulan, idAdmin, rekapDitinjau, revisiDitinjau) {
   return baru;
 }
 
+function kolomHariLembur(baris) {
+  return Object.hasOwn(baris, 'hariLembur') ? 'hariLembur' : 'hariAkhirPekan';
+}
+
 // Validasi snapshot juga dipakai sebelum keputusan, tanpa DOM atau perhitungan ulang.
 function periksaRekapGaji(hasil) {
   var r = hasil && hasil.ringkasan, k = hasil && hasil.kebijakan;
@@ -199,7 +213,7 @@ function periksaRekapGaji(hasil) {
       !Number.isFinite(k.potonganTelat) || k.potonganTelat < 0 || k.potonganTelat > 100 || typeof k.sakitDibayar !== 'boolean') {
     throw new Error('Rekap gaji tidak lengkap atau tidak valid.');
   }
-  var bidang = ['hariBiasa', 'hariAkhirPekan', 'terlambat', 'tidakMasuk', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'];
+  var bidang = ['hariBiasa', kolomHariLembur(r), 'terlambat', 'tidakMasuk', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'];
   var jumlah = {}, id = new Set();
   bidang.forEach(function (nama) { jumlah[nama] = 0; });
   if (!Array.isArray(hasil.rincian) || hasil.rincian.length !== hasil.jumlahOperator) throw new Error('Rincian operator gaji tidak lengkap.');
@@ -304,17 +318,48 @@ function tandaiGajiDibayar(bulan, idAdmin, rekapDitinjau) {
   return g;
 }
 
+function rincianTarifGaji(baris, kebijakan) {
+  var hariLembur = baris[kolomHariLembur(baris)], tarif = new Map();
+  (baris.rincian || []).forEach(function (hari) {
+    var dibayar = hari.status === 'hadir' || hari.status === 'terlambat' || (hari.status === 'sakit' && kebijakan.sakitDibayar);
+    if (!dibayar || !Number.isSafeInteger(hari.upahHarian)) return;
+    var kunci = JSON.stringify([hari.upahHarian, hari.tarifMulai]);
+    if (!tarif.has(kunci)) tarif.set(kunci, { upah: hari.upahHarian, mulai: hari.tarifMulai, hari: 0 });
+    tarif.get(kunci).hari++;
+  });
+  var hariKerja = baris.hariBiasa + hariLembur;
+  var daftar = Array.from(tarif.values()).map(function (t) {
+    return rupiah(t.upah) + ' · ' + t.hari + ' hari (' + (t.mulai ? 'berlaku sejak ' + tglLengkap(t.mulai) : 'tarif umum') + ')';
+  });
+  if (!daftar.length && hariKerja + (baris.sakitDibayar || 0) > 0 && !Object.hasOwn(baris, 'posisiKerja')) {
+    daftar.push(rupiah(kebijakan.upahHarian) + ' · tarif umum tersimpan');
+  }
+  return {
+    posisi: baris.posisiKerja || 'Belum tercatat', divisi: baris.divisi || 'Belum tercatat',
+    hariKerja: hariKerja, tarif: daftar.length ? daftar : ['Belum ada tarif yang tercatat untuk hari dibayar']
+  };
+}
+
+function tampilRincianTarifGaji(baris, kebijakan) {
+  var info = rincianTarifGaji(baris, kebijakan);
+  return '<dl class="rinciantarifgaji"><div><dt>Divisi</dt><dd>' + aman(info.divisi) + '</dd></div>' +
+    '<div><dt>Posisi kerja</dt><dd>' + aman(info.posisi) + '</dd></div>' +
+    '<div><dt>Hari kerja dibayar</dt><dd>' + angka(info.hariKerja) + ' hari</dd></div>' +
+    '<div><dt>Tarif harian</dt><dd>' + info.tarif.map(function (t) { return aman(t); }).join('<br>') + '</dd></div></dl>';
+}
+
 // Tampilan bersama menggunakan angka dari hasil/snapshot, bukan menghitung ulang sumbernya.
 function tampilTabelGaji(hasil, wadah, opsi) {
   opsi = opsi || {};
   periksaRekapGaji(hasil);
-  var kolom = [['Operator'], ['Hari biasa', 'angka'], ['Sab/Min', 'angka'], ['Terlambat', 'angka'], ['Tidak masuk', 'angka'], ['Upah pokok', 'angka'], ['Lembur', 'angka']];
+  var kolom = [['Operator'], ['Hari biasa', 'angka'], ['Hari lembur', 'angka'], ['Terlambat', 'angka'], ['Tidak masuk', 'angka'], ['Upah pokok', 'angka'], ['Lembur', 'angka']];
   if (hasil.kebijakan.sakitDibayar) kolom.push(['Upah sakit', 'angka']);
   kolom.push(['Potongan', 'angka potongantabelgaji'], ['Total', 'angka totaltabelgaji']);
   if (opsi.ringkas) kolom = kolom.slice(0, 5).concat([['Total', 'angka totaltabelgaji']]);
   function sel(r, pertama) {
-    if (opsi.ringkas) return [pertama, String(r.hariBiasa), String(r.hariAkhirPekan), String(r.terlambat), String(r.tidakMasuk), rupiah(r.total)];
-    var isi = [pertama, String(r.hariBiasa), String(r.hariAkhirPekan), String(r.terlambat), String(r.tidakMasuk), rupiah(r.upahPokok), rupiah(r.lembur)];
+    var hariLembur = String(r[kolomHariLembur(r)]);
+    if (opsi.ringkas) return [pertama, String(r.hariBiasa), hariLembur, String(r.terlambat), String(r.tidakMasuk), rupiah(r.total)];
+    var isi = [pertama, String(r.hariBiasa), hariLembur, String(r.terlambat), String(r.tidakMasuk), rupiah(r.upahPokok), rupiah(r.lembur)];
     if (hasil.kebijakan.sakitDibayar) isi.push(rupiah(r.upahSakit));
     isi.push(rupiah(-r.potongan), rupiah(r.total));
     return isi;
@@ -322,7 +367,9 @@ function tampilTabelGaji(hasil, wadah, opsi) {
   var urutan = hasil.rincian.slice().sort(function (a, b) { return b.total - a.total || a.opId.localeCompare(b.opId); });
   if (opsi.ringkas) urutan = urutan.slice(0, 5);
   var baris = urutan.map(function (r) {
-    var isi = sel(r, '<span class="orang"><b>' + aman(r.nama || r.opId) + '</b><small>' + aman(r.opId) + ' · ' + aman(namaJenis(r.jenis)) + '</small></span>');
+    var isi = sel(r, '<span class="orang"><b>' + aman(r.nama || r.opId) + '</b><small>' + aman(r.opId) + ' · ' + aman(namaJenis(r.jenis)) + '</small></span>' +
+      '<details class="detailtarifgaji"><summary>Rincian tarif dan posisi<span class="sembunyi"> ' + aman(r.nama || r.opId) + '</span></summary>' +
+      tampilRincianTarifGaji(r, hasil.kebijakan) + '</details>');
     return isi.map(function (teks, i) { return i ? '<span>' + aman(teks) + '</span>' : teks; });
   });
   wadah.innerHTML = tabel(kolom, baris, 'Belum ada operator untuk periode ini.');
@@ -333,7 +380,7 @@ function tampilTabelGaji(hasil, wadah, opsi) {
   if (opsi.ringkas) hasilTabel.classList.add('tabelringkasgaji');
   var caption = hasilTabel.createCaption();
   caption.className = 'sembunyi';
-  caption.textContent = (opsi.ringkas ? 'Pratinjau maksimal 5 operator. ' : '') + 'Rincian gaji ' + namaBulan(hasil.bulan) + '. Hari biasa dan Sab/Min dihitung terpisah. Tidak masuk adalah hari yang tidak dibayar.';
+  caption.textContent = (opsi.ringkas ? 'Pratinjau maksimal 5 operator. ' : '') + 'Rincian gaji ' + namaBulan(hasil.bulan) + '. Hari biasa dan hari lembur dihitung terpisah. Tidak masuk adalah hari yang tidak dibayar.';
   if (opsi.ringkas) return;
   var total = sel(hasil.ringkasan, 'Total ' + hasil.jumlahOperator + ' operator');
   var footer = hasilTabel.createTFoot().insertRow();

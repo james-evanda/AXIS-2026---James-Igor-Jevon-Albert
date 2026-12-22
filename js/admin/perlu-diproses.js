@@ -136,8 +136,7 @@ function kartuAntrianAdmin(item, data) {
     link = 'armada.html#daftarlaporanarmada';
     label = 'Lihat laporan';
     var namaLaporan = laporan.id + ' · ' + laporan.unitId;
-    tombol = (baru && laporan.foto ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) +
-      '" aria-haspopup="dialog" aria-label="Lihat foto laporan ' + aman(namaLaporan) + '">Lihat foto</button>' : '') +
+    tombol = tombolBuktiPerbaikan(laporan) +
       '<button type="button" class="tombol utama" ' + (baru ? 'data-teruskan-kerusakan' : 'data-hasil-kerusakan') + '="' + aman(laporan.id) +
       '" aria-haspopup="dialog" aria-label="' + aman((baru ? 'Teruskan ke Manajemen' : 'Tandai selesai') + ': ' + namaLaporan) + '">' +
       (baru ? 'Teruskan ke Manajemen' : 'Tandai selesai') + '</button>';

@@ -1,15 +1,25 @@
 // temuan rusak / hilang dari checklist operator langsung jadi laporan kerusakan
 // statusnya "dilaporkan", nanti Admin yang meneruskan ke Manajemen (fitur kerusakan)
 
-function laporanDariTemuan(opId, unitId, cek, tahap, foto) {
+function laporanDariTemuan(opId, unitId, cek, tahap, foto, isianCek) {
   var temuan = ambilTemuan(cek);
   if (!temuan.length) return null;
-  var d = ambilData(), op = cariOperator(opId);
+  var d = ambilData(), op = cariOperator(opId), waktu = Date.now();
+  var fotoTemuan = [];
+  temuan.forEach(function (t) {
+    var src = isianCek && isianCek[t.item] && isianCek[t.item].foto;
+    if (!src || (t.kondisi !== 'rusak' && t.kondisi !== 'hilang')) return;
+    if (!fotoJpegTersimpan(src)) {
+      throw galatPengguna('Foto temuan tidak valid. Pilih ulang foto untuk ' + t.item + '.');
+    }
+    fotoTemuan.push({ item: t.item, src: src });
+  });
   var laporan = {
     id: 'KR-' + String(d.kerusakan.length + 101).padStart(4, '0'),
     unitId: unitId, opId: opId, tanggal: hariIni(),
-    temuan: temuan, foto: foto, status: 'dilaporkan',
-    riwayat: [{ waktu: Date.now(), oleh: op.nama, teks: 'Melaporkan ' + temuan.length + ' temuan saat cek ' + tahap }]
+    temuan: temuan, status: 'dilaporkan',
+    bukti: { awal: { foto: fotoTemuan.length ? fotoTemuan : foto ? [foto] : [], waktu: waktu, oleh: op.id }, perbaikan: [] },
+    riwayat: [{ waktu: waktu, oleh: op.nama, teks: 'Melaporkan ' + temuan.length + ' temuan saat cek ' + tahap }]
   };
   d.kerusakan.unshift(laporan);
   // unit langsung ditandai rusak biar ga dijadwalkan ke orang lain

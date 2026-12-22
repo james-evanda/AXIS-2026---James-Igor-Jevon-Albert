@@ -59,14 +59,12 @@ function kartuPersetujuanKerusakan(item, data) {
   var detail = verifikasi ? 'Biaya ' + rupiah(laporan.biaya) + '. Hasil menunggu verifikasi Manajemen.' :
     'Dilaporkan ' + (op ? op.nama : laporan.opId) + '. Laporan ' + laporan.id + ' diteruskan Admin untuk keputusan perbaikan.';
   var nama = laporan.id + ' · ' + laporan.unitId;
-  var tombol = verifikasi ? '<button type="button" class="tombol kedua" data-kembalikan-kerusakan="' + aman(laporan.id) +
+  var tombol = tombolBuktiPerbaikan(laporan) + (verifikasi ? '<button type="button" class="tombol kedua" data-kembalikan-kerusakan="' + aman(laporan.id) +
     '" aria-haspopup="dialog" aria-label="Kembalikan hasil ' + aman(nama) + '">Kembalikan</button>' +
     '<button type="button" class="tombol utama" data-setujui-kerusakan="' + aman(laporan.id) +
     '" aria-haspopup="dialog" aria-label="Setujui hasil ' + aman(nama) + '">Setujui hasil</button>' :
-    (laporan.foto ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) +
-      '" aria-haspopup="dialog" aria-label="Lihat foto laporan ' + aman(nama) + '">Lihat foto</button>' : '') +
     '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) +
-    '" aria-haspopup="dialog" aria-label="Perintahkan perbaikan ' + aman(nama) + '">Perintahkan perbaikan</button>';
+    '" aria-haspopup="dialog" aria-label="Perintahkan perbaikan ' + aman(nama) + '">Perintahkan perbaikan</button>');
   return kartuAntrian({
     warna: verifikasi ? 'biru' : 'merah',
     kategori: verifikasi ? 'Perbaikan selesai · menunggu verifikasimu' : 'Kerusakan diteruskan Admin · ' + tglLengkap(laporan.tanggal),
@@ -100,11 +98,11 @@ function tampilPersetujuanGaji() {
         '<div class="aksipersetujuangaji"><button type="button" class="tombol kedua" data-tolak-gaji="' + aman(g.bulan) + '" aria-haspopup="dialog" aria-label="Tolak gaji ' + aman(namaBulan(g.bulan)) + ' dengan catatan">Tolak dengan catatan</button>' +
         '<button type="button" class="tombol utama" data-setujui-gaji="' + aman(g.bulan) + '" aria-haspopup="dialog" aria-label="Setujui gaji ' + aman(namaBulan(g.bulan)) + '">Setujui gaji</button></div></div>' +
         '<dl class="angkagaji"><div><dt>Upah hari biasa</dt><dd>' + aman(rupiah(r.upahPokok)) + '</dd></div>' +
-        '<div><dt>Lembur Sabtu–Minggu (×' + aman(String(k.pengaliLembur).replace('.', ',')) + ')</dt><dd>' + aman(rupiah(r.lembur)) + '</dd></div>' +
+        '<div><dt>Lembur (×' + aman(String(k.pengaliLembur).replace('.', ',')) + ')</dt><dd>' + aman(rupiah(r.lembur)) + '</dd></div>' +
         '<div><dt>Potongan terlambat (' + aman(k.potonganTelat) + '%)</dt><dd>' + aman(rupiah(-r.potongan)) + '</dd></div>' +
         '<div><dt>Hari tidak dibayar</dt><dd>' + aman(r.tidakMasuk) + ' hari</dd></div>' +
         (k.sakitDibayar ? '<div><dt>Upah sakit</dt><dd>' + aman(rupiah(r.upahSakit)) + '</dd></div>' : '') + '</dl>' +
-        '<p class="petunjuk kebijakangaji" id="' + petunjuk + '">Upah harian ' + aman(rupiah(k.upahHarian)) + ' · Sakit ' + (k.sakitDibayar ? 'dibayar sesuai upah dasar' : 'tidak dibayar') + '. Angka berasal dari pengajuan tersimpan.</p>' +
+        '<p class="petunjuk kebijakangaji" id="' + petunjuk + '">Tarif umum ' + aman(rupiah(k.upahHarian)) + ' · Sakit ' + (k.sakitDibayar ? 'dibayar sesuai upah dasar' : 'tidak dibayar') + '. Angka berasal dari pengajuan tersimpan.</p>' +
         '<div class="pratinjaugajimanajemen"></div><details class="rincianpersetujuangaji"><summary>Lihat rincian ' + aman(g.jumlahOperator) + ' operator</summary><div class="tabelpersetujuangaji"></div></details>';
       tampilTabelGaji(g, kartu.querySelector('.pratinjaugajimanajemen'), { ringkas: true, petunjuk: petunjuk });
       tampilTabelGaji(g, kartu.querySelector('.tabelpersetujuangaji'), { petunjuk: petunjuk });
