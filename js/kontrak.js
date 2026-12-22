@@ -367,16 +367,44 @@ function putuskanKontrak(id, setuju, catatan, versi) {
 
 // ---------- data contoh ----------
 // dipanggil dengan data yang sudah ada, jadi absen dan jadwalnya ikut dipakai.
+// identitas dan kontak perusahaan ini hanya untuk simulasi
+var PARTNER_CONTOH = [
+  { id: 'PTN01', perusahaan: 'PT Tol Cipta Nusantara', nama: 'Dewi Lestari', jabatan: 'Site Manager',
+    industri: 'Konstruksi jalan', alamat: 'Kawasan Proyek Tol Blok B (simulasi)', emailKontak: 'tol@example.com', teleponKontak: '+1 202-555-0101', statusKemitraan: 'aktif' },
+  { id: 'PTN02', perusahaan: 'PT Batu Andalan Quarry', nama: 'Farhan Akbar', jabatan: 'Kepala Tambang',
+    industri: 'Pertambangan batu', alamat: 'Kawasan Quarry Blok C (simulasi)', emailKontak: 'quarry@example.com', teleponKontak: '+1 202-555-0102', statusKemitraan: 'aktif' },
+  { id: 'PTN03', perusahaan: 'PT Griya Cikarang Utama', nama: 'Maya Puspita', jabatan: 'Manajer Proyek',
+    industri: 'Pengembangan properti', alamat: 'Kawasan Perumahan Blok C (simulasi)', emailKontak: 'griya@example.com', teleponKontak: '+1 202-555-0103', statusKemitraan: 'prospek' }
+];
+
 // balikin true kalau ada yang ditambahkan
 function lengkapiDataKontrak(d) {
-  if (d.kontrak && d.partner && d.laporanHarian) return false;
+  var baru = !Array.isArray(d.partner);
+  if (baru) {
+    d.partner = PARTNER_CONTOH.map(function (p) { return Object.assign({}, p, { dibuat: hariIni() }); });
+  }
+  var berubah = baru;
+  d.partner.forEach(function (p) {
+    var demo = PARTNER_CONTOH.find(function (contoh) { return contoh.id === p.id && contoh.perusahaan === p.perusahaan; });
+    var tambahan = {
+      industri: demo ? demo.industri : null, alamat: demo ? demo.alamat : null,
+      kontak: p.nama || null, emailKontak: demo ? demo.emailKontak : null,
+      teleponKontak: demo ? demo.teleponKontak : null, statusKemitraan: demo ? demo.statusKemitraan : 'belum_ditetapkan',
+      dibuat: null, simulasi: !!demo
+    };
+    Object.keys(tambahan).forEach(function (k) {
+      if (Object.hasOwn(p, k)) return;
+      p[k] = tambahan[k];
+      berubah = true;
+    });
+  });
+  if (Array.isArray(d.kontrak) || Array.isArray(d.laporanHarian) || !baru) {
+    if (!Array.isArray(d.kontrak)) { d.kontrak = []; berubah = true; }
+    if (!Array.isArray(d.laporanHarian)) { d.laporanHarian = []; berubah = true; }
+    return berubah;
+  }
   var hari = hariIni(), awal = tambahBulan(bulanDari(hari), -1) + '-01', sehari = 86400000;
   var admin = d.akun.admin.nama, mgr = d.akun.manajemen.nama;
-  d.partner = [
-    { id: 'PTN01', perusahaan: 'PT Tol Cipta Nusantara', nama: 'Dewi Lestari', jabatan: 'Site Manager' },
-    { id: 'PTN02', perusahaan: 'PT Batu Andalan Quarry', nama: 'Farhan Akbar', jabatan: 'Kepala Tambang' },
-    { id: 'PTN03', perusahaan: 'PT Griya Cikarang Utama', nama: 'Maya Puspita', jabatan: 'Manajer Proyek' }
-  ];
   function kontrak(nomor, partnerId, proyek, lokasi, mulai, sampai, kebutuhan, status) {
     var dibuat = dariISO(mulai < hari ? tambahHari(mulai, -7) : hari).getTime() - (status === 'diajukan' ? sehari : 0);
     var riwayat = [{ waktu: dibuat, oleh: admin, teks: 'Mengajukan kontrak' }];

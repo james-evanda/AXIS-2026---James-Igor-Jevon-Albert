@@ -76,6 +76,30 @@ test('data lama tanpa kontrak dilengkapi tanpa mengubah isi lainnya; akun partne
   assert.equal(e.ctx.halamanAwal('partner'), 'partner/persetujuan.html');
 });
 
+test('profil perusahaan partner melengkapi data lama tanpa mengganti akun dan riwayat kontrak', () => {
+  const e = lingkungan(), d = e.data();
+  assert.ok(d.partner.every(p => p.simulasi && p.emailKontak.endsWith('@example.com') && p.dibuat === HARI));
+  d.partner[0] = { id: 'PTN01', perusahaan: d.partner[0].perusahaan, nama: 'Kontak lama', jabatan: 'Site Manager', emailKontak: 'tersimpan@example.com' };
+  d.partner.push({ id: 'PTN99', perusahaan: 'Perusahaan tersimpan', nama: 'Kontak tersimpan' });
+  const sebelum = JSON.parse(JSON.stringify(d));
+  e.state.raw = JSON.stringify(d);
+  e.ctx.dataSekarang = null;
+  e.ctx.dataKontrak();
+  const setelah = e.data(), profil = setelah.partner[0];
+  assert.equal(profil.id, 'PTN01');
+  assert.equal(profil.nama, 'Kontak lama');
+  assert.equal(profil.kontak, 'Kontak lama');
+  assert.equal(profil.emailKontak, 'tersimpan@example.com');
+  assert.equal(profil.industri, 'Konstruksi jalan');
+  assert.equal(profil.dibuat, null);
+  assert.equal(setelah.partner.at(-1).simulasi, false);
+  assert.equal(setelah.partner.at(-1).alamat, null);
+  assert.deepEqual(setelah.kontrak, sebelum.kontrak);
+  assert.deepEqual(setelah.laporanHarian, sebelum.laporanHarian);
+  assert.equal(e.ctx.lengkapiDataKontrak(setelah), false);
+  assert.equal(e.ctx.cekLogin('ptn01', 'demo2026').sesi.id, 'PTN01');
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];
