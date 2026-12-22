@@ -106,6 +106,32 @@ test('tarif harian mengikuti tanggal berlaku dan memakai upah global jika belum 
   assert.equal(e.state.writes, 0);
 });
 
+test('manajemen mengatur tarif efektif dengan audit tanpa mengubah snapshot gaji', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const tarif = { divisiId: 'OPERASIONAL', posisiKerjaId: 'OP-EXC', mulai: '2027-01-01', upahHarian: 350000 };
+  d.gaji = [{ bulan: '2026-11', status: 'dibayar', total: 300000 }];
+  e.state.raw = JSON.stringify(d);
+  const sebelum = e.state.raw;
+  assert.throws(() => c.simpanTarifHarian(tarif, null, 'MGR01'), /Sesi Manajemen/);
+  e.login('manajemen');
+  for (const invalid of [{ divisiId: 'PEMELIHARAAN' }, { mulai: '2027-02-30' }, { upahHarian: 350000.5 }]) {
+    assert.throws(() => c.simpanTarifHarian({ ...tarif, ...invalid }, null, 'MGR01'));
+  }
+  e.state.gagal = true;
+  assert.throws(() => c.simpanTarifHarian(tarif, null, 'MGR01'), /belum tersimpan/);
+  assert.equal(e.state.raw, sebelum);
+  e.state.gagal = false;
+  assert.equal(c.simpanTarifHarian(tarif, null, 'MGR01').ok, true);
+  assert.match(e.data().audit[0].teks, /2027-01-01: Rp325\.000 → Rp350\.000/);
+  assert.throws(() => c.simpanTarifHarian(tarif, null, 'MGR01'), /sudah ada atau berubah/);
+  assert.equal(c.simpanTarifHarian({ ...tarif, upahHarian: 360000 }, 350000, 'MGR01').ok, true);
+  const hasil = e.data();
+  assert.match(hasil.audit[0].teks, /2027-01-01: Rp350\.000 → Rp360\.000/);
+  assert.deepEqual(hasil.gaji, d.gaji);
+  assert.deepEqual(hasil.kebijakan, d.kebijakan);
+  assert.equal(e.state.writes, 2);
+});
+
 test('posisi kerja operator lama dipetakan tanpa mengubah penugasan, SIO, atau riwayat', () => {
   const e = lingkungan(), c = e.ctx, lama = e.data();
   const awal = lama.operator;

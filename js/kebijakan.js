@@ -9,6 +9,40 @@ var BATAS_KEBIJAKAN = {
   potonganTelat: { min: 0, maks: 100 }
 };
 
+function simpanTarifHarian(tarif, sebelumnya, idManajemen) {
+  return simpanAtomik(function (data) {
+    var sesi = ambilSesi(), akun = data.akun.manajemen;
+    if (!sesi || sesi.peran !== 'manajemen' || sesi.id !== idManajemen || akun.id !== idManajemen) {
+      throw galatPengguna('Sesi Manajemen tidak aktif.');
+    }
+    var divisi = data.divisi.find(function (d) { return d.id === tarif.divisiId; });
+    var posisi = data.posisiKerja.find(function (p) { return p.id === tarif.posisiKerjaId && p.divisiId === tarif.divisiId; });
+    if (!divisi || !posisi) throw galatPengguna('Pilih posisi kerja dari divisi yang sesuai.');
+    if (typeof tarif.mulai !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(tarif.mulai) || keISO(dariISO(tarif.mulai)) !== tarif.mulai) {
+      throw galatPengguna('Isi tanggal mulai berlaku yang valid.');
+    }
+    var batas = BATAS_KEBIJAKAN.upahHarian;
+    if (!Number.isSafeInteger(tarif.upahHarian) || tarif.upahHarian < batas.min || tarif.upahHarian > batas.maks) {
+      throw galatPengguna('Isi tarif antara ' + rupiah(batas.min) + ' dan ' + rupiah(batas.maks) + '.');
+    }
+    var daftar = Array.isArray(data.tarifHarian) ? data.tarifHarian : [];
+    var lama = daftar.find(function (t) {
+      return t.divisiId === divisi.id && t.posisiKerjaId === posisi.id && t.mulai === tarif.mulai;
+    });
+    if ((lama ? lama.upahHarian : null) !== sebelumnya) {
+      throw galatPengguna('Tarif pada tanggal ini sudah ada atau berubah. Muat ulang lalu pilih tarif dari daftar.');
+    }
+    if (lama && lama.upahHarian === tarif.upahHarian) return { ok: false, pesan: 'Belum ada yang diubah.' };
+    var upahLama = tarifHarianPada(data, { posisiKerjaId: posisi.id }, tarif.mulai).upahHarian;
+    if (lama) lama.upahHarian = tarif.upahHarian;
+    else daftar.push({ divisiId: divisi.id, posisiKerjaId: posisi.id, mulai: tarif.mulai, upahHarian: tarif.upahHarian });
+    data.tarifHarian = daftar;
+    catat(akun.nama, 'manajemen', 'Mengubah tarif harian ' + divisi.nama + ' · ' + posisi.nama +
+      ' mulai ' + tarif.mulai + ': ' + rupiah(upahLama) + ' → ' + rupiah(tarif.upahHarian));
+    return { ok: true };
+  });
+}
+
 // "1,5" atau "1.5" -> 1.5, "300.000" -> 300000
 function bacaAngka(teks, desimal) {
   teks = String(teks).trim().replace(/\s/g, '');

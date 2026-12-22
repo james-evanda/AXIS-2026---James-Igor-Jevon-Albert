@@ -6,6 +6,69 @@ if (sesi) {
   pasangFormKebijakan();
   pasangFormLokasiAbsensi();
   pasangFormPersyaratanSertifikasi();
+  pasangFormTarifHarian();
+}
+
+function pasangFormTarifHarian() {
+  var form = el('formtarifharian'), divisi = el('divisitarif'), posisi = el('posisitarif'), mulai = el('mulaitarif');
+  var nominal = el('nominaltarif'), filter = el('filterdivisitarif'), cari = el('caritarif'), wadah = el('daftartarifharian');
+  var d = ambilData(), sebelumnya = null, baris = [];
+  divisi.innerHTML = opsiPosisiKerja(d.divisi, 'Pilih divisi');
+  filter.innerHTML = opsiPosisiKerja(d.divisi, 'Semua divisi');
+  function isiPosisi() {
+    posisi.innerHTML = opsiPosisiKerja(d.posisiKerja.filter(function (p) { return p.divisiId === divisi.value; }), 'Pilih posisi');
+  }
+  function batalEdit() {
+    sebelumnya = null;
+    divisi.disabled = posisi.disabled = mulai.readOnly = false;
+  }
+  function tampil() {
+    var data = ambilData(), kata = cari.value.trim().toLowerCase();
+    baris = (data.tarifHarian || []).filter(function (t) {
+      var p = d.posisiKerja.find(function (x) { return x.id === t.posisiKerjaId && x.divisiId === t.divisiId; });
+      return p && (!filter.value || filter.value === t.divisiId) && p.nama.toLowerCase().includes(kata);
+    }).sort(function (a, b) { return b.mulai.localeCompare(a.mulai); });
+    wadah.innerHTML = tabel([['Divisi'], ['Posisi kerja'], ['Mulai berlaku'], ['Tarif harian'], ['Aksi']], baris.map(function (t, i) {
+      return [aman(d.divisi.find(function (x) { return x.id === t.divisiId; }).nama),
+        aman(d.posisiKerja.find(function (x) { return x.id === t.posisiKerjaId; }).nama),
+        aman(tglLengkap(t.mulai)), rupiah(t.upahHarian),
+        '<button type="button" class="tombol tautan" data-edit-tarif="' + i + '">Ubah tarif</button>'];
+    }), 'Tidak ada tarif untuk filter ini.');
+  }
+  divisi.addEventListener('change', isiPosisi);
+  filter.addEventListener('change', tampil);
+  cari.addEventListener('input', tampil);
+  form.addEventListener('reset', function () {
+    batalEdit();
+    posisi.innerHTML = opsiPosisiKerja([], 'Pilih posisi');
+  });
+  wadah.addEventListener('click', function (e) {
+    var tombol = e.target.closest('[data-edit-tarif]');
+    if (!tombol) return;
+    var t = baris[Number(tombol.dataset.editTarif)];
+    divisi.value = t.divisiId;
+    isiPosisi();
+    posisi.value = t.posisiKerjaId;
+    mulai.value = t.mulai;
+    nominal.value = t.upahHarian;
+    sebelumnya = t.upahHarian;
+    divisi.disabled = posisi.disabled = mulai.readOnly = true;
+    nominal.focus();
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    try {
+      var hasil = simpanTarifHarian({
+        divisiId: divisi.value, posisiKerjaId: posisi.value, mulai: mulai.value, upahHarian: bacaAngka(nominal.value)
+      }, sebelumnya, sesi.id);
+      if (!hasil.ok) { kabari(hasil.pesan); return; }
+      form.reset();
+      tampil();
+      kabari('Tarif harian disimpan.');
+    } catch (err) { kabari(err.message, 'gagal'); }
+  });
+  isiPosisi();
+  tampil();
 }
 
 function pasangFormPersyaratanSertifikasi() {
