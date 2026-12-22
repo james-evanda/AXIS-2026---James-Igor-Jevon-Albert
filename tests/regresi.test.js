@@ -30,6 +30,30 @@ function lingkungan() {
 const pribadi = { jenis: 'pribadi', mulai: '2026-12-16', sampai: '2026-12-16', alasan: 'Acara keluarga untuk pengujian.', surat: null };
 const foto = 'data:image/jpeg;base64,AA==';
 
+test('lokasi absensi contoh terstruktur dan data lama tetap terbaca tanpa penulisan', () => {
+  const e = lingkungan(), c = e.ctx, lama = e.data();
+  const lokasi = lama.lokasiAbsensi;
+  assert.equal(lokasi.length, 3);
+  assert.equal(new Set(lokasi.map(pos => pos.id)).size, lokasi.length);
+  assert.deepEqual(lokasi.map(pos => pos.nama + ', ' + pos.proyek), Array.from(c.POS_KUMPUL));
+  assert.ok(lokasi.every(pos => Number.isFinite(pos.lintang) && Number.isFinite(pos.bujur) &&
+    pos.radiusMeter > 0 && pos.aktif === true && pos.simulasi === true));
+
+  delete lama.lokasiAbsensi;
+  const sebelum = JSON.stringify(lama);
+  e.state.raw = sebelum;
+  c.dataSekarang = null;
+  assert.equal(JSON.stringify(c.daftarLokasiAbsensi()), JSON.stringify(lokasi));
+  assert.equal(JSON.stringify(c.ambilData().absen), JSON.stringify(lama.absen));
+  assert.equal(e.state.raw, sebelum);
+  assert.equal(e.state.writes, 0);
+
+  lama.lokasiAbsensi = [{ ...lokasi[0], aktif: false, radiusMeter: 300 }];
+  e.state.raw = JSON.stringify(lama);
+  c.dataSekarang = null;
+  assert.equal(JSON.stringify(c.daftarLokasiAbsensi()), JSON.stringify(lama.lokasiAbsensi));
+});
+
 test('izin: write gagal mempertahankan data/cache; retry satu record dan audit terbaru tetap ada', () => {
   const e = lingkungan(), { ctx: c, state: s } = e;
   const before = s.raw, cache = JSON.stringify(c.dataSekarang);

@@ -12,7 +12,22 @@ var JENIS_ALAT = [
   { kode: 'VR', nama: 'Vibro Roller', model: 'Sakai SV512', unit: 2, operator: 3 }
 ];
 
-var POS_KUMPUL = ['Pos Kumpul Utama, Workshop Cikarang', 'Pos Kumpul B, Gerbang Proyek Tol', 'Pos Kumpul C, Base Camp Quarry'];
+// koordinat dan radius hanya contoh untuk simulasi
+var LOKASI_ABSENSI_CONTOH = [
+  { id: 'POS-UTAMA', nama: 'Pos Kumpul Utama', proyek: 'Workshop Cikarang', lintang: -6.295, bujur: 107.168, radiusMeter: 150, aktif: true, simulasi: true },
+  { id: 'POS-B', nama: 'Pos Kumpul B', proyek: 'Gerbang Proyek Tol', lintang: -6.366, bujur: 107.211, radiusMeter: 200, aktif: true, simulasi: true },
+  { id: 'POS-C', nama: 'Pos Kumpul C', proyek: 'Base Camp Quarry', lintang: -6.425, bujur: 107.266, radiusMeter: 250, aktif: true, simulasi: true }
+];
+var POS_KUMPUL = LOKASI_ABSENSI_CONTOH.map(function (pos) { return pos.nama + ', ' + pos.proyek; });
+
+function salinLokasiAbsensiContoh() {
+  return LOKASI_ABSENSI_CONTOH.map(function (pos) { return Object.assign({}, pos); });
+}
+
+function daftarLokasiAbsensi() {
+  var lokasi = ambilData().lokasiAbsensi;
+  return Array.isArray(lokasi) ? lokasi : salinLokasiAbsensiContoh();
+}
 
 var CHECKLIST = ['Oli mesin', 'Oli hidrolik', 'Air radiator', 'Ban / track', 'Lampu & sein', 'Kaca & spion', 'Klakson & alarm mundur', 'APAR (pemadam)', 'Bucket / attachment', 'Kebocoran oli / solar'];
 
@@ -232,6 +247,7 @@ function buatDataContoh() {
   var blnIni = bulanDari(hari), blnLalu = tambahBulan(blnIni, -1);
   var d = {
     versi: 3,
+    lokasiAbsensi: salinLokasiAbsensiContoh(),
     kebijakan: JSON.parse(JSON.stringify(KEBIJAKAN_AWAL)),
     langkahSIO: LANGKAH_SIO.slice(),
     akun: {
