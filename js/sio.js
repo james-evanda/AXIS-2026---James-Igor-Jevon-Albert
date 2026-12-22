@@ -2,6 +2,84 @@
 
 var POLA_NOMOR_SIO = /^SIO\/[A-Z]{2,4}\/\d{4}\/\d{3,6}$/;
 
+function pemilikPengajuanDokumen(data, sesi, jenis) {
+  if (sesi.peran === 'operator' && jenis.tipePemilik.indexOf('personel') >= 0) {
+    return data.operator.filter(function (op) { return op.id === sesi.id; }).map(function (op) {
+      return { tipe: 'personel', id: op.id, nama: op.nama };
+    });
+  }
+  if (sesi.peran !== 'admin' || sesi.id !== data.akun.admin.id) return [];
+  var pemilik = [];
+  if (jenis.tipePemilik.indexOf('alat') >= 0) {
+    pemilik = data.unit.map(function (u) { return { tipe: 'alat', id: u.id, nama: u.id + ' · ' + u.model }; });
+  }
+  if (jenis.tipePemilik.indexOf('perusahaan') >= 0) pemilik.push({ tipe: 'perusahaan', id: 'ALBERA', nama: 'ALBERA' });
+  return pemilik;
+}
+
+function dokumenUntukSesi(data, sesi) {
+  if (sesi.peran === 'admin' && sesi.id === data.akun.admin.id) return daftarDokumenKepatuhan(data);
+  if (sesi.peran !== 'operator') return [];
+  return daftarDokumenKepatuhan(data).filter(function (dok) {
+    return dok.pemilik.tipe === 'personel' && dok.pemilik.id === sesi.id;
+  });
+}
+
+function kirimDokumenKepatuhan(sesi, isian) {
+  return simpanAtomik(function (data) {
+    var aktif = ambilSesi();
+    if (!aktif || aktif.id !== sesi.id || aktif.peran !== sesi.peran) throw galatPengguna('Sesi pengguna sudah berubah.');
+    var jenis = daftarJenisDokumen(data).find(function (j) { return j && j.id === isian.jenisId; });
+    if (!jenis || jenis.id === 'SIO') throw galatPengguna('Pilih jenis dokumen yang tersedia. Gunakan formulir pembaruan untuk SIO.');
+    var pemilik = pemilikPengajuanDokumen(data, aktif, jenis).find(function (p) { return p.id === isian.pemilikId; });
+    if (!pemilik) throw galatPengguna('Pemilik dokumen tidak tersedia untuk akun ini.');
+
+    var nomor = isian.nomor.trim(), penerbit = isian.penerbit.trim();
+    function tanggalValid(tgl) { return /^\d{4}-\d{2}-\d{2}$/.test(tgl) && keISO(dariISO(tgl)) === tgl; }
+    if (!nomor || nomor.length > 80 || !penerbit || penerbit.length > 120 ||
+        !tanggalValid(isian.terbit) || isian.terbit > hariIni() ||
+        (isian.berlakuSampai && (!tanggalValid(isian.berlakuSampai) || isian.berlakuSampai < isian.terbit))) {
+      throw galatPengguna('Periksa nomor, penerbit, tanggal terbit, dan tanggal berlaku dokumen.');
+    }
+    if (!fotoJpegTersimpan(isian.lampiran)) throw galatPengguna('Unggah foto dokumen yang valid.');
+    var daftar = Array.isArray(data.dokumenKepatuhan) ? data.dokumenKepatuhan : [];
+    if (daftar.some(function (dok) {
+      return dok.jenisId === jenis.id && dok.pemilik.tipe === pemilik.tipe && dok.pemilik.id === pemilik.id &&
+        dok.nomor.toLowerCase() === nomor.toLowerCase() && dok.statusVerifikasi !== 'ditolak';
+    })) throw galatPengguna('Nomor dokumen ini sudah tercatat untuk pemilik tersebut.');
+    var op = pemilik.tipe === 'personel' ? cariOperator(pemilik.id) : null;
+    var unit = pemilik.tipe === 'alat' ? cariUnit(pemilik.id) : null;
+    var waktu = Date.now();
+    var dok = buatDokumenKepatuhan(data, {
+      id: 'DK-' + waktu.toString(36) + '-' + (daftar.length + 1), jenisId: jenis.id, pemilik: pemilik,
+      nomor: nomor, penerbit: penerbit, terbit: isian.terbit, berlakuSampai: isian.berlakuSampai,
+      lampiran: isian.lampiran, posisiKerjaId: op && op.posisiKerjaId, jenisAlat: unit ? unit.jenis : op && op.jenis,
+      dibuat: waktu
+    });
+    data.dokumenKepatuhan = daftar.concat(dok);
+    catat(op ? op.nama : data.akun.admin.nama, aktif.peran, 'Mengajukan dokumen ' + jenis.nama + ' ' + nomor + ' untuk ' + pemilik.id);
+    return dok;
+  });
+}
+
+function putuskanDokumenKepatuhan(id, setuju, alasan) {
+  return simpanAtomik(function (data) {
+    var sesi = ambilSesi(), admin = data.akun.admin;
+    if (!sesi || sesi.peran !== 'admin' || sesi.id !== admin.id) throw galatPengguna('Sesi Admin tidak aktif.');
+    var dok = (data.dokumenKepatuhan || []).find(function (d) { return d.id === id; });
+    if (!dok || dok.jenisId === 'SIO' || dok.statusVerifikasi !== 'menunggu') throw galatPengguna('Dokumen sudah diproses atau tidak tersedia.');
+    if (!setuju && (typeof alasan !== 'string' || alasan.trim().length < 5)) throw galatPengguna('Isi alasan penolakan minimal 5 karakter.');
+    dok.statusVerifikasi = setuju ? 'disetujui' : 'ditolak';
+    dok.aktif = setuju;
+    dok.catatan = setuju ? '' : alasan.trim();
+    dok.diputus = Date.now();
+    dok.diputusOleh = admin.id;
+    catat(admin.nama, 'admin', (setuju ? 'Memverifikasi dokumen ' : 'Menolak dokumen ') +
+      dok.nomor + ' untuk ' + dok.pemilik.id + (dok.catatan ? ': ' + dok.catatan : ''));
+    return dok;
+  });
+}
+
 // ringkasan SIO satu operator buat ditampilkan
 function infoSIO(op) {
   var sisa = selisihHari(hariIni(), op.sio.sampai);

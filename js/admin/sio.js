@@ -1,11 +1,13 @@
 // SIO operator (admin)
 var sesi = wajibLogin('admin');
 var filterSIO = '';
+var tampilDokumenSertifikasi;
 var PILIHAN_FILTER_SIO = [['', 'Semua'], ['habis', 'Kedaluwarsa'], ['segera', 'Segera habis'], ['ditinjau', 'Ditinjau'], ['berlaku', 'Berlaku']];
 
 if (sesi) {
   pasangAtasKantor('admin', 'sio');
-  judulHalaman('SIO operator');
+  judulHalaman('Sertifikasi');
+  tampilDokumenSertifikasi = pasangDokumenKepatuhan(sesi);
   pasangTinjauSIO(el('antriansio'), sesi.id, selesaiTinjauSIOAdmin);
   el('ketsio').textContent = 'Verifikasi pembaruan Surat Izin Operator dan bantu operator memperbaruinya. Peringatan muncul ' +
     ambilData().kebijakan.peringatanSIO + ' hari sebelum habis.';
@@ -69,4 +71,5 @@ function tampilHalamanSIO() {
   tampilStatistikSIO();
   tampilAntrianSIO();
   tampilTabelSIO();
+  tampilDokumenSertifikasi();
 }

@@ -191,6 +191,39 @@ test('dokumen kepatuhan membedakan pemilik dan memuat SIO lama tanpa menulis ula
   assert.deepEqual(Array.from(c.daftarDokumenKepatuhan(d).slice(0, 2)), [silo, izin]);
 });
 
+test('pengajuan dan verifikasi sertifikasi mengikuti jenis pemilik dan peran', () => {
+  const e = lingkungan(), c = e.ctx;
+  const op = { id: 'OP001', peran: 'operator' }, admin = { id: 'ADM01', peran: 'admin' };
+  const isian = { jenisId: 'BNSP', pemilikId: 'OP001', nomor: 'UJI-01', penerbit: 'Penerbit uji', terbit: '2026-12-10', berlakuSampai: '', lampiran: foto };
+  const sebelum = e.state.raw;
+  assert.throws(() => c.kirimDokumenKepatuhan(op, { ...isian, pemilikId: 'OP002' }), /Pemilik dokumen tidak tersedia/);
+  assert.throws(() => c.kirimDokumenKepatuhan(op, { ...isian, jenisId: 'SILO' }), /Pemilik dokumen tidak tersedia/);
+  assert.throws(() => c.kirimDokumenKepatuhan(op, { ...isian, jenisId: 'SIO' }), /formulir pembaruan/);
+  e.state.gagal = true;
+  assert.throws(() => c.kirimDokumenKepatuhan(op, isian), /belum tersimpan/);
+  assert.equal(e.state.raw, sebelum);
+  e.state.gagal = false;
+  const baru = c.kirimDokumenKepatuhan(op, isian);
+  assert.equal(baru.posisiKerjaId, 'OP-EXC');
+  assert.equal(baru.berlakuSampai, null);
+  assert.throws(() => c.kirimDokumenKepatuhan(op, isian), /sudah tercatat/);
+  assert.throws(() => c.putuskanDokumenKepatuhan(baru.id, true), /Sesi Admin/);
+  assert.ok(!c.dokumenUntukSesi(e.data(), { id: 'OP002', peran: 'operator' }).some(d => d.id === baru.id));
+
+  e.login('admin');
+  const alat = c.kirimDokumenKepatuhan(admin, { ...isian, jenisId: 'SILO', pemilikId: 'EXC-01' });
+  const perusahaan = c.kirimDokumenKepatuhan(admin, { ...isian, jenisId: 'K3', pemilikId: 'ALBERA' });
+  assert.equal(alat.pemilik.tipe, 'alat');
+  assert.equal(alat.jenisAlat, 'EXC');
+  assert.equal(perusahaan.pemilik.tipe, 'perusahaan');
+  assert.ok(!c.dokumenUntukSesi(e.data(), op).some(d => d.id === alat.id || d.id === perusahaan.id));
+  assert.equal(c.putuskanDokumenKepatuhan(baru.id, true).statusVerifikasi, 'disetujui');
+  assert.equal(c.putuskanDokumenKepatuhan(alat.id, false, 'Nomor pada foto tidak terbaca').statusVerifikasi, 'ditolak');
+  assert.throws(() => c.putuskanDokumenKepatuhan(baru.id, true), /sudah diproses/);
+  assert.deepEqual(e.data().ajuanSIO, JSON.parse(sebelum).ajuanSIO);
+  assert.deepEqual(e.data().jadwal, JSON.parse(sebelum).jadwal);
+});
+
 test('geofence absensi menghitung jarak dan menerima posisi tepat di radius', () => {
   const validasi = lingkungan().ctx.validasiGeofenceAbsensi;
   const lokasi = { lintang: 0, bujur: 0, aktif: true, radiusMeter: 112000 };

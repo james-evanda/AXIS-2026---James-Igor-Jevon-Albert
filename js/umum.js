@@ -310,7 +310,10 @@ var MENU = {
     ['izin', 'Izin', function (d) { return d.izin.filter(function (x) { return x.status === 'menunggu'; }).length; }],
     ['gaji', 'Gaji', function (d, antrian) { return (antrian || hitungAntrianAdmin(d)).filter(function (item) { return item.jenis === 'gaji'; }).length; }],
     ['armada', 'Armada', function (d) { return d.kerusakan.filter(function (x) { return x.status === 'dilaporkan' || x.status === 'perbaikan'; }).length; }],
-    ['sio', 'SIO operator', function (d) { return d.ajuanSIO.filter(function (x) { return x.status === 'menunggu'; }).length; }],
+    ['sio', 'Sertifikasi', function (d) {
+      return d.ajuanSIO.filter(function (x) { return x.status === 'menunggu'; }).length +
+        (d.dokumenKepatuhan || []).filter(function (x) { return x.statusVerifikasi === 'menunggu'; }).length;
+    }],
     ['audit', 'Jejak audit']
   ],
   manajemen: [
@@ -319,7 +322,7 @@ var MENU = {
     ['kerusakan', 'Kerusakan alat', function (d) { return d.kerusakan.filter(function (x) { return x.status === 'diteruskan' || x.status === 'verifikasi'; }).length; }],
     ['absensi', 'Absensi'], ['audit', 'Jejak audit'], ['kebijakan', 'Kebijakan']
   ],
-  operator: [['hariini', 'Hari ini', 'rumah'], ['jadwal', 'Jadwal', 'kalender'], ['izin', 'Izin', 'berkas'], ['gaji', 'Gaji', 'dompet'], ['sio', 'SIO', 'sertif']]
+  operator: [['hariini', 'Hari ini', 'rumah'], ['jadwal', 'Jadwal', 'kalender'], ['izin', 'Izin', 'berkas'], ['gaji', 'Gaji', 'dompet'], ['sio', 'Sertifikasi', 'sertif']]
 };
 
 // topbar untuk admin & manajemen

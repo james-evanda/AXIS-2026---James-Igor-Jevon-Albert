@@ -1,8 +1,10 @@
 // Sertifikat SIO (operator)
 var sesi = wajibLogin('operator');
+var tampilDokumenSertifikasi;
 if (sesi) {
   pasangAtasOperator('sio');
-  judulHalaman('Sertifikat SIO');
+  judulHalaman('Sertifikasi');
+  tampilDokumenSertifikasi = pasangDokumenKepatuhan(sesi);
   pasangFormSIO();
   tampilHalamanSIO();
 }
@@ -70,4 +72,5 @@ function tampilHalamanSIO() {
   tampilKartuSIO(info);
   tampilLangkah(ajuan);
   tampilAjuan(ajuan);
+  tampilDokumenSertifikasi();
 }
