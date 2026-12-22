@@ -51,7 +51,7 @@ function tampilDaftarUnitArmada() {
   var unit = ambilData().unit;
   var kolom = [['Unit'], ['Jenis alat'], ['Model'], ['Meter terakhir', 'angka'], ['Status']];
   var baris = unit.map(function (u) {
-    return ['<span class="mono">' + aman(u.id) + '</span>', aman(namaJenis(u.jenis)), aman(u.model),
+    return ['<span class="mono">' + aman(u.id) + '</span>', labelAlat(u.jenis, namaJenis(u.jenis)), aman(u.model),
       Number.isFinite(u.meter) ? aman(u.meter) : '-', pill(u.status)];
   });
   el('daftarlaporanarmada').innerHTML = '<div class="kartu inventarisarmada">' + tabel(kolom, baris, 'Belum ada unit armada.') + '</div>';

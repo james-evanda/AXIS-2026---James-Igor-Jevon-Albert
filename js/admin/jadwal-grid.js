@@ -23,13 +23,14 @@ function tampilTabelJadwal(bulan) {
   var badan = daftar.map(function (o) {
     var sel = tanggal.map(function (tgl) {
       var s = isiSel(o.id, tgl);
+      var teks = labelAlat(s.teks.replace('\n', '-'), s.teks);
       var label = o.nama + ', ' + tglLengkap(tgl) + ': ' + s.label;
       if (bisaDiubah(o.id, tgl)) {
-        return '<td><button type="button" class="seljadwal ' + s.kelas + '" data-op="' + o.id + '" data-tgl="' + tgl + '" aria-label="' + aman(label) + '. Ubah">' + aman(s.teks) + '</button></td>';
+        return '<td><button type="button" class="seljadwal ' + s.kelas + '" data-op="' + o.id + '" data-tgl="' + tgl + '" aria-label="' + aman(label) + '. Ubah">' + teks + '</button></td>';
       }
-      return '<td><span class="seljadwal ' + s.kelas + '" title="' + aman(label) + '">' + aman(s.teks) + '<span class="sembunyi">' + aman(label) + '</span></span></td>';
+      return '<td><span class="seljadwal ' + s.kelas + '" title="' + aman(label) + '">' + teks + '<span class="sembunyi">' + aman(label) + '</span></span></td>';
     }).join('');
-    return '<tr><th scope="row" class="kolomnama"><b>' + aman(o.nama) + '</b><small>' + o.id + ' · ' + aman(namaJenis(o.jenis)) + '</small></th>' + sel + '</tr>';
+    return '<tr><th scope="row" class="kolomnama"><b>' + aman(o.nama) + '</b><small>' + o.id + ' · ' + labelAlat(o.jenis, namaJenis(o.jenis)) + '</small></th>' + sel + '</tr>';
   }).join('');
 
   el('gulirjadwal').innerHTML = semua.length

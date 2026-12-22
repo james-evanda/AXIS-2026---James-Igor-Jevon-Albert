@@ -46,7 +46,7 @@ function tampilKalender(bulan) {
     var lbl = labelHari(sesi.id, tgl);
     var lembur = lbl[0] === 'akhirpekan' && lbl[1] !== 'Telat' ? ', lembur' : '';
     html += '<div class="harikal' + (tgl === hari ? ' hariini' : '') + '" role="listitem" aria-label="' + aman(tglPanjang(tgl) + ': ' + (lbl[1] === 'SIO' ? 'tidak dijadwalkan, SIO habis' : lbl[1]) + lembur + (tgl === hari ? ', hari ini' : '')) + '">' +
-      '<b aria-hidden="true">' + dariISO(tgl).getDate() + '</b><span class="' + lbl[0] + '" aria-hidden="true">' + aman(lbl[2] || lbl[1]) + '</span></div>';
+      '<b aria-hidden="true">' + dariISO(tgl).getDate() + '</b><span class="' + lbl[0] + '" aria-hidden="true">' + labelAlat(lbl[1], lbl[2] || lbl[1]) + '</span></div>';
   });
   el('isikalender').innerHTML = '<div class="kalender" role="list" aria-label="Kalender ' + aman(namaBulan(bulan)) + '">' + html + '</div>';
 }

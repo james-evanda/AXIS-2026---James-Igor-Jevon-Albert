@@ -12,7 +12,7 @@ function kartuKerusakan(laporan, opsi) {
       (item.kondisi === 'hilang' ? pill('menunggu', 'Hilang') : pill(item.kondisi, item.kondisi === 'rusak' ? 'Rusak' : item.kondisi)) + '</li>';
   }).join('');
   return '<article class="kartu laporankerusakan' + (laporan.status === 'selesai' ? ' laporanselesai' : '') + '" aria-label="Laporan ' + aman(laporan.id) + '">' +
-    '<div class="kepalakartu"><div class="judullaporankerusakan"><h2>' + aman(laporan.unitId) +
+    '<div class="kepalakartu"><div class="judullaporankerusakan"><h2>' + labelAlat(laporan.unitId, laporan.unitId) +
     (unit ? ' · ' + aman(unit.model) : '') + '</h2><span class="kecil">' + aman(laporan.id) + '</span></div>' + pill(laporan.status) + '</div>' +
     '<div class="isikartu tumpuk">' + (posisi >= 0 ? tracker(LABEL_TAHAP_KERUSAKAN, posisi) : '<p class="petunjuk">Tahap laporan belum dikenali.</p>') +
     '<p class="teksbantu">Dilaporkan oleh ' + aman(operator ? operator.nama : laporan.opId) + ' pada <time datetime="' + aman(laporan.tanggal) + '">' + aman(tglLengkap(laporan.tanggal)) + '</time>.</p>' +

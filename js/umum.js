@@ -84,6 +84,11 @@ function pill(kunci, teks) {
   var w = WARNA_PILL[kunci] || ['abu', kunci];
   return '<span class="pill ' + w[0] + '">' + aman(teks || w[1]) + '</span>';
 }
+function labelAlat(kode, teks) {
+  return /^EXC(?:-|$)/.test(kode)
+    ? '<span class="indikator-exc">' + aman(teks) + '</span>'
+    : aman(teks);
+}
 function labelStatus(kunci) { return (WARNA_PILL[kunci] || [0, kunci])[1]; }
 
 // ---------- toast ----------

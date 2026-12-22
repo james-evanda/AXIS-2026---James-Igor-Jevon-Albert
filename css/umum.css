@@ -82,6 +82,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pill.kuning { background: var(--kuning-muda); color: var(--kuning); }
 .pill.merah { background: var(--merah-muda); color: var(--merah); }
 .pill.ungu { background: var(--ungu-muda); color: var(--ungu); }
+.indikator-exc { background: var(--biru-muda); color: var(--biru-tua); border-radius: 3px; padding: 0 2px; }
 .pill.biru { background: var(--biru-muda); color: var(--biru-tua); }
 .pill.abu { background: var(--abu); color: var(--tinta2); }
 
