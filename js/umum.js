@@ -283,12 +283,14 @@ var MENU = {
     ['gaji', 'Gaji', function (d, antrian) { return (antrian || hitungAntrianAdmin(d)).filter(function (item) { return item.jenis === 'gaji'; }).length; }],
     ['armada', 'Armada', function (d) { return d.kerusakan.filter(function (x) { return x.status === 'dilaporkan' || x.status === 'perbaikan'; }).length; }],
     ['sio', 'SIO operator', function (d) { return d.ajuanSIO.filter(function (x) { return x.status === 'menunggu'; }).length; }],
+    ['kontrak', 'Kontrak', function (d, antrian) { return (antrian || hitungAntrianAdmin(d)).filter(function (item) { return item.jenis === 'laporan'; }).length; }],
     ['audit', 'Jejak audit']
   ],
   manajemen: [
     ['persetujuan', 'Persetujuan', function (d, antrian) { return (antrian || hitungAntrianManajemen(d)).length; }],
     ['ringkasan', 'Ringkasan'],
     ['kerusakan', 'Kerusakan alat', function (d) { return d.kerusakan.filter(function (x) { return x.status === 'diteruskan' || x.status === 'verifikasi'; }).length; }],
+    ['kontrak', 'Kontrak', function (d, antrian) { return (antrian || hitungAntrianManajemen(d)).filter(function (item) { return item.jenis === 'kontrak'; }).length; }],
     ['absensi', 'Absensi'], ['audit', 'Jejak audit'], ['kebijakan', 'Kebijakan']
   ],
   operator: [['hariini', 'Hari ini', 'rumah'], ['jadwal', 'Jadwal', 'kalender'], ['izin', 'Izin', 'berkas'], ['gaji', 'Gaji', 'dompet'], ['sio', 'SIO', 'sertif']]
@@ -403,9 +405,11 @@ function daftarNotif(peran) {
     if (nIzin) hasil.push({ warna: 'kuning', judul: nIzin + ' izin menunggu', teks: 'Setujui atau tolak.', link: 'izin.html' });
     if (nRusak) hasil.push({ warna: 'merah', judul: nRusak + ' kerusakan baru', teks: 'Teruskan ke Manajemen.', link: 'armada.html' });
     if (nSIO) hasil.push({ warna: 'biru', judul: nSIO + ' SIO baru diunggah', teks: 'Perlu diverifikasi.', link: 'sio.html' });
+    (d.laporanHarian || []).filter(function (x) { return x.status === 'ditolak'; }).forEach(function (l) { hasil.push({ warna: 'merah', judul: 'Partner menolak laporan ' + tglPendek(l.tanggal), teks: l.catatan, link: 'kontrak.html' }); });
   } else {
     d.gaji.filter(function (x) { return x.status === 'diajukan'; }).forEach(function (g) { hasil.push({ warna: 'kuning', judul: 'Gaji ' + namaBulan(g.bulan) + ' diajukan', teks: rupiah(g.total), link: 'persetujuan.html' }); });
     d.kerusakan.filter(function (x) { return x.status === 'diteruskan' || x.status === 'verifikasi'; }).forEach(function (k) { hasil.push({ warna: k.status === 'diteruskan' ? 'merah' : 'ungu', judul: k.unitId + ' · ' + labelStatus(k.status), teks: k.temuan[0].item, link: 'kerusakan.html' }); });
+    (d.kontrak || []).filter(function (x) { return x.status === 'diajukan' || x.usulan; }).forEach(function (k) { hasil.push({ warna: 'kuning', judul: (k.usulan ? 'Perubahan ' : 'Kontrak baru ') + k.id, teks: 'Menunggu persetujuanmu.', link: 'kontrak.html' }); });
   }
   return hasil;
 }
