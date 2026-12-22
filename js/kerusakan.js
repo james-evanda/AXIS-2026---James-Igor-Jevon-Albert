@@ -20,7 +20,7 @@ function kartuKerusakan(laporan, opsi) {
     (temuan ? '<ul class="temuanlaporan">' + temuan + '</ul>' : '<p class="petunjuk">Belum ada temuan pada laporan ini.</p>') +
     rincianPerbaikan(laporan) +
     '<div class="aksilaporankerusakan">' +
-    (laporan.foto ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) + '">Lihat foto<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '<p class="petunjuk">Foto bukti belum tersedia.</p>') +
+    (fotoAwalKerusakan(laporan) ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) + '">Lihat foto<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '<p class="petunjuk">Foto bukti belum tersedia.</p>') +
     (opsi.teruskan && laporan.status === 'dilaporkan' ? '<button type="button" class="tombol utama" data-teruskan-kerusakan="' + aman(laporan.id) + '">Teruskan ke Manajemen<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
     (opsi.perbaiki && laporan.status === 'diteruskan' ? '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) + '">Perintahkan perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
     (opsi.hasil && laporan.status === 'perbaikan' ? '<button type="button" class="tombol utama" data-hasil-kerusakan="' + aman(laporan.id) + '">Ajukan hasil perbaikan<span class="sembunyi"> laporan ' + aman(laporan.id) + '</span></button>' : '') +
@@ -73,7 +73,7 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   }
   var alasan = typeof isian.alasan === 'string' ? isian.alasan.trim() : '';
   if (aksi === 'kembalikan' && alasan.length < 5) throw new Error('Tulis alasan pengembalian, minimal 5 karakter.');
-  var sebelum = JSON.parse(mentah), pelaku = akun.nama;
+  var sebelum = JSON.parse(mentah), pelaku = akun.nama, waktu = Date.now();
   var teks = 'Meneruskan laporan ke Manajemen';
   laporan.status = aturanAksi.akhir;
   if (aksi === 'perbaiki') {
@@ -84,6 +84,16 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   if (aksi === 'ajukanhasil') {
     laporan.hasil = hasil;
     laporan.biaya = isian.biaya;
+    var bukti = buktiPemeliharaan(laporan), kiriman = isian.bukti || {};
+    var invoice = kiriman.invoice;
+    laporan.bukti = Object.assign({}, laporan.bukti, {
+      perbaikan: bukti.perbaikan.concat({
+        fotoSesudah: Array.isArray(kiriman.fotoSesudah) ? kiriman.fotoSesudah : [],
+        fotoPenggantian: Array.isArray(kiriman.fotoPenggantian) ? kiriman.fotoPenggantian : [],
+        invoice: invoice ? { lampiran: invoice.lampiran || null, nomor: invoice.nomor || '', tanggal: invoice.tanggal || '', vendor: invoice.vendor || '' } : null,
+        hasil: hasil, biaya: isian.biaya, waktu: waktu, oleh: akun.id
+      })
+    });
     teks = 'Mengajukan hasil perbaikan untuk verifikasi: ' + hasil + ' Biaya: ' + rupiah(isian.biaya) + '.';
   }
   if (aksi === 'setujui') teks = 'Menyetujui hasil perbaikan';
@@ -100,7 +110,7 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
       unit.status = belumDitangani ? 'rusak' : aksi === 'setujui' && !masihAktif ? 'siap' : 'diperbaiki';
     }
   }
-  laporan.riwayat = (laporan.riwayat || []).concat({ waktu: Date.now(), oleh: pelaku, teks: teks });
+  laporan.riwayat = (laporan.riwayat || []).concat({ waktu: waktu, oleh: pelaku, teks: teks });
   dataSekarang = terbaru;
   try {
     catat(pelaku, aturanAksi.peran, teks + ' — ' + laporan.id + ' (' + laporan.unitId + ')');
@@ -147,8 +157,9 @@ document.addEventListener('click', function (e) {
   var tombol = e.target.closest('[data-foto-kerusakan]');
   if (!tombol) return;
   var laporan = ambilData().kerusakan.find(function (l) { return l.id === tombol.getAttribute('data-foto-kerusakan'); });
-  if (!laporan || !laporan.foto) { kabari('Foto bukti belum tersedia.', 'info'); return; }
-  lihatGambar(aman(laporan.foto), 'Foto laporan ' + laporan.id + ' · ' + laporan.unitId);
+  var foto = laporan && fotoAwalKerusakan(laporan);
+  if (!foto) { kabari('Foto bukti belum tersedia.', 'info'); return; }
+  lihatGambar(aman(foto), 'Foto laporan ' + laporan.id + ' · ' + laporan.unitId);
   var modal = el('modal');
   modal.querySelector('img').addEventListener('error', function () {
     if (!document.body.contains(modal)) return;

@@ -126,6 +126,22 @@ function resetData() {
 function cariOperator(id) { return ambilData().operator.find(function (o) { return o.id === id; }); }
 function cariUnit(id) { return ambilData().unit.find(function (u) { return u.id === id; }); }
 function namaJenis(kode) { var j = JENIS_ALAT.find(function (x) { return x.kode === kode; }); return j ? j.nama : kode; }
+function buktiPemeliharaan(laporan) {
+  var bukti = laporan.bukti || {};
+  return {
+    awal: bukti.awal || {
+      foto: typeof laporan.foto === 'string' && laporan.foto ? [laporan.foto] : [],
+      waktu: null,
+      oleh: null
+    },
+    perbaikan: Array.isArray(bukti.perbaikan) ? bukti.perbaikan : []
+  };
+}
+
+function fotoAwalKerusakan(laporan) {
+  return buktiPemeliharaan(laporan).awal.foto[0];
+}
+
 function cariGaji(bulan) { return ambilData().gaji.find(function (g) { return g.bulan === bulan; }) || null; }
 
 // catat ke jejak audit

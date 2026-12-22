@@ -307,6 +307,42 @@ test('kerusakan: save hasil gagal mengembalikan unit, riwayat dan audit; retry d
   assert.equal(e.state.raw, saved); assert.equal(e.state.writes, 1);
 });
 
+test('bukti pemeliharaan memisahkan foto awal, perbaikan, dan riwayat pengajuan', () => {
+  const e = lingkungan(), c = e.ctx;
+  const laporan = e.data().kerusakan.find(l => l.status === 'perbaikan');
+  const awal = c.buktiPemeliharaan(laporan);
+  assert.equal(awal.awal.foto[0], laporan.foto);
+  assert.equal(awal.awal.waktu, null);
+  assert.equal(awal.perbaikan.length, 0);
+  const baru = c.laporanDariTemuan('OP001', 'EXC-01', { 'Oli mesin': { kondisi: 'rusak', ket: 'Oli bocor' } }, 'awal', foto);
+  assert.equal(c.fotoAwalKerusakan(baru), foto);
+  assert.equal(baru.bukti.awal.oleh, 'OP001');
+  assert.equal(baru.bukti.awal.waktu, baru.riwayat[0].waktu);
+
+  e.login('admin');
+  c.simpanTransisiKerusakan(laporan.id, 'ajukanhasil', 'ADM01', { hasil: 'Sudah diperbaiki', biaya: 0 });
+  const baca = () => e.data().kerusakan.find(l => l.id === laporan.id);
+  const pertama = baca().bukti.perbaikan[0];
+  assert.deepEqual(pertama.fotoSesudah, []);
+  assert.deepEqual(pertama.fotoPenggantian, []);
+  assert.equal(pertama.invoice, null);
+  e.login('manajemen');
+  c.simpanTransisiKerusakan(laporan.id, 'kembalikan', 'MGR01', { alasan: 'Periksa kembali hasil' });
+  e.login('admin');
+  const invoice = { lampiran: { nama: 'contoh.pdf' }, nomor: 'INV-UJI', tanggal: '2026-12-15', vendor: 'Vendor uji' };
+  c.simpanTransisiKerusakan(laporan.id, 'ajukanhasil', 'ADM01', {
+    hasil: 'Selesai diperiksa ulang', biaya: 500,
+    bukti: { fotoSesudah: ['foto hasil uji'], fotoPenggantian: ['foto komponen uji'], invoice },
+  });
+  const akhir = baca();
+  assert.equal(c.fotoAwalKerusakan(akhir), laporan.foto);
+  assert.deepEqual(akhir.bukti.perbaikan[0], pertama);
+  assert.deepEqual(akhir.bukti.perbaikan[1], {
+    fotoSesudah: ['foto hasil uji'], fotoPenggantian: ['foto komponen uji'], invoice,
+    hasil: 'Selesai diperiksa ulang', biaya: 500, waktu: akhir.riwayat.at(-1).waktu, oleh: 'ADM01',
+  });
+});
+
 test('verifikasi SIO: write gagal utuh; retry mengisi jadwal mendatang tanpa mengubah sejarah', () => {
   const e = lingkungan(), c = e.ctx; e.login('admin');
   const before = e.state.raw, old = e.data(); e.state.gagal = true;

@@ -4,12 +4,13 @@
 function laporanDariTemuan(opId, unitId, cek, tahap, foto) {
   var temuan = ambilTemuan(cek);
   if (!temuan.length) return null;
-  var d = ambilData(), op = cariOperator(opId);
+  var d = ambilData(), op = cariOperator(opId), waktu = Date.now();
   var laporan = {
     id: 'KR-' + String(d.kerusakan.length + 101).padStart(4, '0'),
     unitId: unitId, opId: opId, tanggal: hariIni(),
-    temuan: temuan, foto: foto, status: 'dilaporkan',
-    riwayat: [{ waktu: Date.now(), oleh: op.nama, teks: 'Melaporkan ' + temuan.length + ' temuan saat cek ' + tahap }]
+    temuan: temuan, status: 'dilaporkan',
+    bukti: { awal: { foto: foto ? [foto] : [], waktu: waktu, oleh: op.id }, perbaikan: [] },
+    riwayat: [{ waktu: waktu, oleh: op.nama, teks: 'Melaporkan ' + temuan.length + ' temuan saat cek ' + tahap }]
   };
   d.kerusakan.unshift(laporan);
   // unit langsung ditandai rusak biar ga dijadwalkan ke orang lain

@@ -51,7 +51,7 @@ function kartuPersetujuanKerusakan(item, data) {
     '" aria-haspopup="dialog" aria-label="Kembalikan hasil ' + aman(nama) + '">Kembalikan</button>' +
     '<button type="button" class="tombol utama" data-setujui-kerusakan="' + aman(laporan.id) +
     '" aria-haspopup="dialog" aria-label="Setujui hasil ' + aman(nama) + '">Setujui hasil</button>' :
-    (laporan.foto ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) +
+    (fotoAwalKerusakan(laporan) ? '<button type="button" class="tombol kedua" data-foto-kerusakan="' + aman(laporan.id) +
       '" aria-haspopup="dialog" aria-label="Lihat foto laporan ' + aman(nama) + '">Lihat foto</button>' : '') +
     '<button type="button" class="tombol utama" data-perbaiki-kerusakan="' + aman(laporan.id) +
     '" aria-haspopup="dialog" aria-label="Perintahkan perbaikan ' + aman(nama) + '">Perintahkan perbaikan</button>';
