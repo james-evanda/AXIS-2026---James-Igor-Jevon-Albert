@@ -1,0 +1,107 @@
+/* kontrak partner: halaman partner, admin, dan manajemen */
+.halaman [hidden] { display: none !important; }
+
+/* bulatan akun di topbar partner (di operator.css cuma untuk hp operator) */
+.bulatakun { background: none; border: 0; cursor: pointer; min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+.bulatakun .lingkaran { width: 34px; height: 34px; border-radius: 50%; background: var(--nav2); color: #fff; font-size: 12.5px; font-weight: 700; display: grid; place-items: center; }
+
+.halamanpartner { max-width: 860px; }
+.halamanpartner.adabawah { padding-bottom: 110px; }
+#judullaporan { outline: none; }
+#pilihlaporan { margin-bottom: 16px; }
+
+/* ---------- cek orang dan alat ---------- */
+.daftarcek { list-style: none; margin: 0; padding: 0; }
+.daftarcek li { border-bottom: 1px solid var(--garis); }
+.daftarcek li:last-child { border-bottom: 0; }
+.daftarcek fieldset { border: 0; margin: 0; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.daftarcek legend { float: left; padding: 0; flex: 1; min-width: 0; }
+.daftarcek legend b { display: block; }
+.daftarcek legend small { color: var(--tinta3); font-size: 12.5px; }
+.pilihcek { display: flex; gap: 6px; flex-shrink: 0; }
+.pilihcek label { position: relative; cursor: pointer; }
+.pilihcek input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.pilihcek span { display: grid; place-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--garis2); border-radius: 6px; font-weight: 600; font-size: 13.5px; background: var(--putih); }
+.pilihcek .ada input:checked + span { background: var(--hijau); border-color: var(--hijau); color: #fff; }
+.pilihcek .tidak input:checked + span { background: var(--merah); border-color: var(--merah); color: #fff; }
+.pilihcek input:focus-visible + span { outline: 3px solid var(--biru); outline-offset: 2px; }
+
+.bawahpartner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--putih); border-top: 1px solid var(--garis); padding: 12px 24px; }
+.bawahpartner > div { max-width: 812px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+.bawahpartner p { flex: 1; font-weight: 600; font-size: 14px; }
+.bawahpartner .tombol { min-height: 48px; }
+
+/* ---------- kontrak vs lokasi ---------- */
+.tabelbanding th[scope=row], .tabel tbody th { background: none; font-size: 14px; color: var(--tinta); padding: 12px 14px; }
+
+.tabel tbody tr:last-child th { border-bottom: 0; }
+.beda { color: var(--merah); font-weight: 700; }
+
+/* ---------- progres ---------- */
+.gridprogres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.barprogres > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.relprogres { height: 8px; border-radius: 4px; background: var(--abu); overflow: hidden; margin: 6px 0; }
+.relprogres i { display: block; height: 100%; border-radius: 4px; background: var(--biru); }
+.relprogres i.waktu { background: var(--tinta3); }
+.barprogres small { color: var(--tinta3); font-size: 12.5px; }
+
+/* ---------- detail laporan ---------- */
+.detaillaporan h3, .duadaftar h3 { font-size: 14px; margin-bottom: 6px; }
+.duadaftar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.duadaftar ul, .riwayatkontrak { list-style: none; margin: 0; padding: 0; }
+.duadaftar li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--garis); }
+.duadaftar small { display: block; color: var(--tinta3); font-size: 12.5px; }
+.riwayatkontrak li { padding: 6px 0 6px 14px; border-left: 2px solid var(--garis2); overflow-wrap: anywhere; }
+.riwayatkontrak small { color: var(--tinta3); }
+
+/* ---------- saring riwayat ---------- */
+.saringriwayat { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--garis); }
+.saringriwayat select { min-height: 44px; max-width: 100%; border: 1px solid var(--garis2); border-radius: 6px; padding: 0 12px; background: var(--putih); }
+.kakiriwayat { display: flex; justify-content: center; padding: 14px; }
+
+/* ---------- admin: kirim laporan ---------- */
+.laporanhari { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.laporanhari .isikartu { display: flex; flex-direction: column; gap: 12px; }
+.pilihkirim { border: 1px solid var(--garis); border-radius: 8px; margin: 0; padding: 0; min-width: 0; }
+.pilihkirim legend { padding: 0 6px; margin-left: 10px; font-weight: 600; }
+.pilihkirim label { display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 44px; border-top: 1px solid var(--garis); cursor: pointer; }
+.pilihkirim label:first-of-type { border-top: 0; }
+.pilihkirim label > span:first-of-type { flex: 1; min-width: 0; }
+.pilihkirim small { display: block; color: var(--tinta3); font-size: 12.5px; }
+
+/* ---------- admin: form kontrak ---------- */
+.formkontrak { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.formkontrak .isian { margin: 0; }
+.formkontrak .lebar { grid-column: 1 / -1; }
+.tabelkebutuhan td { padding: 6px 14px; }
+.tabelkebutuhan input { width: 84px; min-height: 44px; border: 1px solid var(--garis2); border-radius: 6px; padding: 0 10px; }
+.aksitabel { display: flex; gap: 4px 14px; flex-wrap: wrap; }
+.banding2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.banding2 dt { font-size: 12.5px; color: var(--tinta3); }
+.banding2 dd { margin: 0 0 8px; }
+
+@media (max-width: 760px) {
+  /* menu partner turun ke baris kedua, dibagi rata, supaya tidak perlu digeser */
+  .isiatas:has(.menupartner) { flex-wrap: wrap; padding-bottom: 6px; row-gap: 0; }
+  .isiatas:has(.menupartner) .namaapp { flex: 1; }
+  .menupartner { order: 9; flex: 1 0 100%; }
+  .menupartner .menuatas { flex: 1; justify-content: center; }
+  .gridprogres, .duadaftar, .formkontrak, .banding2 { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .daftarcek fieldset { padding: 10px 14px; }
+  .pilihcek span { padding: 0 11px; }
+  .bawahpartner { padding: 10px 14px; }
+  .bawahpartner > div { flex-wrap: wrap; }
+  .bawahpartner p { flex: 1 1 100%; }
+  .bawahpartner .tombol { flex: 1; }
+  .halamanpartner.adabawah { padding-bottom: 150px; }
+  .saringriwayat { padding: 12px 14px; }
+  .saringriwayat .segmen, .saringriwayat select { width: 100%; }
+  .laporanhari { grid-template-columns: minmax(0, 1fr); }
+  .tabel th, .tabel td { padding-left: 10px; padding-right: 10px; }
+  /* toast tidak menutupi tombol setujui */
+  .adabawah ~ .wadahtoast { bottom: 120px; }
+}
+
+.subjudul { font-size: 16px; font-weight: 600; margin-top: 8px; }
+.kepalakartu h3 { font-size: 15px; font-weight: 600; }
+#judulkontrak { outline: none; }

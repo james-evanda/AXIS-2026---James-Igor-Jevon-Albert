@@ -84,6 +84,7 @@
 .barisaudit.operator { border-left-color: var(--hijau); }
 .barisaudit.admin { border-left-color: var(--biru); }
 .barisaudit.manajemen { border-left-color: var(--ungu); }
+.barisaudit.partner { border-left-color: var(--oranye); }
 .barisaudit time { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--tinta2); padding-top: 1px; }
 .barisaudit p { margin: 0; font-size: 14px; }
 .peranaudit { font-size: 12px; color: var(--tinta3); }

@@ -1,0 +1,95 @@
+// potongan tampilan kontrak yang dipakai partner, admin, dan manajemen
+
+var PILL_KONTRAK = {
+  diajukan: ['kuning', 'Menunggu Manajemen'], ditolak: ['merah', 'Ditolak Manajemen'], belummulai: ['biru', 'Belum mulai'],
+  aktif: ['hijau', 'Aktif'], segera: ['kuning', 'Segera berakhir'], berakhir: ['abu', 'Berakhir']
+};
+function pillKontrak(k) {
+  var p = PILL_KONTRAK[statusKontrak(k)];
+  return '<span class="pill ' + p[0] + '">' + p[1] + '</span>';
+}
+
+var PILL_LAPORAN = { menunggu: ['kuning', 'Menunggu partner'], disetujui: ['hijau', 'Disetujui'], ditolak: ['merah', 'Ditolak'] };
+function pillLaporan(status) {
+  var p = PILL_LAPORAN[status] || ['abu', 'Belum dikirim'];
+  return '<span class="pill ' + p[0] + '">' + p[1] + '</span>';
+}
+
+function masaKontrak(mulai, sampai) {
+  return tglLengkap(mulai) + ' s.d. ' + tglLengkap(sampai) + ' (' + (selisihHari(mulai, sampai) + 1) + ' hari)';
+}
+
+// "3 orang + 3 unit Excavator, 2 orang + 2 unit Dump Truck"
+function teksKebutuhan(kebutuhan) {
+  return kebutuhan.map(function (b) { return b.orang + ' orang + ' + b.unit + ' unit ' + namaJenis(b.jenis); }).join(', ');
+}
+
+// tabel kontrak vs lokasi. angka yang tidak pas dikasih tanda, bukan cuma warna
+function tabelBanding(banding) {
+  function sel(ada, minta) {
+    var beda = ada - minta;
+    return '<b>' + ada + '</b> / ' + minta + (beda ? ' <span class="beda">' + (beda > 0 ? '+' : '−') + Math.abs(beda) + '</span>' : '');
+  }
+  return '<div class="bungkustabel"><table class="tabel tabelbanding"><thead><tr><th scope="col">Jenis alat</th><th scope="col">Orang</th><th scope="col">Unit</th><th scope="col">Hasil</th></tr></thead><tbody>' +
+    banding.map(function (b) {
+      return '<tr><th scope="row">' + aman(namaJenis(b.jenis)) + '</th><td>' + sel(b.adaOrang, b.mintaOrang) + '</td><td>' + sel(b.adaUnit, b.mintaUnit) + '</td>' +
+        '<td>' + (b.cocok ? '<span class="pill hijau">Sesuai</span>' : '<span class="pill merah">Beda</span>') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+
+function barisProgres(label, persen, keterangan, warna) {
+  return '<div class="barprogres"><div><span>' + aman(label) + '</span><b>' + persen + '%</b></div>' +
+    '<div class="relprogres" role="progressbar" aria-label="' + aman(label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + persen + '"><i class="' + (warna || '') + '" style="width:' + persen + '%"></i></div>' +
+    '<small>' + aman(keterangan) + '</small></div>';
+}
+
+function progresKontrakHTML(p) {
+  return '<div class="gridprogres">' +
+    barisProgres('Masa kontrak', p.persenWaktu, 'Hari ke-' + p.hariBerjalan + ' dari ' + p.totalHari + ', sisa ' + p.sisaHari + ' hari', 'waktu') +
+    barisProgres('Orang terpenuhi', p.persenOrang, angka(p.orang) + ' dari ' + angka(p.targetOrang) + ' orang-hari') +
+    barisProgres('Alat terpenuhi', p.persenUnit, angka(p.unit) + ' dari ' + angka(p.targetUnit) + ' unit-hari') +
+    '</div>';
+}
+
+// daftar orang dan alat di satu laporan (cuma dibaca)
+function isiLaporanHTML(lap) {
+  function tanda(cek) {
+    return cek === 'ada' ? '<span class="pill hijau">Ada</span>' : cek === 'tidak' ? '<span class="pill merah">Tidak ada</span>' : '<span class="pill abu">Belum dicek</span>';
+  }
+  return '<div class="duadaftar"><div><h3>Orang (' + lap.orang.length + ')</h3><ul>' + lap.orang.map(function (o) {
+      var op = cariOperator(o.opId);
+      return '<li><span><b>' + aman(op ? op.nama : o.opId) + '</b><small>' + aman(namaJenis(o.jenis)) + ' · absen ' + aman(o.jam) + '</small></span>' + tanda(o.cek) + '</li>';
+    }).join('') + '</ul></div><div><h3>Alat (' + lap.alat.length + ')</h3><ul>' + lap.alat.map(function (a) {
+      var u = cariUnit(a.unitId);
+      return '<li><span><b class="mono">' + aman(a.unitId) + '</b><small>' + aman(u ? u.model : namaJenis(a.jenis)) + '</small></span>' + tanda(a.cek) + '</li>';
+    }).join('') + '</ul></div></div>';
+}
+
+function riwayatHTML(riwayat) {
+  return '<ol class="riwayatkontrak">' + riwayat.slice().reverse().map(function (r) {
+    return '<li><p>' + aman(r.teks) + '</p><small>' + aman(r.oleh) + ', ' + waktu(r.waktu) + '</small></li>';
+  }).join('') + '</ol>';
+}
+
+// dialog detail laporan, dibuka dari tabel riwayat
+function lihatLaporan(id) {
+  var l = cariLaporan(id), selisih = teksSelisih(bandingkanLaporan(l.orang, l.alat, l.kebutuhan));
+  bukaModal('Laporan ' + tglLengkap(l.tanggal),
+    '<div class="tumpuk detaillaporan"><p>' + pillLaporan(l.status) + ' <span class="teksbantu">' + aman(selisih ? 'Selisih dengan kontrak: ' + selisih + '.' : 'Sesuai dengan kontrak.') + '</span></p>' +
+    (l.catatan ? '<div class="catatan merah">' + ikon('awas', 18) + '<p><b>Alasan ditolak</b>' + aman(l.catatan) + '</p></div>' : '') +
+    tabelBanding(bandingkanLaporan(l.orang, l.alat, l.kebutuhan)) + isiLaporanHTML(l) +
+    '<div><h3>Riwayat</h3>' + riwayatHTML(l.riwayat) + '</div></div>',
+    '<button type="button" class="tombol utama" onclick="tutupModal()">Tutup</button>', true);
+}
+
+// tabel laporan, dipakai halaman riwayat partner dan detail kontrak admin
+function tabelLaporan(daftar, kosong) {
+  return tabel([['Tanggal'], ['Kontrak'], ['Orang'], ['Alat'], ['Dibanding kontrak'], ['Status'], ['Aksi']], daftar.map(function (l) {
+    var selisih = teksSelisih(bandingkanLaporan(l.orang, l.alat, l.kebutuhan));
+    return [
+      aman(tglLengkap(l.tanggal)), '<span class="mono">' + aman(l.kontrakId) + '</span>', l.orang.length, l.alat.length,
+      selisih ? aman(selisih[0].toUpperCase() + selisih.slice(1)) : 'Sesuai', pillLaporan(l.status),
+      '<button type="button" class="tombol tautan" onclick="lihatLaporan(\'' + l.id + '\')" aria-haspopup="dialog" aria-label="Lihat laporan ' + aman(tglLengkap(l.tanggal) + ' ' + l.kontrakId) + '">Lihat</button>'
+    ];
+  }), kosong).replace('class="tabel"', 'class="tabel bisatumpuk"');
+}
