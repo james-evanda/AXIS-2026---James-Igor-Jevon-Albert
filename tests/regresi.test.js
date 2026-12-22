@@ -137,6 +137,29 @@ test('posisi yang sudah dikonfigurasi dan operator tanpa kategori tetap dipertah
   assert.equal(e.state.writes, 0);
 });
 
+test('filter jadwal menggabungkan divisi, posisi, jenis alat, dan pencarian operator', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const sebelum = e.state.raw;
+  d.operator[0].posisiKerjaId = 'SITE-SPV';
+  d.operator[1].posisiKerjaId = null;
+  c.dataSekarang = d;
+  const filter = {
+    jenisjadwal: { value: 'EXC' }, carijadwal: { value: 'op001' },
+    divisijadwal: { value: 'MANAJEMEN-SITE' }, posisijadwal: { value: 'SITE-SPV' },
+  };
+  c.el = id => filter[id];
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/admin/jadwal-grid.js'), 'utf8'), c);
+  assert.deepEqual(Array.from(c.operatorTerfilter(), op => op.id), ['OP001']);
+  filter.posisijadwal.value = 'OP-EXC';
+  assert.equal(c.operatorTerfilter().length, 0);
+  filter.posisijadwal.value = '';
+  filter.jenisjadwal.value = 'DT';
+  assert.equal(c.operatorTerfilter().length, 0);
+  assert.equal(c.labelPosisiKerja(c.profilPosisiKerja(d.operator[1], d)), 'Posisi belum ditetapkan');
+  assert.equal(c.labelPosisiKerja(c.profilPosisiKerja({ jenis: 'EXC' }, {})), 'Operator Excavator · Operasional');
+  assert.equal(e.state.raw, sebelum);
+});
+
 test('geofence absensi menghitung jarak dan menerima posisi tepat di radius', () => {
   const validasi = lingkungan().ctx.validasiGeofenceAbsensi;
   const lokasi = { lintang: 0, bujur: 0, aktif: true, radiusMeter: 112000 };
@@ -294,6 +317,7 @@ test('rincian absensi: bukti tersimpan dan catatan lama dibedakan pada bulan ope
   let isi;
   c.bukaModal = (judul, html) => { isi = html; };
   c.bukaRincianAbsensi('OP001', '2026-12');
+  assert.match(isi, /Operator Excavator · Operasional/);
   assert.match(isi, /Bukti lokasi tercatat/);
   assert.match(isi, /Tanpa bukti lokasi/);
   assert.match(isi, /Pos &lt;lama&gt;/);

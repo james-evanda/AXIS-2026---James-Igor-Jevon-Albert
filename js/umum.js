@@ -91,6 +91,21 @@ function labelAlat(kode, teks) {
 }
 function labelStatus(kunci) { return (WARNA_PILL[kunci] || [0, kunci])[1]; }
 
+function labelPosisiKerja(profil) {
+  return profil.posisi ? profil.posisi.nama + (profil.divisi ? ' · ' + profil.divisi.nama : '') : 'Posisi belum ditetapkan';
+}
+
+function opsiPosisiKerja(daftar, semua) {
+  return '<option value="">' + aman(semua) + '</option>' + daftar.filter(Boolean).map(function (item) {
+    return '<option value="' + aman(item.id) + '">' + aman(item.nama) + '</option>';
+  }).join('');
+}
+
+function cocokPosisiKerja(profil, divisiId, posisiId) {
+  return (!divisiId || (profil.divisi && profil.divisi.id === divisiId)) &&
+    (!posisiId || (profil.posisi && profil.posisi.id === posisiId));
+}
+
 // ---------- toast ----------
 function kabari(pesan, jenis) {
   var wadah = el('wadahtoast');

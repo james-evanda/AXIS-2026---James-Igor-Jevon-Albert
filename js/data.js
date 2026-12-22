@@ -104,7 +104,7 @@ function siapkanPosisiKerja(d) {
   if (!Array.isArray(d.posisiKerja)) d.posisiKerja = POSISI_KERJA_CONTOH.map(function (posisi) { return Object.assign({}, posisi); });
   d.operator.forEach(function (op) {
     if (!op || Object.hasOwn(op, 'posisiKerjaId')) return;
-    var posisi = op.jenis && d.posisiKerja.find(function (p) { return p && p.jenisAlat === op.jenis; });
+    var posisi = profilPosisiKerja(op, d).posisi;
     op.posisiKerjaId = posisi ? posisi.id : null;
   });
   return d;
@@ -162,6 +162,16 @@ function resetData() {
 function cariOperator(id) { return ambilData().operator.find(function (o) { return o.id === id; }); }
 function cariUnit(id) { return ambilData().unit.find(function (u) { return u.id === id; }); }
 function namaJenis(kode) { var j = JENIS_ALAT.find(function (x) { return x.kode === kode; }); return j ? j.nama : kode; }
+function profilPosisiKerja(op, data) {
+  var posisi = Array.isArray(data.posisiKerja) ? data.posisiKerja : POSISI_KERJA_CONTOH;
+  var divisi = Array.isArray(data.divisi) ? data.divisi : DIVISI_CONTOH;
+  var jabatan = posisi.find(function (p) {
+    return p && (Object.hasOwn(op, 'posisiKerjaId') ? p.id === op.posisiKerjaId : op.jenis && p.jenisAlat === op.jenis);
+  });
+  var bagian = jabatan && divisi.find(function (d) { return d && d.id === jabatan.divisiId; });
+  return { posisi: jabatan || null, divisi: bagian || null };
+}
+
 function buktiPemeliharaan(laporan) {
   var bukti = laporan.bukti || {};
   return {

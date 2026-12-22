@@ -11,7 +11,8 @@ function bukaUbahSel(opId, tgl) {
   }).join('');
   var mode = sekarang === 'L' ? 'L' : sekarang === 'C' ? 'C' : 'unit';
   var isi =
-    '<p class="teksbantu"><b>' + aman(op.nama) + '</b> · ' + aman(namaJenis(op.jenis)) + '<br>' + aman(tglPanjang(tgl)) + (akhirPekan(tgl) ? ' (lembur)' : '') + '</p>' +
+    '<p class="teksbantu"><b>' + aman(op.nama) + '</b> · ' + aman(namaJenis(op.jenis)) + '<br>' +
+    aman(labelPosisiKerja(profilPosisiKerja(op, ambilData()))) + '<br>' + aman(tglPanjang(tgl)) + (akhirPekan(tgl) ? ' (lembur)' : '') + '</p>' +
     '<fieldset class="pilihansel" style="margin-top:16px"><legend class="sembunyi">Jadwal baru</legend>' +
     '<label><input type="radio" name="jenissel" value="unit"' + (mode === 'unit' ? ' checked' : '') + (unit.length ? '' : ' disabled') + '> Kerja dengan unit</label>' +
     (unit.length ? '<select id="unitsel" aria-label="Pilih unit">' + pilihanUnit + '</select>' : '<p class="petunjuk" style="margin-left:28px">Tidak ada unit ' + aman(namaJenis(op.jenis)) + ' yang kosong di tanggal ini.</p>') +

@@ -43,7 +43,7 @@
 .tabeljadwal .kolomnama { position: sticky; left: 0; z-index: 1; background: var(--putih); text-align: left; padding: 6px 10px; min-width: 170px; }
 .tabeljadwal thead .kolomnama { background: var(--putih2); font-weight: 600; color: var(--tinta2); }
 .tabeljadwal .kolomnama b { display: block; font-size: 13px; color: var(--tinta); }
-.tabeljadwal .kolomnama small { color: var(--tinta3); font-size: 11.5px; }
+.tabeljadwal .kolomnama small { display: block; color: var(--tinta3); font-size: 11.5px; }
 .seljadwal { display: grid; place-items: center; width: 100%; min-width: 34px; height: 40px; border: 0; background: var(--putih); font-family: var(--mono); font-size: 9.5px; line-height: 1.15; white-space: pre-line; color: var(--tinta3); padding: 0; }
 button.seljadwal { cursor: pointer; }
 button.seljadwal:hover { outline: 2px solid var(--biru); outline-offset: -2px; }

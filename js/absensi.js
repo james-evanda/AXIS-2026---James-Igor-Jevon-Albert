@@ -102,10 +102,12 @@ function rincianLokasiAbsensi(absen) {
 function bukaRincianAbsensi(opId, bulan) {
   var op = cariOperator(opId);
   if (!op) return;
-  var catatan = ambilData().absen.filter(function (a) {
+  var d = ambilData();
+  var catatan = d.absen.filter(function (a) {
     return a.opId === opId && a.tanggal.slice(0, 7) === bulan;
   }).sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
-  var isi = '<p class="petunjuk">' + aman(namaBulan(bulan)) + '</p>' +
+  var isi = '<p class="petunjuk">' + aman(namaBulan(bulan)) + '</p><p class="teksbantu">' +
+    aman(labelPosisiKerja(profilPosisiKerja(op, d))) + '</p>' +
     (catatan.length ? catatan.map(rincianLokasiAbsensi).join('') : '<p class="kosong">Belum ada catatan absen pada bulan ini.</p>');
   bukaModal('Rincian absensi · ' + op.nama, isi);
 }
@@ -158,6 +160,10 @@ function pasangRekapAbsensi() {
     daftarBulan.map(function (b) { return '<option value="' + b + '"' + (b === bulan ? ' selected' : '') + '>' + aman(namaBulan(b)) + '</option>'; }).join('') + '</select></div>' +
     '<div class="isian"><label for="jenisabsensi">Jenis alat</label><select id="jenisabsensi" name="jenis"><option value="">Semua jenis alat</option>' +
     JENIS_ALAT.map(function (j) { return '<option value="' + aman(j.kode) + '">' + aman(j.nama) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="isian"><label for="divisiabsensi">Divisi</label><select id="divisiabsensi" name="divisi">' +
+    opsiPosisiKerja(d.divisi || DIVISI_CONTOH, 'Semua divisi') + '</select></div>' +
+    '<div class="isian"><label for="posisiabsensi">Posisi kerja</label><select id="posisiabsensi" name="posisi">' +
+    opsiPosisiKerja(d.posisiKerja || POSISI_KERJA_CONTOH, 'Semua posisi') + '</select></div>' +
     '<div class="isian"><label for="statusabsensi">Status hari ini</label><select id="statusabsensi" name="status"><option value="">Semua status</option>' +
     status.map(function (s) { return '<option value="' + s + '">' + aman(s === 'tanpajadwal' ? 'Belum ada jadwal' : labelStatus(s)) + '</option>'; }).join('') + '</select></div>' +
     '<div class="isian cariabsensi"><label for="cariabsensi">Cari operator</label><div class="kolomcari">' + ikon('cari', 18) +
@@ -170,6 +176,8 @@ function pasangRekapAbsensi() {
   el('lihatbelumabsen').addEventListener('click', function () {
     el('bulanabsensi').value = bulanDari(hariIni());
     el('jenisabsensi').value = '';
+    el('divisiabsensi').value = '';
+    el('posisiabsensi').value = '';
     el('cariabsensi').value = '';
     el('statusabsensi').value = 'belum';
     tampilRekapAbsensi();
@@ -187,6 +195,8 @@ function pasangRekapAbsensi() {
     e.preventDefault();
     el('bulanabsensi').value = bulanDari(hariIni());
     el('jenisabsensi').value = '';
+    el('divisiabsensi').value = '';
+    el('posisiabsensi').value = '';
     el('statusabsensi').value = '';
     el('cariabsensi').value = '';
     tampilRekapAbsensi();
@@ -199,15 +209,18 @@ function tampilRekapAbsensi() {
   tampilLapanganPagi();
   var d = ambilData(), bulan = el('bulanabsensi').value, hari = hariIni();
   var jenis = el('jenisabsensi').value, status = el('statusabsensi').value;
+  var divisi = el('divisiabsensi').value, posisi = el('posisiabsensi').value;
   var cari = el('cariabsensi').value.trim().toLowerCase();
   var operator = d.operator.filter(function (op) {
     return (!jenis || op.jenis === jenis) && (!status || statusAbsensiPada(op.id, hari) === status) &&
+      cocokPosisiKerja(profilPosisiKerja(op, d), divisi, posisi) &&
       (!cari || op.nama.toLowerCase().indexOf(cari) >= 0 || op.id.toLowerCase().indexOf(cari) >= 0);
   });
   var kolom = [['Operator'], ['Jenis alat'], ['Status hari ini'], ['Hadir', 'angka'], ['Terlambat', 'angka'], ['Izin', 'angka'], ['Sakit', 'angka'], ['Alpa', 'angka'], ['Rincian']];
   var baris = operator.map(function (op) {
     var r = rekapAbsensiBulan(op.id, bulan), st = statusAbsensiPada(op.id, hari);
-    return ['<span class="orang"><b>' + aman(op.nama) + '</b><small>' + aman(op.id) + '</small></span>',
+    return ['<span class="orang"><b>' + aman(op.nama) + '</b><small>' + aman(op.id) + ' · ' +
+      aman(labelPosisiKerja(profilPosisiKerja(op, d))) + '</small></span>',
       aman(namaJenis(op.jenis)), st === 'tanpajadwal' ? pill('nonaktif', 'Belum ada jadwal') : pill(st),
       String(r.hadir), String(r.terlambat), String(r.izin), String(r.sakit), String(r.alpa),
       '<button type="button" class="tombol tautan" data-rincian-absensi="' + aman(op.id) + '">Lihat rincian' +
