@@ -18,15 +18,16 @@ function tampilPilihBulan(bulan) {
 // teks kecil di bawah tanggal
 function labelHari(opId, tgl) {
   var sel = selJadwal(opId, tgl), status = statusHari(opId, tgl);
-  if (status === 'hadir') return ['hadir', 'Hadir'];
-  if (status === 'terlambat') return ['akhirpekan', 'Telat'];
+  var lembur = jadwalLembur(ambilData(), opId, tgl);
+  if (status === 'hadir') return [lembur ? 'lembur' : 'hadir', 'Hadir'];
+  if (status === 'terlambat') return [lembur ? 'lembur' : 'telat', 'Telat'];
   if (status === 'alpa') return ['alpa', 'Alpa'];
   if (status === 'izin') return ['izin', 'Izin'];
   if (status === 'sakit') return ['izin', 'Sakit'];
   if (sel === 'X') return ['sio', alasanSertifikasiJadwal(opId, tgl) ? 'Sertifikasi' : 'SIO'];
   if (sel === 'L' || !sel) return ['', 'Libur'];
-  if (sel === 'C') return ['cadangan', 'Cadangan', 'CAD'];
-  return [akhirPekan(tgl) ? 'akhirpekan' : 'kerja', sel, sel.replace('-', '\n')];
+  if (sel === 'C') return [lembur ? 'lembur' : 'cadangan', 'Cadangan', 'CAD'];
+  return [lembur ? 'lembur' : 'kerja', sel, sel.replace('-', '\n')];
 }
 
 function tampilKalender(bulan) {
@@ -47,9 +48,10 @@ function tampilKalender(bulan) {
     var lbl = labelHari(sesi.id, tgl);
     var alasan = alasanSertifikasiJadwal(sesi.id, tgl);
     if (alasan) kendala.push('<li><b>' + aman(tglLengkap(tgl)) + '</b><small>' + aman(alasan) + '</small></li>');
-    var lembur = lbl[0] === 'akhirpekan' && lbl[1] !== 'Telat' ? ', lembur' : '';
+    var lembur = lbl[0] === 'lembur' ? ', shift lembur' : '';
     html += '<div class="harikal' + (tgl === hari ? ' hariini' : '') + '" role="listitem" aria-label="' + aman(tglPanjang(tgl) + ': ' + (lbl[1] === 'SIO' ? 'tidak dijadwalkan, SIO habis' : lbl[1]) + lembur + (tgl === hari ? ', hari ini' : '')) + '">' +
-      '<b aria-hidden="true">' + dariISO(tgl).getDate() + '</b><span class="' + lbl[0] + '" aria-hidden="true">' + labelAlat(lbl[1], lbl[2] || lbl[1]) + '</span></div>';
+      '<b aria-hidden="true">' + dariISO(tgl).getDate() + '</b><span class="' + lbl[0] + '" aria-hidden="true">' + labelAlat(lbl[1], lbl[2] || lbl[1]) +
+      (lembur ? '\nLembur' : '') + '</span></div>';
   });
   el('isikalender').innerHTML = '<div class="kalender" role="list" aria-label="Kalender ' + aman(namaBulan(bulan)) + '">' + html + '</div>' +
     (kendala.length ? '<details class="isikartu"><summary>Kendala sertifikasi</summary><ul class="daftar">' + kendala.join('') + '</ul></details>' : '');
@@ -61,6 +63,6 @@ function tampilRekapJadwal(bulan) {
   el('judulrekapjadwal').textContent = 'Rekap ' + namaBulan(bulan);
   el('rekaphadir').textContent = r.hadir;
   el('rekapterlambat').textContent = r.terlambat;
-  el('rekapakhirpekan').textContent = r.akhirPekan;
+  el('rekaplembur').textContent = r.lembur;
   el('rekapalpa').textContent = r.alpa;
 }

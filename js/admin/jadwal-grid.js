@@ -20,7 +20,7 @@ function tampilTabelJadwal(bulan) {
   var daftar = tampilkanSemua ? semua : semua.slice(0, BATAS_BARIS);
 
   var kepala = '<tr><th scope="col" class="kolomnama">Operator (' + daftar.length + ' dari ' + semua.length + ')</th>' + tanggal.map(function (tgl) {
-    var kelas = (akhirPekan(tgl) ? 'sabmin' : '') + (tgl === hari ? ' hariini' : '');
+    var kelas = tgl === hari ? 'hariini' : '';
     return '<th scope="col" class="' + kelas + '"><abbr title="' + aman(tglPanjang(tgl)) + '" style="text-decoration:none">' + HARI_PENDEK[hariKe(tgl)] + '<b>' + dariISO(tgl).getDate() + '</b></abbr></th>';
   }).join('') + '</tr>';
 

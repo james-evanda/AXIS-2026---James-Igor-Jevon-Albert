@@ -33,7 +33,7 @@ Aplikasi memakai data simulasi dalam browser. Batas penyimpanan dan hasil penguj
 | 5 | Izin dan sakit | Operator → Admin | Pribadi minimal H-1; pengajuan menunggu mencadangkan jatah tahunan; sakit wajib surat dokter dan tidak memakai jatah pribadi; keputusan tampil di riwayat |
 | 6 | Sertifikat SIO | Operator → Admin | Panduan perpanjangan, unggah dan review dokumen; peringatan mengikuti kebijakan (awal 30 hari); SIO kedaluwarsa membatasi jadwal |
 | 7 | Penjadwalan rotasi | Admin | Rotasi 5 hari kerja / 2 libur untuk 50 operator; kelompok libur bergeser tiap minggu; unit siap, cadangan, dan masa berlaku SIO diperhitungkan; tersedia edit sel yang diizinkan |
-| 8 | Penggajian bulanan | Admin → Manajemen → Admin | Upah, lembur akhir pekan, dan potongan; pengajuan mengunci snapshot; penolakan dengan catatan dapat direvisi; persetujuan diikuti pencatatan dibayar oleh Admin |
+| 8 | Penggajian bulanan | Admin → Manajemen → Admin | Upah, shift lembur yang ditandai di jadwal, dan potongan; pengajuan mengunci snapshot; penolakan dengan catatan dapat direvisi; persetujuan diikuti pencatatan dibayar oleh Admin |
 | 9 | Kerusakan dan perbaikan | Operator → Admin → Manajemen | Dilaporkan → diteruskan → perbaikan → verifikasi → selesai; hasil dapat dikembalikan dengan alasan, dengan riwayat tindakan dan biaya |
 | 10 | Kebijakan | Manajemen | Jatah izin, jam masuk, upah harian, pengali lembur, potongan terlambat, peringatan SIO, dan pembayaran hari sakit |
 | 11 | Ringkasan dan Audit | Admin, Manajemen sesuai halaman | Ringkasan operasional untuk Manajemen; Audit berisi aktivitas yang dapat dicari/disaring. **Ekspor CSV tersedia pada halaman Jejak audit**, mengikuti filter |

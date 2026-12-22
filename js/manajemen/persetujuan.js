@@ -98,7 +98,7 @@ function tampilPersetujuanGaji() {
         '<div class="aksipersetujuangaji"><button type="button" class="tombol kedua" data-tolak-gaji="' + aman(g.bulan) + '" aria-haspopup="dialog" aria-label="Tolak gaji ' + aman(namaBulan(g.bulan)) + ' dengan catatan">Tolak dengan catatan</button>' +
         '<button type="button" class="tombol utama" data-setujui-gaji="' + aman(g.bulan) + '" aria-haspopup="dialog" aria-label="Setujui gaji ' + aman(namaBulan(g.bulan)) + '">Setujui gaji</button></div></div>' +
         '<dl class="angkagaji"><div><dt>Upah hari biasa</dt><dd>' + aman(rupiah(r.upahPokok)) + '</dd></div>' +
-        '<div><dt>Lembur Sabtu–Minggu (×' + aman(String(k.pengaliLembur).replace('.', ',')) + ')</dt><dd>' + aman(rupiah(r.lembur)) + '</dd></div>' +
+        '<div><dt>Lembur (×' + aman(String(k.pengaliLembur).replace('.', ',')) + ')</dt><dd>' + aman(rupiah(r.lembur)) + '</dd></div>' +
         '<div><dt>Potongan terlambat (' + aman(k.potonganTelat) + '%)</dt><dd>' + aman(rupiah(-r.potongan)) + '</dd></div>' +
         '<div><dt>Hari tidak dibayar</dt><dd>' + aman(r.tidakMasuk) + ' hari</dd></div>' +
         (k.sakitDibayar ? '<div><dt>Upah sakit</dt><dd>' + aman(rupiah(r.upahSakit)) + '</dd></div>' : '') + '</dl>' +

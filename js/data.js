@@ -292,7 +292,7 @@ function statusSIO(op) {
 
 // ---------- jadwal ----------
 // 7 grup libur, tiap grup libur 2 hari berurutan.
-// tiap minggu liburnya geser 1 hari biar giliran sabtu-minggu adil
+// tiap minggu giliran libur bergeser satu hari
 function mingguKe(iso) { return Math.floor(selisihHari('2023-01-01', iso) / 7); }
 function liburRotasi(urutan, iso) {
   var grup = urutan % 7, m = mingguKe(iso), h = hariKe(iso);
@@ -382,6 +382,15 @@ function buatJadwal(bulan, simpanYangLewat) {
       else catatAlasanSertifikasiJadwal(d, o.id, tgl, pilihan.kendala[0]);
     });
   });
+  if (lama && simpanYangLewat && d.lemburJadwal) {
+    d.operator.forEach(function (op) {
+      var tanda = d.lemburJadwal[op.id];
+      if (!tanda) return;
+      Object.keys(tanda).forEach(function (tgl) {
+        if (tgl >= hari && bulanDari(tgl) === bulan && !apakahKerja(baru[op.id][tgl])) delete tanda[tgl];
+      });
+    });
+  }
   d.jadwal[bulan] = baru;
   return baru;
 }
@@ -390,6 +399,11 @@ function selJadwal(opId, tgl) {
   return j && j[opId] ? j[opId][tgl] || null : null;
 }
 function apakahKerja(sel) { return !!sel && sel !== 'L' && sel !== 'X'; }
+
+function jadwalLembur(data, opId, tgl) {
+  var jadwal = data.jadwal[bulanDari(tgl)], tanda = data.lemburJadwal && data.lemburJadwal[opId];
+  return !!(tanda && tanda[tgl] === true && jadwal && jadwal[opId] && apakahKerja(jadwal[opId][tgl]));
+}
 
 // ---------- izin & absen ----------
 function izinPada(opId, tgl) {
@@ -412,12 +426,12 @@ function statusHari(opId, tgl) {
 }
 // rekap satu bulan, cuma hari yang sudah lewat (+ hari ini kalau sudah absen)
 function rekapBulan(opId, bulan) {
-  var r = { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alpa: 0, libur: 0, akhirPekan: 0, terjadwal: 0 };
+  var r = { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alpa: 0, libur: 0, lembur: 0, terjadwal: 0 };
   semuaTanggal(bulan).forEach(function (tgl) {
     var st = statusHari(opId, tgl);
     if (tgl >= hariIni() && st !== 'hadir' && st !== 'terlambat') return;
     if (r[st] !== undefined) r[st]++;
-    if ((st === 'hadir' || st === 'terlambat') && akhirPekan(tgl)) r.akhirPekan++;
+    if ((st === 'hadir' || st === 'terlambat') && jadwalLembur(ambilData(), opId, tgl)) r.lembur++;
     if (['hadir', 'terlambat', 'izin', 'sakit', 'alpa'].indexOf(st) >= 0) r.terjadwal++;
   });
   return r;

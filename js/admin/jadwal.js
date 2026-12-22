@@ -14,7 +14,7 @@ if (sesi) {
   });
   el('buatulang').addEventListener('click', function () {
     konfirmasi('Buat ulang rotasi ' + namaBulan(bulanJadwal) + '?',
-      'Jadwal mulai hari ini sampai akhir bulan dibuat ulang dari rotasi. Perubahan manual di tanggal itu hilang. Tanggal yang sudah lewat tidak berubah.',
+      'Jadwal mulai hari ini sampai akhir bulan dibuat ulang dari rotasi. Penugasan manual diganti. Tanda lembur tetap berlaku untuk shift yang masih dijadwalkan bekerja. Tanggal yang sudah lewat tidak berubah.',
       'Buat ulang', function () { buatRotasi(); });
   });
   tampilHalamanJadwal();
@@ -41,6 +41,6 @@ function tampilHalamanJadwal() {
   el('statsio').textContent = s.sioPenuh + ' / ' + s.jumlahOperator;
   el('statrata').textContent = desimal(s.rataMasuk) + ' orang';
   el('statrentang').textContent = s.minMasuk + ' s.d. ' + s.maksMasuk;
-  el('statakhirpekan').textContent = s.minAkhirPekan + ' s.d. ' + s.maksAkhirPekan + ' hari';
+  el('statlembur').textContent = s.minLembur + ' s.d. ' + s.maksLembur + ' hari';
   tampilTabelJadwal(bulanJadwal);
 }

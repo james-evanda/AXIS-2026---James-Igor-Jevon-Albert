@@ -23,15 +23,28 @@ function cuti(d, mulai, jenis = 'pribadi', status = 'disetujui', sampai = mulai)
   d.jadwal[mulai.slice(0, 7)].OP001[mulai] = 'EXC-01';
   d.izin.push({ opId: 'OP001', mulai, sampai, jenis, status });
 }
+function tandaiLembur(d, tanggal, opId = 'OP001') {
+  const tanda = d.lemburJadwal ||= {};
+  (tanda[opId] ||= {})[tanggal] = true;
+}
 
-test('hari biasa dan akhir pekan dihitung terpisah; telat dipotong dari upah dasar', () => {
+test('lembur mengikuti penandaan shift pada hari apa pun; telat dipotong dari upah dasar', () => {
   const d = contoh();
   masuk(d, '2026-11-02'); masuk(d, '2026-11-03', 'terlambat');
   masuk(d, '2026-11-07'); masuk(d, '2026-11-08', 'terlambat');
+  const biasa = hitung(d).rincian[0];
+  assert.equal(biasa.hariBiasa, 4); assert.equal(biasa.hariLembur, 0);
+  assert.equal(biasa.rincian.find(h => h.tanggal === '2026-11-07').penghasilan, 300000);
+  assert.equal(biasa.rincian.find(h => h.tanggal === '2026-11-08').penghasilan, 300000);
+  tandaiLembur(d, '2026-11-02'); tandaiLembur(d, '2026-11-08');
   const r = hitung(d).rincian[0];
-  assert.equal(r.hariBiasa, 2); assert.equal(r.hariAkhirPekan, 2); assert.equal(r.terlambat, 2);
+  assert.equal(r.hariBiasa, 2); assert.equal(r.hariLembur, 2); assert.equal(r.terlambat, 2);
   assert.equal(r.upahPokok, 600000); assert.equal(r.lembur, 900000); assert.equal(r.potongan, 150000);
   assert.equal(r.total, 1350000);
+  assert.equal(r.rincian.find(h => h.tanggal === '2026-11-02').penghasilan, 450000);
+  assert.equal(r.rincian.find(h => h.tanggal === '2026-11-08').penghasilan, 450000);
+  tandaiLembur(d, '2026-11-07');
+  assert.equal(hitung(d).rincian[0].rincian.find(h => h.tanggal === '2026-11-07').penghasilan, 450000);
 });
 
 test('izin pribadi, sakit tanpa bayaran, dan alpa tidak dibayar; libur dan X bukan alpa', () => {
@@ -42,9 +55,10 @@ test('izin pribadi, sakit tanpa bayaran, dan alpa tidak dibayar; libur dan X buk
   assert.equal(r.nonaktif, 1); assert.equal(r.libur, 26); assert.equal(r.tidakMasuk, 3); assert.equal(r.total, 0);
 });
 
-test('sakit dibayar pada hari kerja memakai upah dasar, termasuk akhir pekan tanpa pengali', () => {
+test('sakit dibayar pada shift biasa atau shift lembur tetap memakai upah dasar', () => {
   const d = contoh(); d.kebijakan.sakitDibayar = true;
   cuti(d, '2026-11-02', 'sakit'); cuti(d, '2026-11-07', 'sakit');
+  tandaiLembur(d, '2026-11-07');
   const r = hitung(d).rincian[0];
   assert.equal(r.upahSakit, 600000); assert.equal(r.sakitDibayar, 2); assert.equal(r.lembur, 0);
   assert.equal(r.tidakMasuk, 0); assert.equal(r.total, 600000);
@@ -81,6 +95,7 @@ test('izin disetujui yang bertumpuk atau bertentangan dengan absen tidak dibayar
 
 test('pembulatan rupiah harian konsisten dan kebijakan nol sah', () => {
   const d = contoh(); d.kebijakan.upahHarian = 300001; masuk(d, '2026-11-07', 'terlambat');
+  tandaiLembur(d, '2026-11-07');
   assert.equal(hitung(d).total, 375002);
   d.kebijakan.upahHarian = 0; assert.equal(hitung(d).total, 0);
 });
@@ -99,6 +114,7 @@ test('50 operator, jumlah baris, rincian harian dan komponen total saling cocok;
   for (let i = 1; i <= 50; i++) {
     const id = 'OP' + String(i).padStart(3, '0'); d.operator.push({ id, nama: 'Operator ' + i, jenis: 'EXC' });
     d.jadwal['2026-11'][id] = { ...jadwal }; masuk(d, '2026-11-02', 'hadir', id); masuk(d, '2026-11-07', 'terlambat', id);
+    tandaiLembur(d, '2026-11-07', id);
   }
   const sebelum = JSON.stringify(d), hasil = hitung(d);
   assert.equal(hasil.jumlahOperator, 50); assert.equal(hasil.total, 33750000); assert.equal(hasil.dapatDiajukan, true);
@@ -163,6 +179,32 @@ test('pengajuan menyimpan snapshot, metadata, riwayat dan satu audit dalam satu 
   simpan.operator[0].nama = 'Diubah'; simpan.kebijakan.upahHarian = 1; simpan.absen = [];
   assert.equal(simpan.gaji[0].rincian[0].nama, 'Budi'); assert.equal(simpan.gaji[0].kebijakan.upahHarian, 300000);
   assert.equal(simpan.gaji[0].total, 300000);
+});
+
+test('snapshot lembur lama tetap bisa disetujui dan dibayar tanpa perhitungan ulang', () => {
+  const e = pengajuan(), d = JSON.parse(e.state.raw);
+  masuk(d, '2026-11-07');
+  tandaiLembur(d, '2026-11-07');
+  e.state.raw = JSON.stringify(d);
+  const pratinjau = JSON.stringify(e.ctx.hitungGajiBulan('2026-11', d));
+  const baru = e.ctx.ajukanGajiBulan('2026-11', 'ADM01', pratinjau);
+  const lama = JSON.parse(JSON.stringify(baru));
+  for (const r of [lama.ringkasan, ...lama.rincian]) {
+    r.hariAkhirPekan = r.hariLembur;
+    delete r.hariLembur;
+  }
+  const simpan = JSON.parse(e.state.raw);
+  simpan.gaji = [lama];
+  delete simpan.lemburJadwal;
+  e.state.raw = JSON.stringify(simpan);
+  assert.equal(e.ctx.hitungGajiBulan('2026-11', simpan).total, 600000);
+  e.state.sesi = { id: 'MGR01', peran: 'manajemen' };
+  const setuju = e.ctx.setujuiGajiBulan('2026-11', 'MGR01', JSON.stringify(lama));
+  e.state.sesi = { id: 'ADM01', peran: 'admin' };
+  const dibayar = e.ctx.tandaiGajiDibayar('2026-11', 'ADM01', JSON.stringify(setuju));
+  assert.equal(dibayar.total, 750000);
+  assert.deepEqual(JSON.parse(JSON.stringify(dibayar.ringkasan)), lama.ringkasan);
+  assert.deepEqual(JSON.parse(JSON.stringify(dibayar.rincian)), lama.rincian);
 });
 
 test('pengajuan tidak menduplikasi atau menimpa bulan tersimpan pada status apa pun', () => {

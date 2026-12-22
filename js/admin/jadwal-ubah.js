@@ -15,7 +15,7 @@ function bukaUbahSel(opId, tgl) {
   var mode = sekarang === 'L' ? 'L' : sekarang === 'C' ? 'C' : sekarang === 'X' ? '' : 'unit';
   var isi =
     '<p class="teksbantu"><b>' + aman(op.nama) + '</b> · ' + aman(namaJenis(op.jenis)) + '<br>' +
-    aman(labelPosisiKerja(profilPosisiKerja(op, ambilData()))) + '<br>' + aman(tglPanjang(tgl)) + (akhirPekan(tgl) ? ' (lembur)' : '') + '</p>' +
+    aman(labelPosisiKerja(profilPosisiKerja(op, d))) + '<br>' + aman(tglPanjang(tgl)) + '</p>' +
     '<fieldset class="pilihansel" style="margin-top:16px"><legend class="sembunyi">Jadwal baru</legend>' +
     '<label><input type="radio" name="jenissel" value="unit"' + (mode === 'unit' ? ' checked' : '') + (unit.length ? '' : ' disabled') + '> Kerja dengan unit</label>' +
     (unit.length ? '<select id="unitsel" aria-label="Pilih unit">' + pilihanUnit + '</select>' : '') +
@@ -23,17 +23,24 @@ function bukaUbahSel(opId, tgl) {
       !unit.length ? '<p class="petunjuk">Tidak ada unit ' + aman(namaJenis(op.jenis)) + ' yang kosong di tanggal ini.</p>' : '') +
     '<label><input type="radio" name="jenissel" value="C"' + (mode === 'C' ? ' checked' : '') + (kendala ? ' disabled' : '') + '> Cadangan (masuk, belum pegang unit)</label>' +
     '<label><input type="radio" name="jenissel" value="L"' + (mode === 'L' ? ' checked' : '') + '> Libur</label>' +
-    '</fieldset>';
+    '</fieldset><div class="isian"><label><input type="checkbox" id="lembursel"' +
+    (jadwalLembur(d, opId, tgl) ? ' checked' : '') + '> Jadwalkan shift lembur</label>' +
+    '<p class="petunjuk">Berlaku untuk shift kerja atau cadangan dengan kehadiran tercatat.</p></div>';
   bukaModal('Ubah jadwal', isi,
     '<button type="button" class="tombol kedua" onclick="tutupModal()">Batal</button>' +
     '<button type="button" class="tombol utama" onclick="simpanUbahSel()">Simpan</button>');
+  var lembur = el('lembursel');
+  lembur.disabled = mode === 'L' || !!kendala;
+  document.querySelectorAll('input[name=jenissel]').forEach(function (input) {
+    input.addEventListener('change', function () { lembur.disabled = input.value === 'L'; });
+  });
 }
 
 function simpanUbahSel() {
   var pilih = document.querySelector('input[name=jenissel]:checked');
   if (!pilih || pilih.disabled) { kabari('Pilih jadwal yang tersedia.', 'gagal'); return; }
   var nilai = pilih.value === 'unit' ? el('unitsel').value : pilih.value;
-  var hasil = ubahSelJadwal(selDiubah.opId, selDiubah.tgl, nilai, ambilData().akun.admin.nama);
+  var hasil = ubahSelJadwal(selDiubah.opId, selDiubah.tgl, nilai, ambilData().akun.admin.nama, el('lembursel').checked);
   if (!hasil.ok) { kabari(hasil.pesan, 'gagal'); return; }
   var simpan = selDiubah;
   tutupModal(true);

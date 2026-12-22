@@ -14,7 +14,6 @@ function tambahBulan(bln, n) { var p = bln.split('-'); var d = new Date(+p[0], +
 function jumlahHari(bln) { var p = bln.split('-'); return new Date(+p[0], +p[1], 0).getDate(); }
 function semuaTanggal(bln) { var a = []; for (var i = 1; i <= jumlahHari(bln); i++) a.push(bln + '-' + duaDigit(i)); return a; }
 function hariKe(iso) { return dariISO(iso).getDay(); }
-function akhirPekan(iso) { var h = hariKe(iso); return h === 0 || h === 6; }
 function rentang(a, b) { var hasil = [], x = a; while (x <= b) { hasil.push(x); x = tambahHari(x, 1); } return hasil; }
 
 var NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];

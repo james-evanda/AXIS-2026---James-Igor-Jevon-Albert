@@ -12,11 +12,11 @@ function statistikJadwal(bulan) {
   });
   var total = perHari.reduce(function (a, b) { return a + b; }, 0);
 
-  // shift sabtu-minggu per operator, cuma yang bisa dijadwalkan
-  var akhirPekanTiapOrang = d.operator.filter(function (o) {
+  // shift lembur per operator yang bisa dijadwalkan
+  var lemburTiapOrang = d.operator.filter(function (o) {
     return tanggal.some(function (tgl) { return jadwal[o.id][tgl] !== 'X'; });
   }).map(function (o) {
-    return tanggal.filter(function (tgl) { return akhirPekan(tgl) && apakahKerja(jadwal[o.id][tgl]); }).length;
+    return tanggal.filter(function (tgl) { return jadwalLembur(d, o.id, tgl); }).length;
   });
 
   var cadangan = 0;
@@ -28,8 +28,8 @@ function statistikJadwal(bulan) {
     rataMasuk: total / tanggal.length,
     minMasuk: Math.min.apply(null, perHari),
     maksMasuk: Math.max.apply(null, perHari),
-    minAkhirPekan: akhirPekanTiapOrang.length ? Math.min.apply(null, akhirPekanTiapOrang) : 0,
-    maksAkhirPekan: akhirPekanTiapOrang.length ? Math.max.apply(null, akhirPekanTiapOrang) : 0,
+    minLembur: lemburTiapOrang.length ? Math.min.apply(null, lemburTiapOrang) : 0,
+    maksLembur: lemburTiapOrang.length ? Math.max.apply(null, lemburTiapOrang) : 0,
     slotCadangan: cadangan
   };
 }

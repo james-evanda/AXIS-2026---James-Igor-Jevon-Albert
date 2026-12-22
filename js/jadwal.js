@@ -26,10 +26,12 @@ function isiSel(opId, tgl) {
   if (sel === 'X') return { kelas: 'sio', teks: '–', label: kendala || 'SIO habis, tidak bisa dijadwalkan' };
   if (sel === 'L') return { kelas: 'libur', teks: 'L', label: 'libur' };
   if (status === 'alpa') return { kelas: 'alpa', teks: 'A', label: 'alpa' };
+  var lembur = jadwalLembur(ambilData(), opId, tgl);
   var label = sel === 'C' ? 'cadangan' : 'kerja dengan ' + sel;
-  if (status === 'hadir' || status === 'terlambat') return { kelas: akhirPekan(tgl) ? 'akhirpekan' : 'hadir', teks: kodeUnit(), label: label + ', ' + labelStatus(status).toLowerCase() };
-  if (sel === 'C') return { kelas: 'cadangan', teks: 'CAD', label: label + (kendala ? ' · ' + kendala : '') };
-  return { kelas: akhirPekan(tgl) ? 'akhirpekan' : 'kerja', teks: kodeUnit(), label: label + (akhirPekan(tgl) ? ', lembur akhir pekan' : '') };
+  if (lembur) label += ', shift lembur';
+  if (status === 'hadir' || status === 'terlambat') return { kelas: lembur ? 'lembur' : 'hadir', teks: kodeUnit(), label: label + ', ' + labelStatus(status).toLowerCase() };
+  if (sel === 'C') return { kelas: lembur ? 'lembur' : 'cadangan', teks: 'CAD', label: label + (kendala ? ' · ' + kendala : '') };
+  return { kelas: lembur ? 'lembur' : 'kerja', teks: kodeUnit(), label: label };
 }
 
 // sel yang boleh diubah admin: hari ini ke depan, bukan SIO habis, bukan yang sudah izin/sakit
@@ -50,7 +52,7 @@ function kandidatUnitJadwal(opId, tgl) {
 }
 
 // nilai: kode unit, 'C' (cadangan), atau 'L' (libur)
-function ubahSelJadwal(opId, tgl, nilai, oleh) {
+function ubahSelJadwal(opId, tgl, nilai, oleh, lembur) {
   try {
     return simpanAtomik(function () {
       if (!bisaDiubah(opId, tgl)) return { ok: false, pesan: 'Jadwal di tanggal ini tidak bisa diubah.' };
@@ -63,10 +65,24 @@ function ubahSelJadwal(opId, tgl, nilai, oleh) {
         kendala = kendalaSertifikasiJadwal(d, op, tgl, unit);
         if (kendala) return { ok: false, pesan: kendala };
       }
+      var lemburLama = jadwalLembur(d, opId, tgl);
+      var lemburBaru = apakahKerja(nilai) && (lembur === undefined ? lemburLama : lembur === true);
+      if (lemburLama !== lemburBaru) {
+        var sesi = ambilSesi(), admin = d.akun.admin;
+        if (!sesi || sesi.peran !== 'admin' || sesi.id !== admin.id) {
+          return { ok: false, pesan: 'Sesi Admin diperlukan untuk mengubah shift lembur.' };
+        }
+        oleh = admin.nama;
+      }
+      if (lemburBaru) {
+        var semua = d.lemburJadwal || (d.lemburJadwal = {});
+        (semua[opId] || (semua[opId] = {}))[tgl] = true;
+      } else if (d.lemburJadwal && d.lemburJadwal[opId]) delete d.lemburJadwal[opId][tgl];
       d.jadwal[bulanDari(tgl)][opId][tgl] = nilai;
       catatAlasanSertifikasiJadwal(d, opId, tgl, '');
       var teks = function (v) { return v === 'L' ? 'libur' : v === 'C' ? 'cadangan' : v; };
-      catat(oleh, 'admin', 'Mengubah jadwal ' + op.nama + ' ' + tglLengkap(tgl) + ': ' + teks(lama) + ' jadi ' + teks(nilai));
+      catat(oleh, 'admin', 'Mengubah jadwal ' + op.nama + ' ' + tglLengkap(tgl) + ': ' +
+        teks(lama) + (lemburLama ? ' (lembur)' : '') + ' jadi ' + teks(nilai) + (lemburBaru ? ' (lembur)' : ''));
       return { ok: true };
     });
   } catch (err) { return { ok: false, pesan: err.message }; }

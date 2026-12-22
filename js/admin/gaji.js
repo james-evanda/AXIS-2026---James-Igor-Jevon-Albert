@@ -82,7 +82,7 @@ function tampilGajiAdmin() {
     el('lemburgaji').textContent = rupiah(r.lembur);
     el('potongangaji').textContent = rupiah(-r.potongan);
     el('tidakmasukgaji').textContent = r.tidakMasuk + ' hari';
-    el('labellemburgaji').textContent = 'Lembur Sabtu–Minggu (×' + String(k.pengaliLembur).replace('.', ',') + ')';
+    el('labellemburgaji').textContent = 'Lembur (×' + String(k.pengaliLembur).replace('.', ',') + ')';
     el('labelpotongangaji').textContent = 'Potongan terlambat (' + k.potonganTelat + '%)';
     el('ringkasansakitgaji').hidden = !k.sakitDibayar;
     el('upahsakitgaji').textContent = rupiah(r.upahSakit);

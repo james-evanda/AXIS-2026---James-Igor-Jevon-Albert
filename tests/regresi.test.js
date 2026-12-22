@@ -311,6 +311,30 @@ test('rotasi dan pengisian ulang setelah verifikasi SIO mempertahankan blokir do
   assert.ok(Object.values(hasil.alasanSertifikasiJadwal).some(hari => Object.values(hari).some(alasan => /SILO\) BLD-/.test(alasan))));
 });
 
+test('jadwal Sabtu dan Minggu memakai status biasa kecuali shift ditandai lembur oleh Admin', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const sabtu = '2026-12-19', minggu = '2026-12-20', kerja = '2026-12-21';
+  for (const tgl of [sabtu, minggu, kerja]) d.jadwal['2026-12'].OP001[tgl] = 'C';
+  d.lemburJadwal = { OP001: { '2026-12-14': true } };
+  e.state.raw = JSON.stringify(d);
+  c.dataSekarang = null;
+  assert.deepEqual({ ...c.isiSel('OP001', sabtu) }, { ...c.isiSel('OP001', minggu) });
+  assert.equal(c.ubahSelJadwal('OP001', minggu, 'C', 'Rina', true).ok, false);
+  assert.equal(e.state.writes, 0);
+  e.login('admin');
+  assert.equal(c.ubahSelJadwal('OP001', minggu, 'C', d.akun.admin.nama, true).ok, true);
+  assert.equal(c.ubahSelJadwal('OP001', kerja, 'C', d.akun.admin.nama, true).ok, true);
+  assert.equal(c.isiSel('OP001', sabtu).kelas, 'cadangan');
+  assert.equal(c.isiSel('OP001', minggu).kelas, 'lembur');
+  assert.equal(c.isiSel('OP001', kerja).kelas, 'lembur');
+  assert.match(e.data().audit[0].teks, /jadi cadangan \(lembur\)/);
+  assert.equal(c.ubahSelJadwal('OP001', minggu, 'L', d.akun.admin.nama, true).ok, true);
+  assert.equal(e.data().lemburJadwal.OP001[minggu], undefined);
+  assert.equal(c.buatRotasiBulan('2026-12', d.akun.admin.nama).ok, true);
+  assert.equal(e.data().lemburJadwal.OP001['2026-12-14'], true);
+  assert.equal(c.jadwalLembur(e.data(), 'OP001', kerja), c.apakahKerja(e.data().jadwal['2026-12'].OP001[kerja]));
+});
+
 test('geofence absensi menghitung jarak dan menerima posisi tepat di radius', () => {
   const validasi = lingkungan().ctx.validasiGeofenceAbsensi;
   const lokasi = { lintang: 0, bujur: 0, aktif: true, radiusMeter: 112000 };

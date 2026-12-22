@@ -19,7 +19,7 @@ function tampilEstimasiGaji() {
     el('statusestimasigaji').innerHTML = hasil.lengkap ? pill('berjalan') : pill('menunggu', 'Data belum lengkap');
     var baris = [
       ['Hari kerja biasa · ' + r.hariBiasa + ' hari', rupiah(r.upahPokok)],
-      ['Lembur Sabtu/Minggu · ' + r.hariAkhirPekan + ' hari', rupiah(r.lembur)],
+      ['Lembur · ' + r[kolomHariLembur(r)] + ' hari', rupiah(r.lembur)],
       ['Potongan terlambat · ' + r.terlambat + ' kali', rupiah(-r.potongan)]
     ];
     if (hasil.kebijakan.sakitDibayar) baris.push(['Sakit dibayar · ' + r.sakitDibayar + ' hari', rupiah(r.upahSakit)]);
@@ -62,7 +62,7 @@ function tampilGajiLalu() {
     var r = punya[0], k = hasil.kebijakan, status = simpan ? simpan.status : 'dihitung';
     var tahap = { dihitung: 0, diajukan: 1, disetujui: 2, dibayar: 3, ditolak: 0 };
     if (punya.length !== 1 || !Object.prototype.hasOwnProperty.call(tahap, status) || !k ||
-        !['hariBiasa', 'hariAkhirPekan', 'terlambat', 'tidakMasuk', 'sakitDibayar', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'].every(function (nama) {
+        !['hariBiasa', kolomHariLembur(r), 'terlambat', 'tidakMasuk', 'sakitDibayar', 'upahPokok', 'lembur', 'upahSakit', 'potongan', 'total'].every(function (nama) {
           return Number.isSafeInteger(r[nama]) && r[nama] >= 0;
         }) || r.total !== r.upahPokok + r.lembur + r.upahSakit - r.potongan ||
         !Number.isSafeInteger(k.upahHarian) || k.upahHarian < 0 || !Number.isFinite(k.pengaliLembur) || k.pengaliLembur < 1 ||
@@ -90,7 +90,7 @@ function tampilGajiLalu() {
     }
     var baris = [
       ['Hari kerja biasa · ' + r.hariBiasa + ' hari', rupiah(r.upahPokok)],
-      ['Lembur Sabtu/Minggu · ' + r.hariAkhirPekan + ' hari', rupiah(r.lembur)],
+      ['Lembur · ' + r[kolomHariLembur(r)] + ' hari', rupiah(r.lembur)],
       ['Potongan terlambat · ' + r.terlambat + ' kali', rupiah(-r.potongan)]
     ];
     if (k.sakitDibayar) baris.push(['Sakit dibayar · ' + r.sakitDibayar + ' hari', rupiah(r.upahSakit)]);
