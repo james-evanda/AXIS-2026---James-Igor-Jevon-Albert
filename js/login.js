@@ -6,9 +6,6 @@ if (sesiLama) location.href = halamanAwal(sesiLama.peran);
 
 el('namaapp').textContent = NAMA_APP;
 el('namaapp2').textContent = NAMA_APP;
-el('ikon1').innerHTML = ikon('kamera', 16);
-el('ikon2').innerHTML = ikon('sertif', 16);
-el('ikon3').innerHTML = ikon('dompet', 16);
 
 // angka ringkas di kiri
 var d = dataKontrak(); // sekalian menyiapkan akun partner

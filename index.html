@@ -11,6 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/umum.css" />
   <link rel="stylesheet" href="css/login.css" />
+  <link rel="stylesheet" href="css/gerak.css" />
+  <script src="js/gerak.js"></script>
 </head>
 <body>
 
@@ -29,22 +31,38 @@
       <h1 id="judulkenalan">Absensi, kondisi alat, izin, SIO, dan gaji dalam satu alur.</h1>
       <p class="penjelasan">Operator melapor dari lapangan, Admin memproses, Manajemen menyetujui, Partner mencocokkan dengan kontrak. Setiap langkah tercatat dan bisa dilacak.</p>
 
-      <ul class="fitur">
-        <li>
-          <span class="bulatikon" id="ikon1"></span>
-          <div><b>Bukti kerja</b><p>Foto hour meter dan checklist 10 kondisi alat, sebelum dan sesudah kerja.</p></div>
-        </li>
-        <li>
-          <span class="bulatikon" id="ikon2"></span>
-          <div><b>Kepatuhan SIO</b><p>Peringatan 30 hari sebelum habis. Operator tanpa SIO aktif tidak dijadwalkan.</p></div>
-        </li>
-        <li>
-          <span class="bulatikon" id="ikon3"></span>
-          <div><b>Gaji dari kehadiran</b><p>Hari masuk dikali upah, lembur akhir pekan 1,5 kali, potongan terlambat.</p></div>
-        </li>
-      </ul>
+      <svg id="excavator" viewBox="0 0 560 290" role="img" aria-label="Ilustrasi excavator sedang menggali">
+        <path d="M352 262C376 256 392 246 414 240C428 236 440 224 458 222C482 219 494 236 514 246C528 252 540 258 552 262Z" fill="#C9B79C"/>
+        <path d="M414 262C432 254 446 240 462 240C480 240 492 254 508 262Z" fill="#B39F81"/>
+        <path d="M8 262H552" stroke="#8D7B60" stroke-width="4" stroke-linecap="round"/>
+        <line id="silinder" stroke="#8A93A1" stroke-width="7" stroke-linecap="round"/>
+        <g id="stick">
+          <path d="M-26 -9L-18 -15L14 -13L112 -7V7L10 13L-20 6Z" fill="#E5A500"/>
+          <circle r="5" fill="#243042"/>
+        </g>
+        <g id="bucket">
+          <path d="M-6 -11C16 -20 46 -14 50 12C51 20 48 26 45 31L38 27L34 32L29 25L4 12Z" fill="#33425A"/>
+          <path id="isibucket" d="M8 13C10 26 30 38 42 28L30 24Z" fill="#B39F81"/>
+          <circle r="5" fill="#243042"/>
+        </g>
+        <g id="boom">
+          <path d="M-10 -9C24 -34 58 -50 92 -44C116 -40 140 -20 166 -8L160 9C136 2 112 -14 88 -18C60 -22 30 -6 4 12Z" fill="#F5B301"/>
+        </g>
+        <line id="silinder2" stroke="#8A93A1" stroke-width="6" stroke-linecap="round"/>
+        <rect x="112" y="206" width="70" height="20" fill="#33425A"/>
+        <path d="M58 166C58 158 63 153 71 153H150V206H70C63 206 58 201 58 194Z" fill="#F5B301"/>
+        <path d="M58 188H150V206H70C63 206 58 201 58 194Z" fill="#E5A500"/>
+        <path d="M72 164H98M72 172H98M72 180H98" stroke="#243042" stroke-width="3" stroke-linecap="round"/>
+        <path d="M146 206V116C146 110 150 106 156 106H192C197 106 201 109 202 114L216 166V206Z" fill="#F5B301"/>
+        <path d="M154 160V120C154 117 156 115 159 115H190C192 115 194 116 195 119L205 160Z" fill="#D6E4F2"/>
+        <path d="M178 115V160" stroke="#F5B301" stroke-width="5"/>
+        <circle cx="196" cy="178" r="8" fill="#243042"/>
+        <rect x="44" y="224" width="196" height="38" rx="19" fill="#243042"/>
+        <rect x="54" y="232" width="176" height="22" rx="11" fill="#4B5563"/>
+        <g fill="#243042"><circle cx="66" cy="243" r="8"/><circle cx="104" cy="243" r="6"/><circle cx="142" cy="243" r="6"/><circle cx="180" cy="243" r="6"/><circle cx="218" cy="243" r="8"/></g>
+      </svg>
 
-      <div class="kartu angkaringkas">
+      <div class="angkaringkas">
         <div class="stat"><small>Operator</small><b id="jmlOperator">-</b></div>
         <div class="stat"><small>Unit alat</small><b id="jmlUnit">-</b></div>
         <div class="stat"><small>Unit siap</small><b id="jmlSiap">-</b></div>
@@ -89,5 +107,6 @@
   <script src="js/data.js"></script>
   <script src="js/kontrak.js"></script>
   <script src="js/login.js"></script>
+  <script src="js/excavator.js"></script>
 </body>
 </html>
