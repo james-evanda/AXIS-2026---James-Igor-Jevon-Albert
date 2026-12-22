@@ -88,13 +88,13 @@ test('geofence absensi menolak lokasi dan posisi yang tidak bisa dipakai', () =>
   }
 });
 
-test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa menyimpan absen', () => {
+test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa menyimpan absen', async () => {
   const e = lingkungan(), c = e.ctx;
   const lokasi = e.data().lokasiAbsensi[0];
   const tombol = { disabled: false }, hasil = { textContent: '' };
   const elemen = {
     ceklokasiabsen: tombol, hasillokasiabsen: hasil,
-    posabsen: { value: c.POS_KUMPUL[0] },
+    posabsen: { value: c.POS_KUMPUL[0] }, kirimabsen: { disabled: true },
     petalokasiabsen: {}, legendapetalokasi: {}, ringkasanpetalokasi: {}, statuspetalokasi: {},
   };
   c.wajibLogin = () => null;
@@ -102,7 +102,8 @@ test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa
   c.window = { isSecureContext: false };
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/operator/absen-peta.js'), 'utf8'), c);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/operator/absen.js'), 'utf8'), c);
-  c.cekLokasiAbsen();
+  c.sesi = e.state.sesi;
+  await c.cekLokasiAbsen();
   assert.match(hasil.textContent, /HTTPS atau localhost/);
 
   let berhasil, gagal;
@@ -114,22 +115,84 @@ test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa
     assert.ok(opsi.timeout > 0);
   } } };
   for (const [code, pesan] of [[1, /Izin lokasi ditolak/], [2, /tidak tersedia/], [3, /waktu.*habis/i]]) {
-    c.cekLokasiAbsen();
+    const req = c.cekLokasiAbsen();
     assert.equal(tombol.disabled, true);
     gagal({ code });
+    await req;
+    assert.equal(elemen.kirimabsen.disabled, true);
     assert.match(hasil.textContent, pesan);
     assert.equal(tombol.disabled, false);
   }
   for (const [geser, accuracy, pesan] of [[0, 50, /dalam jangkauan/], [0.01, 10, /luar jangkauan/], [0, 51, /akurasinya belum memadai/]]) {
-    c.cekLokasiAbsen();
+    const req = c.cekLokasiAbsen();
     berhasil({ coords: { latitude: lokasi.lintang + geser, longitude: lokasi.bujur, accuracy } });
+    await req;
     assert.match(hasil.textContent, pesan);
+    assert.equal(elemen.kirimabsen.disabled, geser !== 0 || accuracy > 50);
     assert.equal(tombol.disabled, false);
   }
   assert.equal(e.state.writes, 0);
   assert.equal(elemen.petalokasiabsen.hidden, true);
   assert.match(elemen.ringkasanpetalokasi.textContent, /radius 150 m/);
   assert.match(elemen.statuspetalokasi.textContent, /Peta tidak dapat dimuat/);
+});
+
+test('kirim absen: posisi terbaru dan pos yang ditugaskan menentukan bukti tersimpan', async () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const lokasi = d.lokasiAbsensi[1];
+  d.operator.find(op => op.id === 'OP001').lokasiAbsensiId = lokasi.id;
+  e.state.raw = JSON.stringify(d);
+  c.dataSekarang = d;
+  c.Date = class extends Date { constructor() { super(2026, 11, 15, 8); } };
+  const elemen = {
+    kirimabsen: {}, ceklokasiabsen: {}, hasillokasiabsen: {}, statusabsen: { focus() {} },
+    posabsen: { value: c.POS_KUMPUL[0] },
+  };
+  c.wajibLogin = () => null;
+  c.el = id => elemen[id];
+  c.cekForm = () => true;
+  c.pasangAtasOperator = () => {};
+  c.tampilPetaAbsen = () => {};
+  c.window = { isSecureContext: true };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/operator/absen.js'), 'utf8'), c);
+  c.sesi = e.state.sesi;
+  c.tanggalFormAbsen = '2026-12-15';
+  c.tampilFormAbsen = () => { c.lokasiAbsenLayak = false; };
+  const waktu = 1797314400000;
+  let geser = 0.01, requests = 0;
+  c.navigator = { geolocation: { getCurrentPosition(ok) {
+    requests++;
+    ok({ timestamp: waktu, coords: { latitude: lokasi.lintang + geser, longitude: lokasi.bujur, accuracy: 12 } });
+  } } };
+  const kirim = () => c.kirimAbsen({ preventDefault() {} });
+  await kirim();
+  assert.equal(requests, 0);
+  c.lokasiAbsenLayak = true;
+  await kirim();
+  assert.equal(requests, 1);
+  assert.match(elemen.hasillokasiabsen.textContent, /luar jangkauan/);
+  assert.equal(e.state.writes, 0);
+  assert.equal(elemen.kirimabsen.disabled, true);
+
+  geser = 0;
+  await c.cekLokasiAbsen();
+  e.state.gagal = true;
+  await kirim();
+  assert.equal(e.state.writes, 0);
+  assert.equal(c.absenPada('OP001', '2026-12-15'), null);
+  e.state.gagal = false;
+  await kirim();
+  assert.equal(requests, 4);
+  const absen = e.data().absen.find(a => a.opId === 'OP001' && a.tanggal === '2026-12-15');
+  assert.equal(absen.pos, c.POS_KUMPUL[1]);
+  assert.equal(absen.status, 'terlambat');
+  assert.deepEqual(absen.buktiLokasi, {
+    lokasiId: lokasi.id, lintang: lokasi.lintang, bujur: lokasi.bujur,
+    akurasiMeter: 12, jarakMeter: 0, radiusMeter: lokasi.radiusMeter, status: 'dalam_radius', waktu,
+  });
+  c.lokasiAbsenLayak = true;
+  await kirim();
+  assert.equal(e.state.writes, 1);
 });
 
 test('izin: write gagal mempertahankan data/cache; retry satu record dan audit terbaru tetap ada', () => {
