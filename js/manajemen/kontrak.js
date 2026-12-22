@@ -4,6 +4,22 @@ if (sesi) {
   dataKontrak(); // lengkapi dulu, supaya angka di menu benar
   judulHalaman('Kontrak');
   tampilHalamanKontrak();
+  el('tambahmitra').addEventListener('click', function () { bukaProfilMitra(); });
+  el('tambahkontrak').addEventListener('click', function () { bukaFormKontrak(); });
+  el('daftarmitra').addEventListener('click', function (e) {
+    var tombol = e.target.closest('[data-profil-mitra]');
+    if (tombol) bukaProfilMitra(tombol.dataset.profilMitra);
+  });
+  el('daftarkontrakmanajemen').addEventListener('click', function (e) {
+    var tombol = e.target.closest('[data-lihat-kontrak], [data-edit-kontrak]');
+    if (!tombol) return;
+    if (tombol.dataset.editKontrak) { bukaFormKontrak(tombol.dataset.editKontrak); return; }
+    var k = cariKontrak(tombol.dataset.lihatKontrak);
+    if (k) bukaModal(k.nomor + ' · ' + namaPerusahaan(k.partnerId),
+      '<div class="tumpuk"><p>' + pillKontrak(k) + ' · ' + aman(k.proyek) + '</p><p>' + aman(k.lokasi) + ' · ' +
+      masaKontrak(k.mulai, k.sampai) + ' · Sisa ' + progresKontrak(k).sisaHari + ' hari</p>' +
+      rincianMetadataKontrak(k, dataKontrak()) + '</div>');
+  });
   el('daftartinjau').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tinjau-kontrak]');
     if (b) tinjauKontrak(b.dataset.tinjauKontrak, function () { tampilHalamanKontrak(); el('judulkontrak').focus(); });
@@ -17,9 +33,45 @@ if (sesi) {
   }
 }
 
+function bukaProfilMitra(id) {
+  var p = id ? cariPartner(id) : {};
+  if (!p) return;
+  var bidang = { perusahaan: 'Nama perusahaan', industri: 'Industri', alamat: 'Alamat', kontak: 'Kontak', emailKontak: 'Email', teleponKontak: 'Telepon' };
+  bukaModal(id ? 'Profil partner · ' + id : 'Tambah partner', '<form id="formprofilmitra" class="tumpuk">' +
+    Object.keys(bidang).map(function (k) {
+      return '<div class="isian"><label for="mitra-' + k + '">' + bidang[k] + '</label><input id="mitra-' + k +
+        '" name="' + k + '" value="' + aman(p[k] || '') + '" maxlength="160" required></div>';
+    }).join('') + '<div class="isian"><label for="mitrastatus">Status kemitraan</label><select name="statusKemitraan" id="mitrastatus">' +
+    ['prospek', 'aktif', 'nonaktif'].map(function (s) { return '<option' + (s === p.statusKemitraan ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
+    '</select></div>' + (p.dibuat ? '<p class="petunjuk">Dibuat ' + aman(tglLengkap(p.dibuat)) + '</p>' : '') + '</form>',
+    '<button class="tombol utama" type="submit" form="formprofilmitra">Simpan profil</button>');
+  var form = el('formprofilmitra');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var hasil = simpanProfilPartner(id, Object.fromEntries(new FormData(form)), p);
+    if (!hasil.ok) { kabari(hasil.pesan, 'gagal'); return; }
+    tutupModal(true);
+    tampilHalamanKontrak();
+    el('judulkontrak').focus();
+    kabari('Profil partner disimpan.');
+  });
+}
+
 function tampilHalamanKontrak() {
   pasangAtasKantor('manajemen', 'kontrak');
   var d = dataKontrak(), menunggu = kontrakMenunggu(d), beda = laporanTidakSesuai(d);
+  el('daftarmitra').innerHTML = tabel([['Perusahaan'], ['Industri'], ['Kontak'], ['Status'], ['Aksi']], d.partner.map(function (p) {
+    return [aman(p.perusahaan), aman(p.industri || '—'), aman(p.kontak || '—'), aman(p.statusKemitraan.replace('_', ' ')),
+      '<button type="button" class="tombol tautan" data-profil-mitra="' + aman(p.id) + '">Lihat atau ubah profil</button>'];
+  }), 'Belum ada perusahaan partner.');
+  el('daftarkontrakmanajemen').innerHTML = tabel([['Kontrak'], ['Proyek'], ['Durasi'], ['Sisa'], ['Status'], ['Aksi']], d.kontrak.map(function (k) {
+    var id = aman(k.id);
+    return [aman(k.nomor) + '<br>' + aman(namaPerusahaan(k.partnerId, d)), aman(k.proyek + ' · ' + k.lokasi),
+      masaKontrak(k.mulai, k.sampai), angka(progresKontrak(k).sisaHari) + ' hari', pillKontrak(k),
+      '<button type="button" class="tombol tautan" data-lihat-kontrak="' + id + '">Lihat</button>' +
+      (k.usulan || !['aktif', 'ditolak'].includes(k.status) || statusKontrak(k) === 'berakhir' ? '' :
+        ' <button type="button" class="tombol tautan" data-edit-kontrak="' + id + '">Ubah</button>')];
+  }), 'Belum ada kontrak.');
   el('kartutidaksesuai').hidden = beda.length === 0;
   el('daftartidaksesuai').innerHTML = beda.map(function (l) {
     var tahap = { menunggu: 'Menunggu partner', ditolak: 'Menunggu perbaikan Admin', disetujui: 'Tetap disetujui partner' };

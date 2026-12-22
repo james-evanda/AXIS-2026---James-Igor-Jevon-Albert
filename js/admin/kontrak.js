@@ -46,6 +46,7 @@ function lihatKontrak(id) {
     '<div class="tumpuk detaillaporan"><p>' + pillKontrak(k) + ' ' + aman(k.proyek) + '</p>' +
     (k.catatan ? '<div class="catatan merah">' + ikon('awas', 18) + '<p><b>Catatan Manajemen</b>' + aman(k.catatan) + '</p></div>' : '') +
     '<p class="teksbantu">' + aman(k.lokasi) + '<br>' + masaKontrak(k.mulai, k.sampai) + '<br>Per hari: ' + aman(teksKebutuhan(k.kebutuhan)) + '</p>' +
+    rincianMetadataKontrak(k, dataKontrak()) +
     (k.status === 'aktif' ? progresKontrakHTML(progresKontrak(k)) + '<div><h3>7 laporan terakhir</h3>' + tabelLaporan(laporan.slice(0, 7), 'Belum ada laporan.') + '</div>' : '') +
     '<div><h3>Riwayat kontrak</h3>' + riwayatHTML(k.riwayat) + '</div></div>',
     '<button type="button" class="tombol utama" onclick="tutupModal()">Tutup</button>', true);

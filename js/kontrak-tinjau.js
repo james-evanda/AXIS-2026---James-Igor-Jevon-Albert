@@ -21,7 +21,8 @@ function tinjauKontrak(id, selesai) {
   if (!k || (!u && k.status !== 'diajukan')) { kabari('Pengajuan ini sudah diputuskan.', 'info'); selesai(); return; }
   var versi = u ? u.diajukan : k.diajukan;
   function rincian(x) {
-    return '<dl><dt>Pekerjaan</dt><dd>' + aman(x.proyek) + '</dd><dt>Masa</dt><dd>' + masaKontrak(k.mulai, x.sampai) + '</dd><dt>Per hari</dt><dd>' + aman(teksKebutuhan(x.kebutuhan)) + '</dd></dl>';
+    return '<dl><dt>Pekerjaan</dt><dd>' + aman(x.proyek) + '</dd><dt>Masa</dt><dd>' + masaKontrak(k.mulai, x.sampai) + '</dd><dt>Per hari</dt><dd>' + aman(teksKebutuhan(x.kebutuhan)) + '</dd></dl>' +
+      rincianMetadataKontrak(Object.assign({}, k, x), dataKontrak());
   }
   // unit yang tersisa kalau kontrak ini jalan, biar kelihatan armadanya cukup
   var baru = u || k, d = dataKontrak();

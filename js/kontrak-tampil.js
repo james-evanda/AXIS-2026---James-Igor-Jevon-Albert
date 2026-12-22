@@ -19,6 +19,16 @@ function masaKontrak(mulai, sampai) {
   return tglLengkap(mulai) + ' s.d. ' + tglLengkap(sampai) + ' (' + (selisihHari(mulai, sampai) + 1) + ' hari)';
 }
 
+function rincianMetadataKontrak(k, data) {
+  var file = k.dokumenKontrak;
+  var tautan = file && typeof file.src === 'string' &&
+    /^data:(application\/pdf|image\/(jpeg|png));base64,[A-Za-z0-9+/]+={0,2}$/.test(file.src)
+    ? '<a download="' + aman(file.nama) + '" href="' + aman(file.src) + '">' + aman(file.nama) + '</a>' : 'Belum tersedia';
+  return '<dl><dt>Lingkup layanan</dt><dd>' + aman(k.lingkupLayanan || 'Belum tercatat') +
+    '</dd><dt>Manajer internal</dt><dd>' + aman(k.manajerId === data.akun.manajemen.id ? data.akun.manajemen.nama : k.manajerId || 'Belum ditetapkan') +
+    '</dd><dt>Dokumen kontrak</dt><dd>' + tautan + '</dd></dl>';
+}
+
 // "3 orang + 3 unit Excavator, 2 orang + 2 unit Dump Truck"
 function teksKebutuhan(kebutuhan) {
   return kebutuhan.map(function (b) { return b.orang + ' orang + ' + b.unit + ' unit ' + namaJenis(b.jenis); }).join(', ');

@@ -317,7 +317,10 @@ function metadataKontrak(k, manajerId) {
 // perubahan kontrak yang sudah aktif disimpan sebagai usulan; yang berlaku tetap yang lama sampai disetujui
 function ajukanKontrak(isi, idLama) {
   return simpanKontrakAtomik(function (d) {
-    periksaSesi('admin');
+    var sesi = ambilSesi();
+    if (!sesi || !['admin', 'manajemen'].includes(sesi.peran) || d.akun[sesi.peran].id !== sesi.id) {
+      throw galatPengguna('Sesi Admin atau Manajemen diperlukan.');
+    }
     var lama = idLama ? d.kontrak.find(function (k) { return k.id === idLama; }) : null;
     if (idLama && !lama) return { ok: false, pesan: 'Kontrak tidak ditemukan.' };
     if (lama && (lama.status === 'diajukan' || lama.usulan)) return { ok: false, pesan: 'Kontrak ini masih menunggu keputusan Manajemen.' };
@@ -327,7 +330,7 @@ function ajukanKontrak(isi, idLama) {
     var salah = periksaIsianKontrak(isi, d, lama);
     if (Object.keys(salah).length) return { ok: false, pesan: salah[Object.keys(salah)[0]], salah: salah };
 
-    var admin = d.akun.admin.nama, sekarang = Date.now(), kebutuhan = rapikanKebutuhan(isi.kebutuhan), k = lama;
+    var pelaku = d.akun[sesi.peran].nama, sekarang = Date.now(), kebutuhan = rapikanKebutuhan(isi.kebutuhan), k = lama;
     if (isi.lingkupLayanan != null && typeof isi.lingkupLayanan !== 'string') return { ok: false, pesan: 'Lingkup layanan harus berupa teks.' };
     if (isi.manajerId && isi.manajerId !== d.akun.manajemen.id) return { ok: false, pesan: 'Pilih manajer internal yang tersedia.' };
     var dokumen = isi.dokumenKontrak;
@@ -359,9 +362,34 @@ function ajukanKontrak(isi, idLama) {
       Object.assign(k, metadata, { nomor: metadata.nomor || k.id });
     }
     var teks = k.usulan ? 'Mengajukan perubahan kontrak' : 'Mengajukan kontrak';
-    k.riwayat.push({ waktu: sekarang, oleh: admin, teks: teks });
-    catat(admin, 'admin', teks + ' ' + k.id + ' (' + namaPerusahaan(k.partnerId, d) + ')');
+    k.riwayat.push({ waktu: sekarang, oleh: pelaku, teks: teks });
+    catat(pelaku, sesi.peran, teks + ' ' + k.id + ' (' + namaPerusahaan(k.partnerId, d) + ')');
     return { ok: true, kontrak: k };
+  });
+}
+
+function simpanProfilPartner(id, isian, lama) {
+  return simpanKontrakAtomik(function (d) {
+    var sesi = periksaSesi('manajemen'), akun = d.akun.manajemen;
+    if (sesi.id !== akun.id) throw galatPengguna('Sesi Manajemen tidak aktif.');
+    var p = id && d.partner.find(function (x) { return x.id === id; });
+    if (id && !p) throw galatPengguna('Perusahaan partner tidak ditemukan.');
+    var bidang = ['perusahaan', 'industri', 'alamat', 'kontak', 'emailKontak', 'teleponKontak', 'statusKemitraan'];
+    if (p && bidang.some(function (k) { return p[k] !== lama[k]; })) throw galatPengguna('Profil telah berubah. Buka kembali data partner.');
+    if (bidang.some(function (k) { return typeof isian[k] !== 'string' || !isian[k].trim() || isian[k].length > 160; }) ||
+        !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(isian.emailKontak) ||
+        !/^\+?[\d ()-]{6,25}$/.test(isian.teleponKontak) ||
+        !['prospek', 'aktif', 'nonaktif'].includes(isian.statusKemitraan)) {
+      throw galatPengguna('Lengkapi profil, email, nomor telepon, dan status yang valid.');
+    }
+    if (!p) {
+      var terbesar = d.partner.reduce(function (n, x) { return Math.max(n, Number(x.id.replace(/^PTN/, '')) || 0); }, 0);
+      p = { id: 'PTN' + String(terbesar + 1).padStart(2, '0'), akunAktif: false, dibuat: hariIni(), simulasi: false };
+      d.partner.push(p);
+    }
+    bidang.forEach(function (k) { p[k] = isian[k].trim(); });
+    catat(akun.nama, 'manajemen', (id ? 'Mengubah' : 'Menambahkan') + ' profil partner ' + p.id + ' · ' + p.perusahaan);
+    return { ok: true, partner: p };
   });
 }
 

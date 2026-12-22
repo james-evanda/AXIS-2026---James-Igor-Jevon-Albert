@@ -21,6 +21,11 @@ function bukaFormKontrak(id) {
     isian('lokasi', 'Lokasi kerja', '<select' + atribut('lokasi') + kunci + '><option value="">Pilih lokasi</option>' +
       pilihan(pilihanLokasi.map(function (p) { return [p.id, p.nama + ', ' + p.proyek + (p.aktif ? '' : ' · Nonaktif')]; }), lokasi && lokasi.id) + '</select>') +
     isian('proyek', 'Pekerjaan', '<input type="text"' + atribut('proyek') + ' value="' + aman(k ? k.proyek : '') + '" placeholder="Contoh: Galian saluran tahap 1" autocomplete="off">', true) +
+    '<div class="isian lebar"><label for="lingkupLayanan">Lingkup layanan</label><textarea id="lingkupLayanan" rows="3">' + aman(k && k.lingkupLayanan || '') + '</textarea></div>' +
+    '<div class="isian"><label for="manajerId">Manajer internal</label><select id="manajerId"><option value="' +
+    aman(d.akun.manajemen.id) + '">' + aman(d.akun.manajemen.nama) + '</option></select></div>' +
+    '<div class="isian"><label for="dokumenKontrak">Dokumen kontrak (opsional)</label><input type="file" id="dokumenKontrak" accept="application/pdf,image/jpeg,image/png">' +
+    '<p class="petunjuk">PDF, JPG, atau PNG, maksimal 1 MB.' + (k && k.dokumenKontrak ? ' Tersimpan: ' + aman(k.dokumenKontrak.nama) : '') + '</p></div>' +
     isian('mulai', 'Mulai', '<input type="date"' + atribut('mulai') + kunci + ' value="' + (k ? k.mulai : hari) + '">') +
     isian('sampai', 'Berakhir', '<input type="date"' + atribut('sampai') + ' value="' + (k ? k.sampai : '') + '">') +
     '<div class="lebar"><h3>Kebutuhan per hari</h3><div class="bungkustabel"><table class="tabel tabelkebutuhan" aria-describedby="salahkebutuhan"><thead><tr><th scope="col">Jenis alat</th><th scope="col">Orang</th><th scope="col">Unit</th></tr></thead><tbody>' +
@@ -50,11 +55,12 @@ function bacaFormKontrak() {
   return {
     partnerId: f.partnerId.value, lokasiId: f.lokasi.value, lokasi: lokasi ? lokasi.nama + ', ' + lokasi.proyek : '',
     proyek: f.proyek.value.trim(), mulai: f.mulai.value, sampai: f.sampai.value,
+    lingkupLayanan: el('lingkupLayanan').value, manajerId: el('manajerId').value,
     kebutuhan: JENIS_ALAT.map(function (j) { return { jenis: j.kode, orang: nilai('orang', j.kode), unit: nilai('unit', j.kode) }; })
   };
 }
 
-function simpanFormKontrak(e) {
+async function simpanFormKontrak(e) {
   e.preventDefault();
   var form = el('formkontrak'), isi = bacaFormKontrak();
   var salah = periksaIsianKontrak(isi, dataKontrak(), kontrakDiubah), pertama = null;
@@ -66,7 +72,26 @@ function simpanFormKontrak(e) {
   if (!pertama && salah.kebutuhan) pertama = form.querySelector('[data-orang]');
   if (pertama) { pertama.focus(); return; }
 
-  var hasil = ajukanKontrak(isi, kontrakDiubah && kontrakDiubah.id);
+  var lampiran = el('dokumenKontrak').files[0], id = kontrakDiubah && kontrakDiubah.id;
+  if (form.dataset.menyimpan) return;
+  if (lampiran) {
+    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(lampiran.type) || !lampiran.size || lampiran.size > 1024 * 1024) {
+      kabari('Pilih PDF, JPG, atau PNG maksimal 1 MB.', 'gagal'); return;
+    }
+    form.dataset.menyimpan = 'true';
+    try {
+      var src = await new Promise(function (resolve, reject) {
+        var baca = new FileReader();
+        baca.onload = function () { resolve(baca.result); };
+        baca.onerror = reject;
+        baca.readAsDataURL(lampiran);
+      });
+      if (!form.isConnected || el('dokumenKontrak').files[0] !== lampiran) return;
+      isi.dokumenKontrak = { nama: lampiran.name, src: src };
+    } catch (err) { kabari('Dokumen kontrak tidak dapat dibaca.', 'gagal'); return; }
+    finally { delete form.dataset.menyimpan; }
+  }
+  var hasil = ajukanKontrak(isi, id);
   if (!hasil.ok) { kabari(hasil.pesan, 'gagal'); return; }
   tutupModal(true);
   kabari(hasil.kontrak.id + ' diajukan ke Manajemen.');

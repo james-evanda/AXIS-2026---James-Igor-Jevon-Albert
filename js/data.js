@@ -285,7 +285,7 @@ function cekLogin(id, sandi) {
   else if (id === d.akun.manajemen.id) { peran = 'manajemen'; nama = d.akun.manajemen.nama; }
   else { var op = cariOperator(id); if (op) { peran = 'operator'; nama = op.nama; } }
   // akun partner ada di js/kontrak.js
-  var pt = (d.partner || []).find(function (p) { return p.id === id; });
+  var pt = (d.partner || []).find(function (p) { return p.id === id && p.akunAktif !== false; });
   if (pt) { peran = 'partner'; nama = pt.nama; }
   if (!peran) return { ok: false, field: 'id', pesan: 'ID pengguna tidak ditemukan. Cek lagi ID dari Admin.' };
   if (sandi !== SANDI_DEMO) return { ok: false, field: 'sandi', pesan: 'Kata sandi salah.' };

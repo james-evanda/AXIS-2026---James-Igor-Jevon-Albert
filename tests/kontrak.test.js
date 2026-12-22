@@ -128,6 +128,25 @@ test('metadata kontrak lama dilengkapi dan perubahan metadata berlaku setelah pe
   assert.equal(setelah.status, 'aktif');
 });
 
+test('Manajemen mengelola profil dan mengajukan kontrak melalui alur yang sama', () => {
+  const e = lingkungan(), c = e.ctx;
+  const isi = { perusahaan: 'Mitra Uji', industri: 'Konstruksi', alamat: 'Lokasi uji', kontak: 'Kontak uji',
+    emailKontak: 'mitra@example.com', teleponKontak: '+1 202-555-0104', statusKemitraan: 'prospek' };
+  e.login('ADM01', 'admin');
+  assert.equal(c.simpanProfilPartner(null, isi).ok, false);
+  e.login('MGR01', 'manajemen');
+  const dibuat = c.simpanProfilPartner(null, isi).partner;
+  assert.equal(dibuat.akunAktif, false);
+  assert.equal(c.cekLogin(dibuat.id, 'demo2026').ok, false);
+  assert.equal(c.simpanProfilPartner(dibuat.id, { ...isi, kontak: 'Kontak baru' }, dibuat).ok, true);
+  assert.equal(c.simpanProfilPartner(dibuat.id, isi, dibuat).ok, false);
+  const hasil = c.ajukanKontrak(isian({ partnerId: dibuat.id, lingkupLayanan: 'Galian material' }));
+  assert.equal(hasil.ok, true);
+  assert.equal(hasil.kontrak.status, 'diajukan');
+  assert.equal(hasil.kontrak.partnerId, dibuat.id);
+  assert.equal(e.data().audit[0].peran, 'manajemen');
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];
