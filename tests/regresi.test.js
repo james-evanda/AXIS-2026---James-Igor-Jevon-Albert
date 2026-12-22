@@ -16,7 +16,7 @@ function lingkungan() {
       setItem(k, value) { assert.equal(k, 'albera:data'); if (state.gagal) throw Error('quota'); state.raw = value; state.writes++; }
     }
   });
-  for (const name of ['umum', 'data', 'absensi', 'lokasi-absensi', 'izin', 'cekalat', 'laporanrusak', 'sio', 'jadwal', 'kerusakan', 'kebijakan', 'audit']) {
+  for (const name of ['umum', 'data', 'absensi', 'lokasi-absensi', 'izin', 'cekalat', 'laporanrusak', 'sio', 'persyaratan-sertifikasi', 'jadwal', 'kerusakan', 'kebijakan', 'audit']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', name + '.js'), 'utf8'), ctx, { filename: name });
   }
   ctx.hariIni = () => '2026-12-15';
@@ -222,6 +222,36 @@ test('pengajuan dan verifikasi sertifikasi mengikuti jenis pemilik dan peran', (
   assert.throws(() => c.putuskanDokumenKepatuhan(baru.id, true), /sudah diproses/);
   assert.deepEqual(e.data().ajuanSIO, JSON.parse(sebelum).ajuanSIO);
   assert.deepEqual(e.data().jadwal, JSON.parse(sebelum).jadwal);
+});
+
+test('persyaratan sertifikasi tersimpan per sasaran dan perubahan tercatat', () => {
+  const e = lingkungan(), c = e.ctx;
+  const sio = { jenisId: 'SIO', tipePemilik: 'personel' }, silo = { jenisId: 'SILO', tipePemilik: 'alat' };
+  const posisi = 'OP-EXC', alat = 'EXC', sebelum = e.state.raw;
+  const simpanPosisi = (lama, baru) => c.simpanPersyaratanSertifikasi('posisi', posisi, lama, baru, 'MGR01');
+  assert.throws(() => simpanPosisi([], [sio]), /Sesi Manajemen/);
+  e.login('manajemen');
+  assert.throws(() => simpanPosisi([], [silo]), /tidak sesuai/);
+  assert.throws(() => c.simpanPersyaratanSertifikasi('alat', 'TIDAK-ADA', [], [silo], 'MGR01'), /Pilih posisi/);
+  e.state.gagal = true;
+  assert.throws(() => simpanPosisi([], [sio]), /belum tersimpan/);
+  assert.equal(e.state.raw, sebelum);
+  e.state.gagal = false;
+  assert.equal(simpanPosisi([], [sio, sio]).ok, true);
+  assert.equal(c.simpanPersyaratanSertifikasi('alat', alat, [], [silo], 'MGR01').ok, true);
+  assert.deepEqual(e.data().persyaratanSertifikasi, [
+    { cakupan: 'posisi', sasaranId: posisi, dokumen: [sio] },
+    { cakupan: 'alat', sasaranId: alat, dokumen: [silo] },
+  ]);
+  assert.throws(() => simpanPosisi([], []), /di tab lain/);
+  assert.equal(simpanPosisi([sio], [sio]).ok, false);
+  assert.equal(simpanPosisi([sio], []).ok, true);
+  const d = e.data();
+  assert.equal(d.persyaratanSertifikasi.length, 1);
+  assert.deepEqual(Array.from(c.bacaPersyaratanSertifikasi(d, 'alat', alat)), [silo]);
+  assert.match(d.audit[0].teks, /OP-EXC.*SIO.*Tidak ada/);
+  assert.deepEqual(d.jadwal, JSON.parse(sebelum).jadwal);
+  assert.equal(e.state.writes, 3);
 });
 
 test('geofence absensi menghitung jarak dan menerima posisi tepat di radius', () => {

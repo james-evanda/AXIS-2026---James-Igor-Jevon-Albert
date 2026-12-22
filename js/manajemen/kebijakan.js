@@ -5,6 +5,43 @@ if (sesi) {
   judulHalaman('Kebijakan');
   pasangFormKebijakan();
   pasangFormLokasiAbsensi();
+  pasangFormPersyaratanSertifikasi();
+}
+
+function pasangFormPersyaratanSertifikasi() {
+  var form = el('formpersyaratansertifikasi'), cakupan = el('cakupanpersyaratan'), sasaran = el('sasaranpersyaratan');
+  var wadah = el('pilihandokumenwajib'), lama = [], pilihan = [];
+  function isiDokumen() {
+    var data = ambilData();
+    lama = bacaPersyaratanSertifikasi(data, cakupan.value, sasaran.value);
+    pilihan = pilihanPersyaratanSertifikasi(data, cakupan.value);
+    var aktif = new Set(lama.map(kunciPersyaratanSertifikasi));
+    wadah.innerHTML = sasaran.value ? pilihan.map(function (p, i) {
+      return '<label><input type="checkbox" name="dokumen" value="' + i + '"' +
+        (aktif.has(kunciPersyaratanSertifikasi(p)) ? ' checked' : '') + '> ' + aman(p.nama) + '</label>';
+    }).join('') || '<p class="petunjuk">Tidak ada jenis dokumen untuk sasaran ini.</p>' : '';
+    el('simpanpersyaratan').disabled = !sasaran.value;
+  }
+  function isiSasaran() {
+    var daftar = sasaranPersyaratanSertifikasi(ambilData(), cakupan.value);
+    sasaran.innerHTML = opsiPosisiKerja(daftar, 'Pilih sasaran');
+    isiDokumen();
+  }
+  isiSasaran();
+  cakupan.addEventListener('change', isiSasaran);
+  sasaran.addEventListener('change', isiDokumen);
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var baru = new FormData(form).getAll('dokumen').map(function (i) { return pilihan[Number(i)]; });
+    try {
+      var hasil = simpanPersyaratanSertifikasi(cakupan.value, sasaran.value, lama, baru, sesi.id);
+      if (!hasil.ok) { kabari(hasil.pesan); return; }
+      isiDokumen();
+      kabari('Persyaratan sertifikasi disimpan.');
+    } catch (err) {
+      kabari(err.message, 'gagal');
+    }
+  });
 }
 
 function pasangFormLokasiAbsensi() {

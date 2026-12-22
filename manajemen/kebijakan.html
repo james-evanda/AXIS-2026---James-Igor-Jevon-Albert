@@ -128,6 +128,28 @@
         </fieldset>
       </form>
     </section>
+    <section class="kartu lokasikebijakan" aria-labelledby="judulpersyaratansertifikasi">
+      <div class="kepalakartu"><h2 id="judulpersyaratansertifikasi">Persyaratan sertifikasi</h2></div>
+      <form class="isikartu formkebijakan" id="formpersyaratansertifikasi">
+        <p class="petunjuk">Atur persyaratan internal sesuai posisi dan alat yang digunakan. Sesuaikan dengan proyek dan ketentuan yang berlaku.</p>
+        <div class="isian">
+          <label for="cakupanpersyaratan">Berlaku untuk</label>
+          <select id="cakupanpersyaratan">
+            <option value="posisi">Posisi kerja</option>
+            <option value="alat">Kategori alat</option>
+          </select>
+        </div>
+        <div class="isian">
+          <label for="sasaranpersyaratan">Pilih posisi atau kategori alat</label>
+          <select id="sasaranpersyaratan"></select>
+        </div>
+        <fieldset class="isian">
+          <legend class="label">Dokumen wajib</legend>
+          <div class="tumpuk" id="pilihandokumenwajib"></div>
+        </fieldset>
+        <div><button type="submit" class="tombol utama" id="simpanpersyaratan">Simpan persyaratan</button></div>
+      </form>
+    </section>
   </main>
 
   <script src="../js/umum.js"></script>
@@ -136,6 +158,7 @@
   <script src="../js/antrian.js"></script>
   <script src="../js/kebijakan.js"></script>
   <script src="../js/lokasi-absensi.js"></script>
+  <script src="../js/persyaratan-sertifikasi.js"></script>
   <script src="../js/manajemen/kebijakan.js"></script>
 </body>
 </html>
