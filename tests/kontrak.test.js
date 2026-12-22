@@ -100,6 +100,34 @@ test('profil perusahaan partner melengkapi data lama tanpa mengganti akun dan ri
   assert.equal(e.ctx.cekLogin('ptn01', 'demo2026').sesi.id, 'PTN01');
 });
 
+test('metadata kontrak lama dilengkapi dan perubahan metadata berlaku setelah persetujuan', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const k = d.kontrak.find(x => x.id === T);
+  for (const key of ['nomor', 'lingkupLayanan', 'dokumenKontrak', 'manajerId']) delete k[key];
+  const riwayat = JSON.stringify(k.riwayat);
+  e.state.raw = JSON.stringify(d);
+  c.dataSekarang = null;
+  const lama = c.cariKontrak(T);
+  assert.equal(lama.nomor, T);
+  assert.equal(lama.dokumenKontrak, null);
+  assert.equal(lama.manajerId, null);
+  assert.equal(JSON.stringify(lama.riwayat), riwayat);
+  const dokumenKontrak = { nama: 'uji.pdf', src: 'data:application/pdf;base64,JVBERi0xLjc=' };
+  e.login('ADM01', 'admin');
+  const hasil = c.ajukanKontrak({ ...lama, lingkupLayanan: 'Penggalian dan angkut material', dokumenKontrak, manajerId: 'MGR01' }, T);
+  assert.equal(hasil.ok, true);
+  assert.equal(hasil.kontrak.lingkupLayanan, null);
+  assert.equal(hasil.kontrak.usulan.lingkupLayanan, 'Penggalian dan angkut material');
+  e.login('MGR01', 'manajemen');
+  assert.equal(c.putuskanKontrak(T, true, '', hasil.kontrak.usulan.diajukan).ok, true);
+  const setelah = e.data().kontrak.find(x => x.id === T);
+  assert.equal(setelah.nomor, T);
+  assert.equal(setelah.manajerId, 'MGR01');
+  assert.deepEqual(setelah.dokumenKontrak, dokumenKontrak);
+  assert.equal(setelah.lingkupLayanan, 'Penggalian dan angkut material');
+  assert.equal(setelah.status, 'aktif');
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];

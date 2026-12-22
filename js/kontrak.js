@@ -304,6 +304,15 @@ function nomorKontrakBaru(d) {
   return 'KTR-' + tahun + '-' + String(terbesar + 1).padStart(3, '0');
 }
 
+function metadataKontrak(k, manajerId) {
+  return {
+    nomor: k.nomor || k.id,
+    lingkupLayanan: k.lingkupLayanan || null,
+    dokumenKontrak: k.dokumenKontrak || null,
+    manajerId: k.manajerId || manajerId || null
+  };
+}
+
 // kontrak baru, atau perubahan kontrak lama kalau idLama diisi.
 // perubahan kontrak yang sudah aktif disimpan sebagai usulan; yang berlaku tetap yang lama sampai disetujui
 function ajukanKontrak(isi, idLama) {
@@ -319,17 +328,35 @@ function ajukanKontrak(isi, idLama) {
     if (Object.keys(salah).length) return { ok: false, pesan: salah[Object.keys(salah)[0]], salah: salah };
 
     var admin = d.akun.admin.nama, sekarang = Date.now(), kebutuhan = rapikanKebutuhan(isi.kebutuhan), k = lama;
+    if (isi.lingkupLayanan != null && typeof isi.lingkupLayanan !== 'string') return { ok: false, pesan: 'Lingkup layanan harus berupa teks.' };
+    if (isi.manajerId && isi.manajerId !== d.akun.manajemen.id) return { ok: false, pesan: 'Pilih manajer internal yang tersedia.' };
+    var dokumen = isi.dokumenKontrak;
+    if (dokumen != null && (typeof dokumen.nama !== 'string' || !dokumen.nama.trim() || typeof dokumen.src !== 'string' ||
+        !/^data:(application\/pdf|image\/(jpeg|png));base64,[A-Za-z0-9+/]+={0,2}$/.test(dokumen.src))) {
+      return { ok: false, pesan: 'Dokumen kontrak harus berupa PDF, JPG, atau PNG.' };
+    }
+    var metadata = metadataKontrak(lama || {}, d.akun.manajemen.id);
+    if (Object.hasOwn(isi, 'lingkupLayanan')) metadata.lingkupLayanan = isi.lingkupLayanan && isi.lingkupLayanan.trim() || null;
+    if (Object.hasOwn(isi, 'dokumenKontrak')) metadata.dokumenKontrak = dokumen ? { nama: dokumen.nama.trim(), src: dokumen.src } : null;
+    if (isi.manajerId) metadata.manajerId = isi.manajerId;
     if (lama && lama.status === 'aktif') {
-      if (lama.sampai === isi.sampai && lama.proyek === isi.proyek.trim() && JSON.stringify(lama.kebutuhan) === JSON.stringify(kebutuhan)) {
+      var metadataLama = metadataKontrak(lama);
+      var perubahan = Object.keys(metadata).filter(function (bidang) {
+        return JSON.stringify(metadata[bidang]) !== JSON.stringify(metadataLama[bidang]);
+      });
+      if (lama.sampai === isi.sampai && lama.proyek === isi.proyek.trim() && JSON.stringify(lama.kebutuhan) === JSON.stringify(kebutuhan) &&
+          !perubahan.length) {
         return { ok: false, pesan: 'Belum ada yang diubah.' };
       }
       lama.usulan = { proyek: isi.proyek.trim(), sampai: isi.sampai, kebutuhan: kebutuhan, diajukan: sekarang };
+      perubahan.forEach(function (bidang) { lama.usulan[bidang] = metadata[bidang]; });
       lama.catatan = '';
     } else {
       if (!lama) { k = { id: nomorKontrakBaru(d), riwayat: [], usulan: null }; d.kontrak.push(k); }
       var lokasi = lokasiKontrak(d, isi.lokasi, isi.lokasiId);
       Object.assign(k, { partnerId: isi.partnerId, proyek: isi.proyek.trim(), lokasi: lokasi.nama + ', ' + lokasi.proyek,
         lokasiId: lokasi.id, mulai: isi.mulai, sampai: isi.sampai, kebutuhan: kebutuhan, status: 'diajukan', catatan: '', diajukan: sekarang });
+      Object.assign(k, metadata, { nomor: metadata.nomor || k.id });
     }
     var teks = k.usulan ? 'Mengajukan perubahan kontrak' : 'Mengajukan kontrak';
     k.riwayat.push({ waktu: sekarang, oleh: admin, teks: teks });
@@ -352,7 +379,10 @@ function putuskanKontrak(id, setuju, catatan, versi) {
       var isi = Object.assign({}, k, usul || {});
       var salah = periksaIsianKontrak(isi, d, k);
       if (Object.keys(salah).length) return { ok: false, pesan: 'Belum bisa disetujui. ' + salah[Object.keys(salah)[0]] };
-      if (usul) { k.proyek = usul.proyek; k.sampai = usul.sampai; k.kebutuhan = usul.kebutuhan; }
+      if (usul) {
+        k.proyek = usul.proyek; k.sampai = usul.sampai; k.kebutuhan = usul.kebutuhan;
+        Object.assign(k, metadataKontrak(isi));
+      }
       k.status = 'aktif';
     } else if (!usul) k.status = 'ditolak';
     k.usulan = null;
@@ -401,6 +431,14 @@ function lengkapiDataKontrak(d) {
   if (Array.isArray(d.kontrak) || Array.isArray(d.laporanHarian) || !baru) {
     if (!Array.isArray(d.kontrak)) { d.kontrak = []; berubah = true; }
     if (!Array.isArray(d.laporanHarian)) { d.laporanHarian = []; berubah = true; }
+    d.kontrak.forEach(function (k) {
+      var metadata = metadataKontrak(k);
+      Object.keys(metadata).forEach(function (bidang) {
+        if (Object.hasOwn(k, bidang)) return;
+        k[bidang] = metadata[bidang];
+        berubah = true;
+      });
+    });
     return berubah;
   }
   var hari = hariIni(), awal = tambahBulan(bulanDari(hari), -1) + '-01', sehari = 86400000;
@@ -409,8 +447,10 @@ function lengkapiDataKontrak(d) {
     var dibuat = dariISO(mulai < hari ? tambahHari(mulai, -7) : hari).getTime() - (status === 'diajukan' ? sehari : 0);
     var riwayat = [{ waktu: dibuat, oleh: admin, teks: 'Mengajukan kontrak' }];
     if (status === 'aktif') riwayat.push({ waktu: dibuat + sehari, oleh: mgr, teks: 'Menyetujui kontrak' });
+    var id = 'KTR-' + mulai.slice(0, 4) + '-' + nomor;
     return {
-      id: 'KTR-' + mulai.slice(0, 4) + '-' + nomor, partnerId: partnerId, proyek: proyek, lokasi: lokasi, mulai: mulai, sampai: sampai,
+      id: id, nomor: id, lingkupLayanan: null, dokumenKontrak: null, manajerId: d.akun.manajemen.id,
+      partnerId: partnerId, proyek: proyek, lokasi: lokasi, mulai: mulai, sampai: sampai,
       kebutuhan: kebutuhan.map(function (b) { return { jenis: b[0], orang: b[1], unit: b[2] }; }),
       status: status, catatan: '', usulan: null, diajukan: dibuat, riwayat: riwayat
     };
