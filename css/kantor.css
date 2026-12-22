@@ -1,10 +1,12 @@
 /* tampilan desktop untuk admin & manajemen */
 .barismenu { display: flex; gap: 2px; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .barismenu::-webkit-scrollbar { display: none; }
-.menuatas { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 6px; color: var(--navteks2); text-decoration: none; font-size: 14px; white-space: nowrap; min-height: 40px; }
+.menuatas { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 4px; color: var(--navteks2); text-decoration: none; font-size: 14px; white-space: nowrap; min-height: 56px; }
 .menuatas:hover { color: #fff; background: var(--nav2); }
-.menuatas.aktif { background: var(--nav2); color: #fff; font-weight: 600; }
-.angkamerah { background: var(--merah-angka); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 10px; padding: 0 7px; line-height: 18px; }
+.menuatas.aktif { color: #fff; font-weight: 600; border-radius: 0; box-shadow: inset 0 -2px 0 #fff; }
+/* jumlah di menu cukup angka. yang merah cuma antrian utama */
+.angkamerah { font-size: 13px; line-height: 21px; font-weight: 600; color: var(--navteks); }
+.menuatas:first-child .angkamerah { background: var(--merah-angka); color: #fff; font-size: 12px; border-radius: 4px; padding: 0 6px; line-height: 18px; }
 .tombolakun { background: none; border: 0; color: var(--navteks); cursor: pointer; padding: 8px 6px; font-size: 14px; white-space: nowrap; min-height: 44px; border-radius: 6px; }
 .tombolakun:hover { background: var(--nav2); }
 
@@ -20,12 +22,9 @@
 .antrianadmin .duakolom > * { min-width: 0; }
 .antrianadmin .judulhalaman .tanggalantrian,
 .antrianadmin .judulhalaman .urutanantrian { font-size: 13px; color: var(--tinta3); }
-.antrianadmin .antrian { padding-left: 36px; }
-.antrianadmin .antrian::before { left: 18px; }
 .antrianadmin .isiantrian { flex-basis: 260px; overflow-wrap: anywhere; }
 .antrianadmin .aksiantrian { max-width: 100%; }
 .antrianadmin .aksiantrian .tombol { min-height: 44px; font-size: 13.5px; white-space: normal; }
-.antrianadmin .antrian.abu::before { background: var(--tinta3); }
 .antrianadmin .antrian.abu .kategori { color: var(--tinta3); }
 .antrianadmin #galatantrian { margin-bottom: 20px; }
 .antrianadmin #galatantrian[hidden] { display: none; }
@@ -72,7 +71,7 @@
 .laporankerusakan .aksilaporankerusakan { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .laporankerusakan .aksilaporankerusakan .tombol { white-space: normal; text-align: center; }
 .laporankerusakan .catatan p { white-space: pre-line; }
-.laporankerusakan .riwayatkerusakan h3 { font-size: 11.5px; font-weight: 600; letter-spacing: .69px; text-transform: uppercase; color: var(--tinta3); margin-bottom: 10px; }
+.laporankerusakan .riwayatkerusakan h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
 .laporankerusakan .riwayatkerusakan ol { list-style: none; margin: 0; padding: 0; }
 .laporankerusakan .riwayatkerusakan li + li { margin-top: 14px; }
 .laporankerusakan .riwayatkerusakan p { font-size: 13.5px; white-space: pre-line; }
@@ -200,8 +199,6 @@
 /* daftar keputusan Manajemen, memakai kartu gaji dan antrian bersama */
 .persetujuanmanajemen .judulhalaman .tanggalpersetujuan { font-size: 13px; color: var(--tinta3); }
 .persetujuanmanajemen .tumpuk { gap: 20px; }
-.persetujuanmanajemen .antrian { padding-left: 36px; }
-.persetujuanmanajemen .antrian::before { left: 18px; }
 .persetujuanmanajemen .isiantrian { overflow-wrap: anywhere; }
 .persetujuanmanajemen .aksiantrian { max-width: 100%; }
 .persetujuanmanajemen .aksiantrian .tombol { min-height: 44px; white-space: normal; font-size: 13.5px; }

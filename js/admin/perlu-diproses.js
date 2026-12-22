@@ -2,6 +2,7 @@
 var sesi = wajibLogin('admin');
 if (sesi) {
   judulHalaman('Perlu diproses');
+  dataKontrak(); // data lama di browser belum punya kontrak
   tampilAntrianAdmin();
   tampilPanelAntrianAdmin();
   pasangPembaruanAntrian('admin', function () { tampilAntrianAdmin(); tampilPanelAntrianAdmin(); });
@@ -188,6 +189,18 @@ function kartuAntrianAdmin(item, data) {
     label = 'Lihat jadwal';
     tombol = '<button type="button" class="tombol utama" data-buat-jadwal="' + aman(item.recordId) +
       '" aria-haspopup="dialog" aria-label="Buat jadwal ' + aman(namaBulan(item.recordId)) + '">Buat jadwal</button>';
+  }
+  if (item.jenis === 'laporan') { // laporan harian ke partner, recordId = kontrak|tanggal
+    var bagian = item.recordId.split('|'), ditolak = item.status === 'ditolak';
+    var kontrak = data.kontrak.find(function (k) { return k.id === bagian[0]; });
+    warna = ditolak ? 'merah' : 'biru';
+    kategori = (ditolak ? 'Laporan ditolak partner · ' : 'Laporan harian belum dikirim · ') + tglLengkap(bagian[1]);
+    judul = namaPerusahaan(kontrak.partnerId, data) + ' · ' + kontrak.proyek;
+    detail = ditolak ? data.laporanHarian.find(function (l) { return l.kontrakId === bagian[0] && l.tanggal === bagian[1]; }).catatan :
+      'Cocokkan orang dan alat di ' + kontrak.lokasi + ' dengan kontrak, lalu kirim ke partner.';
+    link = 'kontrak.html?kirim=' + encodeURIComponent(item.recordId);
+    label = ditolak ? 'Perbaiki' : 'Periksa & kirim';
+    kelasTombol = 'utama';
   }
   return kartuAntrian({
     warna: warna, kategori: kategori, judul: aman(judul), detail: detail,

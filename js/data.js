@@ -270,12 +270,15 @@ function cekLogin(id, sandi) {
   if (id === d.akun.admin.id) { peran = 'admin'; nama = d.akun.admin.nama; }
   else if (id === d.akun.manajemen.id) { peran = 'manajemen'; nama = d.akun.manajemen.nama; }
   else { var op = cariOperator(id); if (op) { peran = 'operator'; nama = op.nama; } }
+  // akun partner ada di js/kontrak.js
+  var pt = (d.partner || []).find(function (p) { return p.id === id; });
+  if (pt) { peran = 'partner'; nama = pt.nama; }
   if (!peran) return { ok: false, field: 'id', pesan: 'ID pengguna tidak ditemukan. Cek lagi ID dari Admin.' };
   if (sandi !== SANDI_DEMO) return { ok: false, field: 'sandi', pesan: 'Kata sandi salah.' };
   return { ok: true, sesi: { id: id, peran: peran, nama: nama } };
 }
 function halamanAwal(peran) {
-  return { operator: 'operator/hariini.html', admin: 'admin/perlu-diproses.html', manajemen: 'manajemen/persetujuan.html' }[peran];
+  return { operator: 'operator/hariini.html', admin: 'admin/perlu-diproses.html', manajemen: 'manajemen/persetujuan.html', partner: 'partner/persetujuan.html' }[peran];
 }
 
 // ---------- SIO ----------

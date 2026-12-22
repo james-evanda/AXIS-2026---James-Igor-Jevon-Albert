@@ -1,7 +1,7 @@
 // jejak audit: dipakai halaman admin dan manajemen
 // isinya cuma dibaca, tidak bisa diubah dari halaman mana pun
 
-var PERAN_AUDIT = [['', 'Semua'], ['operator', 'Operator'], ['admin', 'Admin'], ['manajemen', 'Manajemen']];
+var PERAN_AUDIT = [['', 'Semua'], ['operator', 'Operator'], ['admin', 'Admin'], ['manajemen', 'Manajemen'], ['partner', 'Partner']];
 var RENTANG_AUDIT = [['1', 'Hari ini'], ['7', '7 hari'], ['30', '30 hari'], ['', 'Semua waktu']];
 var LANGKAH_AUDIT = 40;
 

@@ -4,13 +4,13 @@
 
 var KUNCI_TUTORIAL = 'albera:tutorial';
 
-var HALAMAN_AWAL = { operator: 'hariini.html', admin: 'perlu-diproses.html', manajemen: 'persetujuan.html' };
+var HALAMAN_AWAL = { operator: 'hariini.html', admin: 'perlu-diproses.html', manajemen: 'persetujuan.html', partner: 'persetujuan.html' };
 
 // tiap langkah: sasaran (selector, boleh kosong = kartu di tengah), judul, isi
 // langkah yang sasarannya tidak ada / tersembunyi dilewati otomatis
 function langkahTutorial(peran) {
   var d = ambilData(), s = ambilSesi();
-  var nama = peran === 'operator' ? cariOperator(s.id).nama : d.akun[peran].nama;
+  var nama = peran === 'operator' ? cariOperator(s.id).nama : peran === 'partner' ? cariPartner(s.id).nama : d.akun[peran].nama;
   var depan = nama.split(' ')[0];
   if (peran === 'operator') return [
     { judul: 'Selamat datang, ' + depan, isi: 'Kenalan dulu sama ' + NAMA_APP + ' sebentar, kurang dari satu menit. Kamu bisa lewati kapan saja.' },
@@ -32,13 +32,25 @@ function langkahTutorial(peran) {
     { sasaran: '.barismenu a[href="jadwal.html"]', judul: 'Jadwal', isi: 'Buat rotasi 5 hari kerja dan 2 hari libur sebulan sekali klik, lalu ubah per sel kalau perlu.' },
     { sasaran: '.barismenu a[href="gaji.html"]', judul: 'Gaji', isi: 'Gaji dihitung dari absensi. Periksa, lalu ajukan ke Manajemen untuk disetujui.' },
     { sasaran: '.barismenu a[href="sio.html"]', judul: 'SIO operator', isi: 'Verifikasi SIO baru dari operator. Operator dengan SIO habis tidak masuk jadwal.' },
+    { sasaran: '.barismenu a[href="kontrak.html"]', judul: 'Kontrak', isi: 'Kirim orang dan alat di lokasi ke partner tiap hari, dan urus kontrak kerja samanya.' },
     { sasaran: '.barismenu a[href="audit.html"]', judul: 'Jejak audit', isi: 'Semua aktivitas tercatat di sini dan tidak bisa diubah.' },
     { sasaran: '.tombolakun', judul: 'Menu akun', isi: 'Tutorial ini bisa dibuka lagi dari sini.' }
+  ];
+  if (peran === 'partner') return [
+    { judul: 'Selamat datang, ' + depan, isi: 'Di sini kamu memastikan orang dan alat di lokasimu sesuai dengan kontrak, setiap hari.' },
+    { sasaran: '#kartubanding', judul: 'Kontrak dan lokasi', isi: 'Kiri jumlah yang ada, kanan jumlah yang diminta kontrak. Angkanya ikut berubah waktu kamu menandai.' },
+    { sasaran: '#daftarcek li', judul: 'Cek satu per satu', isi: 'Lihat orang atau alatnya di lokasi, lalu tandai Ada atau Tidak ada.' },
+    { sasaran: '#bawahlaporan > div', judul: 'Setujui atau tolak', isi: 'Kalau ada yang tidak sesuai, tolak dengan alasan. Admin akan memperbaiki dan mengirim ulang.' },
+    { sasaran: '#kosonglaporan', judul: 'Tidak ada yang menunggu', isi: 'Laporan baru muncul di sini setelah Admin mengirimnya.' },
+    { sasaran: '.barismenu a[href="kontrak.html"]', judul: 'Kontrak', isi: 'Masa kerja sama, sisa hari, dan berapa persen kontrak yang sudah terpenuhi.' },
+    { sasaran: '.barismenu a[href="riwayat.html"]', judul: 'Riwayat', isi: 'Semua laporan harian beserta keputusanmu.' },
+    { sasaran: '.bulatakun', judul: 'Menu akun', isi: 'Tutorial ini bisa dibuka lagi dari sini.' }
   ];
   return [
     { judul: 'Selamat datang, ' + depan, isi: 'Keputusan yang perlu persetujuanmu dikumpulkan di halaman ini.' },
     { sasaran: '#daftarpersetujuangaji > *', judul: 'Persetujuan gaji', isi: 'Periksa rincian gaji yang diajukan Admin, lalu setujui atau tolak dengan catatan.' },
     { sasaran: '#daftarpersetujuankerusakan > li', judul: 'Kerusakan alat', isi: 'Perintahkan perbaikan, lalu verifikasi hasilnya sebelum unit dipakai lagi.' },
+    { sasaran: '#daftarpersetujuankontrak > li', judul: 'Kontrak partner', isi: 'Tinjau kontrak baru atau perubahannya sebelum berlaku.' },
     { sasaran: '#kosongpersetujuan', judul: 'Tidak ada yang menunggu', isi: 'Kalau semua sudah diputuskan, pesan ini yang muncul.' },
     { sasaran: '.barismenu a[href="ringkasan.html"]', judul: 'Ringkasan', isi: 'Kehadiran, kondisi armada, dan perkiraan biaya gaji dalam satu halaman.' },
     { sasaran: '.barismenu a[href="kebijakan.html"]', judul: 'Kebijakan', isi: 'Atur jatah izin, jam masuk, upah harian, lembur, dan potongan terlambat.' },
