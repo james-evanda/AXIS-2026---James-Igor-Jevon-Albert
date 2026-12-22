@@ -12,6 +12,30 @@ var JENIS_ALAT = [
   { kode: 'VR', nama: 'Vibro Roller', model: 'Sakai SV512', unit: 2, operator: 3 }
 ];
 
+var DIVISI_CONTOH = [
+  { id: 'OPERASIONAL', nama: 'Operasional' },
+  { id: 'MANAJEMEN-SITE', nama: 'Manajemen Site' },
+  { id: 'PENGEBORAN', nama: 'Pengeboran' },
+  { id: 'PEMELIHARAAN', nama: 'Pemeliharaan' }
+];
+
+var POSISI_KERJA_CONTOH = [
+  { id: 'OP-EXC', divisiId: 'OPERASIONAL', nama: 'Operator Excavator', jenisAlat: 'EXC' },
+  { id: 'OP-DT', divisiId: 'OPERASIONAL', nama: 'Pengemudi Dump Truck', jenisAlat: 'DT' },
+  { id: 'OP-BLD', divisiId: 'OPERASIONAL', nama: 'Operator Bulldozer', jenisAlat: 'BLD' },
+  { id: 'OP-WL', divisiId: 'OPERASIONAL', nama: 'Operator Wheel Loader', jenisAlat: 'WL' },
+  { id: 'OP-MG', divisiId: 'OPERASIONAL', nama: 'Operator Motor Grader', jenisAlat: 'MG' },
+  { id: 'OP-VR', divisiId: 'OPERASIONAL', nama: 'Operator Vibro Roller', jenisAlat: 'VR' },
+  { id: 'SITE-MGR', divisiId: 'MANAJEMEN-SITE', nama: 'Manajer Site' },
+  { id: 'SITE-SPV', divisiId: 'MANAJEMEN-SITE', nama: 'Supervisor Site' },
+  { id: 'TRUCK-PUSHER', divisiId: 'MANAJEMEN-SITE', nama: 'Truck Pusher' },
+  { id: 'DRILL-OP', divisiId: 'PENGEBORAN', nama: 'Operator Pengeboran' },
+  { id: 'DRILL-SPV', divisiId: 'PENGEBORAN', nama: 'Supervisor Pengeboran' },
+  { id: 'DRILL-ASST', divisiId: 'PENGEBORAN', nama: 'Asisten Pengeboran' },
+  { id: 'MEKANIK', divisiId: 'PEMELIHARAAN', nama: 'Mekanik Alat Berat' },
+  { id: 'TEKNISI', divisiId: 'PEMELIHARAAN', nama: 'Teknisi Pemeliharaan' }
+];
+
 // koordinat dan radius hanya contoh untuk simulasi
 var LOKASI_ABSENSI_CONTOH = [
   { id: 'POS-UTAMA', nama: 'Pos Kumpul Utama', proyek: 'Workshop Cikarang', lintang: -6.295, bujur: 107.168, radiusMeter: 150, aktif: true, simulasi: true },
@@ -74,12 +98,24 @@ function acakTetap(seed) {
 
 var dataSekarang = null;
 
+function siapkanPosisiKerja(d) {
+  if (!Array.isArray(d.operator)) return d;
+  if (!Array.isArray(d.divisi)) d.divisi = DIVISI_CONTOH.map(function (divisi) { return Object.assign({}, divisi); });
+  if (!Array.isArray(d.posisiKerja)) d.posisiKerja = POSISI_KERJA_CONTOH.map(function (posisi) { return Object.assign({}, posisi); });
+  d.operator.forEach(function (op) {
+    if (!op || Object.hasOwn(op, 'posisiKerjaId')) return;
+    var posisi = op.jenis && d.posisiKerja.find(function (p) { return p && p.jenisAlat === op.jenis; });
+    op.posisiKerjaId = posisi ? posisi.id : null;
+  });
+  return d;
+}
+
 function ambilData() {
   if (dataSekarang) return dataSekarang;
   try {
     var mentah = localStorage.getItem(KUNCI_DATA);
     if (mentah) {
-      dataSekarang = JSON.parse(mentah);
+      dataSekarang = siapkanPosisiKerja(JSON.parse(mentah));
       if (!dataSekarang.jadwal[bulanDari(hariIni())]) { buatJadwal(bulanDari(hariIni())); simpanData(); }
       return dataSekarang;
     }
@@ -102,7 +138,7 @@ function simpanAtomik(ubah) {
   var cadangan = ambilData(), terbaru = null;
   try { terbaru = JSON.parse(localStorage.getItem(KUNCI_DATA)); } catch (e) { /* tidak terbaca: pakai salinan cache */ }
   if (!terbaru || !terbaru.operator) terbaru = JSON.parse(JSON.stringify(cadangan));
-  dataSekarang = terbaru;
+  dataSekarang = siapkanPosisiKerja(terbaru);
   try {
     var hasil = ubah(terbaru);
     if (hasil && hasil.ok === false) { dataSekarang = cadangan; return hasil; }
@@ -286,6 +322,7 @@ function buatDataContoh() {
       n++;
     }
   });
+  siapkanPosisiKerja(d);
   // kasus SIO buat demo
   var op = function (i) { return d.operator[i]; };
   op(0).sio.sampai = tambahHari(hari, 20);  // Budi Santoso, segera habis

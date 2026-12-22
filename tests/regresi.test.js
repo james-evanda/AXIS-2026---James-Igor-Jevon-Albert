@@ -86,6 +86,57 @@ test('pengaturan lokasi absensi: otorisasi, validasi, audit, dan bukti historis'
   assert.equal(e.state.writes, 1);
 });
 
+test('posisi kerja operator lama dipetakan tanpa mengubah penugasan, SIO, atau riwayat', () => {
+  const e = lingkungan(), c = e.ctx, lama = e.data();
+  const awal = lama.operator;
+  assert.equal(awal.length, 50);
+  assert.ok(awal.every(op => lama.posisiKerja.some(p => p.id === op.posisiKerjaId && p.jenisAlat === op.jenis)));
+  assert.ok(lama.posisiKerja.every(p => lama.divisi.some(d => d.id === p.divisiId)));
+
+  delete lama.divisi;
+  delete lama.posisiKerja;
+  for (const op of lama.operator) delete op.posisiKerjaId;
+  const mentah = JSON.stringify(lama);
+  e.state.raw = mentah;
+  c.dataSekarang = null;
+  const dibaca = JSON.parse(JSON.stringify(c.ambilData()));
+  assert.equal(dibaca.operator.length, 50);
+  assert.equal(dibaca.operator[0].posisiKerjaId, 'OP-EXC');
+  assert.equal(dibaca.operator.find(op => op.jenis === 'VR').posisiKerjaId, 'OP-VR');
+  assert.deepEqual(dibaca.operator.map(({ posisiKerjaId, ...op }) => op), lama.operator);
+  assert.deepEqual(dibaca.jadwal, lama.jadwal);
+  assert.deepEqual(dibaca.absen, lama.absen);
+  assert.deepEqual(dibaca.akun, lama.akun);
+  assert.equal(e.state.raw, mentah);
+  assert.equal(e.state.writes, 0);
+
+  e.state.gagal = true;
+  assert.throws(() => c.simpanAtomik(() => {}), /belum tersimpan/);
+  assert.equal(e.state.raw, mentah);
+  e.state.gagal = false;
+  c.simpanAtomik(() => {});
+  assert.deepEqual(e.data(), dibaca);
+  assert.equal(e.state.writes, 1);
+});
+
+test('posisi yang sudah dikonfigurasi dan operator tanpa kategori tetap dipertahankan', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  d.divisi = [{ id: 'LAPANGAN', nama: 'Lapangan' }];
+  d.posisiKerja = [{ id: 'OP-KHUSUS', divisiId: 'LAPANGAN', nama: 'Operator Khusus', jenisAlat: 'EXC' }];
+  d.operator[0].posisiKerjaId = 'OP-KHUSUS';
+  delete d.operator[1].posisiKerjaId;
+  delete d.operator[2].posisiKerjaId;
+  d.operator[2].jenis = 'LAIN';
+  d.operator[3].posisiKerjaId = null;
+  e.state.raw = JSON.stringify(d);
+  c.dataSekarang = null;
+  const hasil = JSON.parse(JSON.stringify(c.ambilData()));
+  assert.deepEqual(hasil.divisi, d.divisi);
+  assert.deepEqual(hasil.posisiKerja, d.posisiKerja);
+  assert.deepEqual(hasil.operator.slice(0, 4).map(op => op.posisiKerjaId), ['OP-KHUSUS', 'OP-KHUSUS', null, null]);
+  assert.equal(e.state.writes, 0);
+});
+
 test('geofence absensi menghitung jarak dan menerima posisi tepat di radius', () => {
   const validasi = lingkungan().ctx.validasiGeofenceAbsensi;
   const lokasi = { lintang: 0, bujur: 0, aktif: true, radiusMeter: 112000 };
