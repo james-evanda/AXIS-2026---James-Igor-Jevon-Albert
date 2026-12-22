@@ -160,6 +160,37 @@ test('filter jadwal menggabungkan divisi, posisi, jenis alat, dan pencarian oper
   assert.equal(e.state.raw, sebelum);
 });
 
+test('dokumen kepatuhan membedakan pemilik dan memuat SIO lama tanpa menulis ulang storage', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  delete d.jenisDokumen;
+  delete d.dokumenKepatuhan;
+  d.ajuanSIO[0].status = 'ditolak';
+  d.ajuanSIO[0].catatan = 'Dokumen tidak terbaca';
+  d.ajuanSIO[0].diputus = 100;
+  const sebelum = JSON.stringify(d);
+  const dokumen = c.daftarDokumenKepatuhan(d);
+  assert.equal(dokumen.filter(a => a.aktif).length, 50);
+  assert.equal(dokumen.find(a => a.aktif).statusVerifikasi, 'tercatat');
+  const ditolak = dokumen.find(a => a.id === 'SIO-AJUAN-AS001');
+  assert.equal(ditolak.statusVerifikasi, 'ditolak');
+  assert.equal(ditolak.catatan, 'Dokumen tidak terbaca');
+  assert.equal(ditolak.diputus, 100);
+  assert.equal(ditolak.lampiran, d.ajuanSIO[0].foto);
+  assert.equal(JSON.stringify(d), sebelum);
+  assert.equal(e.state.writes, 0);
+
+  const izinAlat = { id: 'D-1', jenisId: 'SILO', nomor: 'UJI-01', penerbit: 'Penerbit uji', terbit: '2026-12-01', jenisAlat: 'EXC' };
+  assert.throws(() => c.buatDokumenKepatuhan(d, { ...izinAlat, pemilik: { tipe: 'personel', id: 'OP001' } }), /tidak sesuai/);
+  const silo = c.buatDokumenKepatuhan(d, { ...izinAlat, pemilik: { tipe: 'alat', id: 'EXC-01' } });
+  assert.equal(silo.pemilik.id, 'EXC-01');
+  assert.equal(silo.berlakuSampai, null);
+  assert.equal(silo.statusVerifikasi, 'menunggu');
+  d.jenisDokumen = [{ id: 'IZIN-SITE', nama: 'Izin Site Uji', tipePemilik: ['perusahaan'] }];
+  const izin = c.buatDokumenKepatuhan(d, { id: 'D-2', jenisId: 'IZIN-SITE', nomor: 'UJI-02', pemilik: { tipe: 'perusahaan', id: 'PT-UJI' } });
+  d.dokumenKepatuhan = [silo, izin];
+  assert.deepEqual(Array.from(c.daftarDokumenKepatuhan(d).slice(0, 2)), [silo, izin]);
+});
+
 test('geofence absensi menghitung jarak dan menerima posisi tepat di radius', () => {
   const validasi = lingkungan().ctx.validasiGeofenceAbsensi;
   const lokasi = { lintang: 0, bujur: 0, aktif: true, radiusMeter: 112000 };
@@ -538,6 +569,14 @@ test('verifikasi SIO: write gagal utuh; retry mengisi jadwal mendatang tanpa men
   assert.equal(c.verifikasiSIO('AS001', old.akun.admin.nama).ok, true);
   const saved = e.data(), opId = old.ajuanSIO.find(a => a.id === 'AS001').opId;
   assert.equal(saved.operator.find(o => o.id === opId).sio.nomor, 'SIO/EXC/2026/7781');
+  const dokumen = c.daftarDokumenKepatuhan(saved).filter(a => a.pemilik.id === opId);
+  assert.equal(dokumen.filter(a => a.aktif).length, 1);
+  const aktif = dokumen.find(a => a.aktif);
+  assert.equal(aktif.id, 'SIO-AJUAN-AS001');
+  assert.equal(aktif.statusVerifikasi, 'disetujui');
+  assert.equal(aktif.diputusOleh, 'ADM01');
+  assert.equal(aktif.lampiran, old.ajuanSIO[0].foto);
+  assert.equal(dokumen.find(a => !a.aktif).nomor, old.operator.find(o => o.id === opId).sio.nomor);
   for (const [bulan, jadwal] of Object.entries(old.jadwal)) {
     for (const [tanggal, sel] of Object.entries(jadwal[opId])) {
       if (tanggal < '2026-12-15' || sel !== 'X') assert.equal(saved.jadwal[bulan][opId][tanggal], sel);

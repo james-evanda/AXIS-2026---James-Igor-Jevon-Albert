@@ -36,6 +36,73 @@ var POSISI_KERJA_CONTOH = [
   { id: 'TEKNISI', divisiId: 'PEMELIHARAAN', nama: 'Teknisi Pemeliharaan' }
 ];
 
+var JENIS_DOKUMEN_CONTOH = [
+  { id: 'SIO', nama: 'Surat Izin Operator (SIO)', tipePemilik: ['personel'] },
+  { id: 'BNSP', nama: 'Sertifikat Kompetensi BNSP', tipePemilik: ['personel'] },
+  { id: 'K3', nama: 'Sertifikat K3', tipePemilik: ['personel', 'perusahaan'] },
+  { id: 'SILO', nama: 'Surat Izin Layak Operasi (SILO)', tipePemilik: ['alat'] },
+  { id: 'LAINNYA', nama: 'Sertifikasi atau Izin Lainnya', tipePemilik: ['personel', 'alat', 'perusahaan'] }
+];
+
+function salinJenisDokumenContoh() {
+  return JENIS_DOKUMEN_CONTOH.map(function (jenis) {
+    return Object.assign({}, jenis, { tipePemilik: jenis.tipePemilik.slice() });
+  });
+}
+
+function daftarJenisDokumen(data) {
+  return Array.isArray(data.jenisDokumen) ? data.jenisDokumen : salinJenisDokumenContoh();
+}
+
+function buatDokumenKepatuhan(data, isian) {
+  var jenis = isian.jenisId === 'SIO' ? JENIS_DOKUMEN_CONTOH[0] :
+    daftarJenisDokumen(data).find(function (d) { return d && d.id === isian.jenisId; });
+  var pemilik = isian.pemilik;
+  if (!jenis || !pemilik || typeof pemilik.id !== 'string' || !pemilik.id ||
+      !Array.isArray(jenis.tipePemilik) || jenis.tipePemilik.indexOf(pemilik.tipe) < 0) {
+    throw new Error('Jenis dokumen tidak sesuai dengan pemiliknya.');
+  }
+  return {
+    id: isian.id, jenisId: isian.jenisId, pemilik: { tipe: pemilik.tipe, id: pemilik.id },
+    nomor: isian.nomor, penerbit: isian.penerbit || null, terbit: isian.terbit || null,
+    berlakuSampai: isian.berlakuSampai || null, lampiran: isian.lampiran || null,
+    statusVerifikasi: isian.statusVerifikasi || 'menunggu', posisiKerjaId: isian.posisiKerjaId || null,
+    jenisAlat: isian.jenisAlat || null, aktif: isian.aktif === true,
+    dibuat: isian.dibuat || null, diputus: isian.diputus || null, diputusOleh: isian.diputusOleh || null, catatan: isian.catatan || ''
+  };
+}
+
+function daftarDokumenKepatuhan(data) {
+  var dokumen = Array.isArray(data.dokumenKepatuhan) ? data.dokumenKepatuhan.slice() : [];
+  var ajuan = Array.isArray(data.ajuanSIO) ? data.ajuanSIO : [];
+  var operator = Array.isArray(data.operator) ? data.operator : [];
+  function sio(op, asal, id, aktif, status) {
+    return buatDokumenKepatuhan(data, {
+      id: id, jenisId: 'SIO', pemilik: { tipe: 'personel', id: op.id },
+      nomor: asal.nomor, penerbit: asal.penerbit, terbit: asal.terbit, berlakuSampai: asal.sampai,
+      lampiran: asal.foto, aktif: aktif, statusVerifikasi: status,
+      jenisAlat: (asal.nomor || '').split('/')[1] || op.jenis,
+      dibuat: asal.dibuat, diputus: asal.diputus, diputusOleh: asal.diputusOleh, catatan: asal.catatan
+    });
+  }
+  operator.forEach(function (op) {
+    var punya = ajuan.filter(function (a) { return a.opId === op.id; });
+    function cocok(a, asal) { return a.status === 'disetujui' && a.nomor === asal.nomor && a.sampai === asal.sampai; }
+    punya.forEach(function (a) {
+      dokumen.push(sio(op, a, 'SIO-AJUAN-' + a.id, !!op.sio && cocok(a, op.sio), a.status));
+    });
+    if (op.sio && !punya.some(function (a) { return cocok(a, op.sio); })) {
+      dokumen.push(sio(op, op.sio, 'SIO-AKTIF-' + op.id, true, 'tercatat'));
+    }
+    (Array.isArray(op.riwayatSIO) ? op.riwayatSIO : []).forEach(function (lama, i) {
+      if (!punya.some(function (a) { return cocok(a, lama); })) {
+        dokumen.push(sio(op, lama, 'SIO-ARSIP-' + op.id + '-' + i, false, 'tercatat'));
+      }
+    });
+  });
+  return dokumen;
+}
+
 // koordinat dan radius hanya contoh untuk simulasi
 var LOKASI_ABSENSI_CONTOH = [
   { id: 'POS-UTAMA', nama: 'Pos Kumpul Utama', proyek: 'Workshop Cikarang', lintang: -6.295, bujur: 107.168, radiusMeter: 150, aktif: true, simulasi: true },
@@ -305,6 +372,8 @@ function buatDataContoh() {
   var blnIni = bulanDari(hari), blnLalu = tambahBulan(blnIni, -1);
   var d = {
     versi: 3,
+    jenisDokumen: salinJenisDokumenContoh(),
+    dokumenKepatuhan: [],
     lokasiAbsensi: salinLokasiAbsensiContoh(),
     kebijakan: JSON.parse(JSON.stringify(KEBIJAKAN_AWAL)),
     langkahSIO: LANGKAH_SIO.slice(),

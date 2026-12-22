@@ -124,6 +124,7 @@ function simpanKeputusanSIO(idAjuan, oleh, status, alasan) {
       return { ok: false, pesan: 'Foto SIO belum tersedia atau formatnya tidak valid. Periksa dokumen sebelum memverifikasi.' };
     }
     var lama = op.sio.nomor;
+    op.riwayatSIO = (Array.isArray(op.riwayatSIO) ? op.riwayatSIO : []).concat(op.sio);
     op.sio = { nomor: a.nomor.trim().toUpperCase(), sampai: a.sampai };
     // Hitung ulang hanya sel X hari ini/ke depan pada salinan data terbaru.
     try { isiUlangJadwal(op, d); }
@@ -137,6 +138,7 @@ function simpanKeputusanSIO(idAjuan, oleh, status, alasan) {
   }
   a.status = status;
   a.diputus = Date.now();
+  a.diputusOleh = admin.id;
   d.audit.unshift({ waktu: a.diputus, pelaku: admin.nama, peran: 'admin', teks: teks });
   d.audit = d.audit.slice(0, 300);
   try {
