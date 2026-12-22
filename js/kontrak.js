@@ -72,6 +72,22 @@ function teksSelisih(banding) {
   return bagian.join(', ');
 }
 
+// laporan yang perlu diketahui Manajemen: ditolak partner, atau jumlahnya beda dengan kontrak.
+// yang sudah disetujui partner cuma muncul di hari itu, supaya notif tidak menumpuk
+function laporanTidakSesuai(d) {
+  var hari = hariIni(), hasil = [];
+  (d.laporanHarian || []).forEach(function (l) {
+    if (l.status === 'disetujui' && l.tanggal !== hari) return;
+    var k = d.kontrak.find(function (x) { return x.id === l.kontrakId; });
+    var selisih = teksSelisih(bandingkanLaporan(l.orang, l.alat, l.kebutuhan));
+    if (!k || (l.status !== 'ditolak' && !selisih)) return;
+    var isi = selisih ? selisih[0].toUpperCase() + selisih.slice(1) + '.' : '';
+    if (l.status === 'ditolak') isi = 'Ditolak partner: ' + l.catatan + (isi ? ' ' + isi : '');
+    hasil.push({ id: l.id, tanggal: l.tanggal, status: l.status, revisi: l.revisi, perusahaan: namaPerusahaan(k.partnerId, d), isi: isi });
+  });
+  return hasil.sort(function (a, b) { return a.tanggal < b.tanggal ? 1 : a.tanggal > b.tanggal ? -1 : a.id < b.id ? -1 : 1; });
+}
+
 // progres waktu dan pemenuhan. satuannya orang-hari dan unit-hari,
 // cuma dari laporan yang disetujui, dan kelebihan orang tidak menambah progres
 function progresKontrak(k) {
