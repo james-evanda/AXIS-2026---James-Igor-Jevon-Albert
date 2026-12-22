@@ -6,6 +6,7 @@
 /* ---------- kebijakan ---------- */
 .gridkebijakan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .formkebijakan { display: flex; flex-direction: column; gap: 16px; }
+.lokasikebijakan { margin-top: 20px; }
 .formkebijakan fieldset { border: 0; padding: 0; margin: 0; }
 .formkebijakan legend { margin-bottom: 6px; }
 .pilihsakit { width: fit-content; }

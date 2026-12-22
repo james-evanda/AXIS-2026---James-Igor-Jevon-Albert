@@ -16,7 +16,7 @@ function lingkungan() {
       setItem(k, value) { assert.equal(k, 'albera:data'); if (state.gagal) throw Error('quota'); state.raw = value; state.writes++; }
     }
   });
-  for (const name of ['umum', 'data', 'absensi', 'izin', 'cekalat', 'laporanrusak', 'sio', 'jadwal', 'kerusakan', 'kebijakan', 'audit']) {
+  for (const name of ['umum', 'data', 'absensi', 'lokasi-absensi', 'izin', 'cekalat', 'laporanrusak', 'sio', 'jadwal', 'kerusakan', 'kebijakan', 'audit']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', name + '.js'), 'utf8'), ctx, { filename: name });
   }
   ctx.hariIni = () => '2026-12-15';
@@ -52,6 +52,38 @@ test('lokasi absensi contoh terstruktur dan data lama tetap terbaca tanpa penuli
   e.state.raw = JSON.stringify(lama);
   c.dataSekarang = null;
   assert.equal(JSON.stringify(c.daftarLokasiAbsensi()), JSON.stringify(lama.lokasiAbsensi));
+});
+
+test('pengaturan lokasi absensi: otorisasi, validasi, audit, dan bukti historis', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const lama = d.lokasiAbsensi[0];
+  const baru = { ...lama, nama: 'Pos Workshop', lintang: '-6.3', radiusMeter: '200', aktif: false };
+  d.absen[0].buktiLokasi = { lokasiId: lama.id, radiusMeter: lama.radiusMeter };
+  delete d.lokasiAbsensi;
+  e.state.raw = JSON.stringify(d);
+  c.dataSekarang = null;
+  const sebelum = e.state.raw;
+  assert.throws(() => c.simpanLokasiAbsensi(lama.id, lama, baru, 'MGR01'), /Sesi Manajemen/);
+  e.login('manajemen');
+  for (const invalid of [{ lintang: '' }, { bujur: 181 }, { radiusMeter: 0 }, { aktif: 'false' }]) {
+    assert.throws(() => c.simpanLokasiAbsensi(lama.id, lama, { ...baru, ...invalid }, 'MGR01'));
+  }
+  e.state.gagal = true;
+  assert.throws(() => c.simpanLokasiAbsensi(lama.id, lama, baru, 'MGR01'), /belum tersimpan/);
+  assert.equal(e.state.raw, sebelum);
+  assert.equal(c.daftarLokasiAbsensi()[0].radiusMeter, 150);
+
+  e.state.gagal = false;
+  assert.equal(c.simpanLokasiAbsensi(lama.id, lama, baru, 'MGR01').ok, true);
+  assert.equal(e.state.writes, 1);
+  const setelah = e.data();
+  assert.equal(setelah.lokasiAbsensi.length, 3);
+  assert.deepEqual(setelah.lokasiAbsensi[0], { ...baru, lintang: -6.3, radiusMeter: 200 });
+  assert.deepEqual(setelah.absen, d.absen);
+  assert.equal(setelah.audit[0].pelaku, d.akun.manajemen.nama);
+  assert.match(setelah.audit[0].teks, /POS-UTAMA.*radius \(m\) 150 → 200.*true → false/);
+  assert.throws(() => c.simpanLokasiAbsensi(lama.id, lama, baru, 'MGR01'), /di tab lain/);
+  assert.equal(e.state.writes, 1);
 });
 
 test('geofence absensi menghitung jarak dan menerima posisi tepat di radius', () => {

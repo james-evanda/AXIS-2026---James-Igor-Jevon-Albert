@@ -4,6 +4,49 @@ if (sesi) {
   pasangAtasKantor('manajemen', 'kebijakan');
   judulHalaman('Kebijakan');
   pasangFormKebijakan();
+  pasangFormLokasiAbsensi();
+}
+
+function pasangFormLokasiAbsensi() {
+  var form = el('formlokasiabsensi'), pilih = el('pilihlokasiabsensi'), lama;
+  var bidang = Object.keys(aturanLokasiAbsensi);
+  function isiLokasi() {
+    var pos = daftarLokasiAbsensi().find(function (l) { return l && l.id === pilih.value; });
+    lama = pos ? Object.assign({}, pos) : null;
+    el('isianlokasiabsensi').disabled = !lama;
+    if (!lama) return;
+    bidang.forEach(function (k) {
+      form.elements[k].value = lama[k];
+      tandaiSalah(form.elements[k], '');
+    });
+    form.elements.aktif.checked = lama.aktif === true;
+  }
+  function isiPilihan(id) {
+    pilih.innerHTML = daftarLokasiAbsensi().filter(function (pos) { return pos && pos.id; }).map(function (pos) {
+      var label = pos.nama + ', ' + pos.proyek + (pos.aktif ? '' : ' · Nonaktif') + (pos.simulasi ? ' · Simulasi' : '');
+      return '<option value="' + aman(pos.id) + '">' + aman(label) + '</option>';
+    }).join('') || '<option value="">Belum ada lokasi</option>';
+    if (id) pilih.value = id;
+    isiLokasi();
+  }
+
+  isiPilihan();
+  pilih.addEventListener('change', isiLokasi);
+  pantauForm(form, aturanLokasiAbsensi);
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!lama || !cekForm(form, aturanLokasiAbsensi)) return;
+    var baru = { aktif: form.elements.aktif.checked };
+    bidang.forEach(function (k) { baru[k] = form.elements[k].value.trim(); });
+    try {
+      var hasil = simpanLokasiAbsensi(lama.id, lama, baru, sesi.id);
+      if (!hasil.ok) { kabari(hasil.pesan); return; }
+      isiPilihan(lama.id);
+      kabari('Lokasi absensi disimpan.');
+    } catch (err) {
+      kabari(err.message, 'gagal');
+    }
+  });
 }
 
 function isiFormKebijakan() {
