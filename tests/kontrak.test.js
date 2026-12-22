@@ -1,0 +1,177 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// Storage dan sesi terisolasi; tidak menyentuh origin browser pengguna.
+const HARI = '2026-12-22', T = 'KTR-2026-014', Q = 'KTR-2026-015', BARU = 'KTR-2027-016';
+function lingkungan() {
+  const state = { raw: null, sesi: null, gagal: false };
+  const ctx = vm.createContext({
+    document: { addEventListener() {} },
+    localStorage: {
+      getItem: k => k === 'albera:sesi' ? JSON.stringify(state.sesi) : state.raw,
+      setItem(k, v) { if (state.gagal) throw Error('quota'); state.raw = v; }
+    }
+  });
+  for (const n of ['umum', 'data', 'gaji', 'antrian', 'kontrak']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', n + '.js'), 'utf8'), ctx, { filename: n });
+  }
+  ctx.hariIni = () => HARI;
+  ctx.kabari = () => {};
+  ctx.dataKontrak();
+  const data = () => JSON.parse(state.raw);
+  return { ctx, state, data, login: (id, peran) => { state.sesi = { id, peran }; }, laporan: (k, t) => data().laporanHarian.find(l => l.kontrakId === k && l.tanggal === t) };
+}
+const semuaCek = (l, nilai = 'ada') => ({
+  orang: Object.fromEntries(l.orang.map(o => [o.opId, nilai])), alat: Object.fromEntries(l.alat.map(a => [a.unitId, nilai]))
+});
+const pilihan = r => ({ orang: r.orang.filter(o => o.pilih).map(o => o.opId), alat: r.alat.filter(a => a.pilih).map(a => a.unitId) });
+const isian = (x = {}) => ({ partnerId: 'PTN01', proyek: 'Galian saluran tahap 1', lokasi: 'Pos Kumpul Utama, Workshop Cikarang', mulai: HARI, sampai: '2027-02-28', kebutuhan: [{ jenis: 'EXC', orang: 2, unit: 2 }], ...x });
+
+test('data contoh: laporan cuma berisi orang yang absen di lokasi kontrak, tanpa orang atau unit ganda', () => {
+  const d = lingkungan().data();
+  for (const l of d.laporanHarian) {
+    const k = d.kontrak.find(x => x.id === l.kontrakId);
+    for (const o of l.orang) assert.ok(d.absen.some(a => a.opId === o.opId && a.tanggal === l.tanggal && a.pos === k.lokasi));
+    assert.equal(new Set(l.orang.map(o => o.opId)).size, l.orang.length);
+    assert.equal(new Set(l.alat.map(a => a.unitId)).size, l.alat.length);
+  }
+});
+
+test('data lama tanpa kontrak dilengkapi tanpa mengubah isi lainnya; akun partner bisa login', () => {
+  const e = lingkungan(), lama = e.data();
+  delete lama.kontrak; delete lama.partner; delete lama.laporanHarian;
+  e.state.raw = JSON.stringify(lama); e.ctx.dataSekarang = null;
+  e.ctx.dataKontrak();
+  const baru = e.data();
+  assert.equal(baru.partner.length, 3);
+  assert.deepEqual(baru.absen, lama.absen); assert.deepEqual(baru.audit, lama.audit);
+  assert.equal(e.ctx.cekLogin('ptn01', 'demo2026').sesi.peran, 'partner');
+  assert.equal(e.ctx.halamanAwal('partner'), 'partner/persetujuan.html');
+});
+
+test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
+  const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
+  const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];
+  assert.equal(c.teksSelisih(c.bandingkanLaporan(orang, alat, butuh)), '');
+  orang[1].cek = 'tidak';
+  assert.equal(c.teksSelisih(c.bandingkanLaporan(orang, alat, butuh)), 'kurang 1 orang Excavator');
+  assert.match(c.teksSelisih(c.bandingkanLaporan(orang, alat.concat({ jenis: 'DT', cek: 'ada' }), butuh)), /lebih 1 unit Dump Truck/);
+});
+
+test('partner menyetujui: semua harus ditandai ada, progres naik, tidak bisa dua kali', () => {
+  const e = lingkungan(), c = e.ctx, l = e.laporan(T, HARI);
+  const sebelum = c.progresKontrak(c.cariKontrak(T)).orang;
+  e.login('PTN01', 'partner');
+  assert.equal(c.putuskanLaporan(l.id, true, { orang: {}, alat: {} }, '', 0).ok, false);
+  assert.equal(c.putuskanLaporan(l.id, true, semuaCek(l), '', 0).ok, true);
+  assert.equal(e.laporan(T, HARI).status, 'disetujui');
+  assert.ok(c.progresKontrak(c.cariKontrak(T)).orang > sebelum);
+  assert.equal(e.data().audit[0].peran, 'partner');
+  assert.equal(c.putuskanLaporan(l.id, true, semuaCek(l), '', 0).ok, false);
+});
+
+test('partner lain dan peran lain tidak bisa memutuskan laporan', () => {
+  const e = lingkungan(), l = e.laporan(T, HARI), sebelum = e.state.raw;
+  e.login('PTN02', 'partner');
+  assert.match(e.ctx.putuskanLaporan(l.id, true, semuaCek(l), '', 0).pesan, /bukan milik/);
+  e.login('ADM01', 'admin');
+  assert.match(e.ctx.putuskanLaporan(l.id, true, semuaCek(l), '', 0).pesan, /Sesi/);
+  assert.equal(e.state.raw, sebelum);
+});
+
+test('tolak lalu perbaiki: alasan dan penjelasan wajib, revisi lama tidak bisa diputuskan', () => {
+  const e = lingkungan(), c = e.ctx, l = e.laporan(T, HARI);
+  e.login('PTN01', 'partner');
+  assert.equal(c.putuskanLaporan(l.id, false, semuaCek(l, 'tidak'), 'x', 0).ok, false);
+  assert.equal(c.putuskanLaporan(l.id, false, semuaCek(l, 'tidak'), 'DT belum datang.', 0).ok, true);
+  assert.ok(c.hitungAntrianAdmin(e.data(), HARI).some(i => i.id === 'laporan:' + T + '|' + HARI));
+  e.login('ADM01', 'admin');
+  const p = pilihan(c.rancangLaporan(c.cariKontrak(T), HARI));
+  assert.match(c.kirimLaporan(T, HARI, p, '').pesan, /penjelasan/);
+  assert.equal(c.kirimLaporan(T, HARI, p, 'DT sudah sampai.').ok, true);
+  const ulang = e.laporan(T, HARI);
+  assert.equal(ulang.revisi, 1); assert.equal(ulang.status, 'menunggu'); assert.ok(ulang.orang.every(o => o.cek === ''));
+  assert.equal(e.data().laporanHarian.filter(x => x.kontrakId === T && x.tanggal === HARI).length, 1);
+  e.login('PTN01', 'partner');
+  assert.match(c.putuskanLaporan(l.id, true, semuaCek(ulang), '', 0).pesan, /berubah/);
+  assert.equal(c.putuskanLaporan(l.id, true, semuaCek(ulang), '', 1).ok, true);
+});
+
+test('admin kirim laporan hari ini: orang di luar lokasi, hari depan, dan kiriman ganda ditolak', () => {
+  const e = lingkungan(), c = e.ctx;
+  e.login('ADM01', 'admin');
+  const p = pilihan(c.rancangLaporan(c.cariKontrak(Q), HARI));
+  assert.equal(c.kirimLaporan(Q, HARI, { orang: ['OP001'], alat: [] }).ok, false);
+  assert.equal(c.kirimLaporan(Q, HARI, { orang: [], alat: [] }).ok, false);
+  assert.equal(c.kirimLaporan(Q, '2026-12-23', p).ok, false);
+  assert.equal(c.kirimLaporan(Q, HARI, p).ok, true);
+  assert.equal(c.kirimLaporan(Q, HARI, p).ok, false);
+  assert.ok(!c.hitungAntrianAdmin(e.data(), HARI).some(i => i.id === 'laporan:' + Q + '|' + HARI));
+});
+
+test('laporan yang gagal tersimpan tidak mengubah cache', () => {
+  const e = lingkungan(), l = e.laporan(T, HARI), sebelum = e.state.raw;
+  e.login('PTN01', 'partner'); e.state.gagal = true;
+  assert.match(e.ctx.putuskanLaporan(l.id, true, semuaCek(l), '', 0).pesan, /belum tersimpan/);
+  assert.equal(e.state.raw, sebelum); assert.equal(JSON.stringify(e.ctx.dataSekarang), sebelum);
+});
+
+test('kontrak baru: validasi isian, lokasi bentrok, dan sisa unit', () => {
+  const e = lingkungan(), c = e.ctx, cek = x => c.periksaIsianKontrak(isian(x), e.data(), null);
+  assert.deepEqual(Object.keys(cek()), []);
+  assert.ok(cek({ partnerId: '' }).partnerId); assert.ok(cek({ proyek: 'a' }).proyek);
+  assert.ok(cek({ sampai: '2026-12-01' }).sampai); assert.match(cek({ lokasi: 'Pos Kumpul B, Gerbang Proyek Tol' }).lokasi, /KTR-2026-014/);
+  assert.match(cek({ kebutuhan: [{ jenis: 'EXC', orang: 1, unit: 2 }] }).kebutuhan, /lebih banyak/);
+  assert.match(cek({ kebutuhan: [{ jenis: 'EXC', orang: 12, unit: 12 }] }).kebutuhan, /sisa 7 unit/);
+  assert.match(cek({ kebutuhan: [{ jenis: 'EXC', orang: 1.5, unit: 1 }] }).kebutuhan, /angka bulat/);
+  assert.match(cek({ kebutuhan: [{ jenis: 'EXC', orang: 0, unit: 0 }] }).kebutuhan, /minimal satu/);
+});
+
+test('kontrak baru: Admin ajukan, Manajemen tolak lalu setujui, baru berlaku setelah disetujui', () => {
+  const e = lingkungan(), c = e.ctx;
+  e.login('ADM01', 'admin');
+  const id = c.ajukanKontrak(isian()).kontrak.id;
+  assert.equal(id, 'KTR-2026-017');
+  assert.equal(c.ajukanKontrak(isian(), id).ok, false);
+  assert.equal(c.kontrakJalan(c.cariKontrak(id), HARI), false);
+  assert.equal(c.putuskanKontrak(id, true, '', c.cariKontrak(id).diajukan).ok, false);
+  e.login('MGR01', 'manajemen');
+  assert.equal(c.putuskanKontrak(id, false, '', c.cariKontrak(id).diajukan).ok, false);
+  assert.equal(c.putuskanKontrak(id, false, 'Durasinya kependekan.', c.cariKontrak(id).diajukan).ok, true);
+  e.login('ADM01', 'admin');
+  assert.equal(c.ajukanKontrak(isian({ sampai: '2027-03-31' }), id).ok, true);
+  e.login('MGR01', 'manajemen');
+  assert.equal(c.putuskanKontrak(id, true, '', 1).ok, false);
+  assert.equal(c.putuskanKontrak(id, true, '', c.cariKontrak(id).diajukan).ok, true);
+  assert.equal(c.kontrakJalan(c.cariKontrak(id), HARI), true);
+});
+
+test('perpanjangan: kontrak lama berlaku sampai disetujui, laporan lama memakai kebutuhan lama', () => {
+  const e = lingkungan(), c = e.ctx, k = c.cariKontrak(T), kebutuhanLama = JSON.stringify(e.laporan(T, HARI).kebutuhan);
+  const ubah = { ...k, sampai: '2027-06-30', kebutuhan: [{ jenis: 'EXC', orang: 4, unit: 4 }] };
+  e.login('ADM01', 'admin');
+  assert.match(c.ajukanKontrak({ ...k, kebutuhan: k.kebutuhan }, T).pesan, /Belum ada yang diubah/);
+  assert.equal(c.ajukanKontrak(ubah, T).ok, true);
+  assert.equal(c.cariKontrak(T).sampai, '2027-03-31');
+  assert.ok(c.hitungAntrianManajemen(e.data()).some(i => i.id === 'kontrak:' + T && i.status === 'perubahan'));
+  e.login('MGR01', 'manajemen');
+  assert.equal(c.putuskanKontrak(T, true, '', c.cariKontrak(T).usulan.diajukan).ok, true);
+  assert.equal(c.cariKontrak(T).sampai, '2027-06-30'); assert.equal(c.cariKontrak(T).usulan, null);
+  assert.equal(JSON.stringify(e.laporan(T, HARI).kebutuhan), kebutuhanLama);
+  // KTR-015 tidak bisa diperpanjang karena lokasinya sudah dipesan kontrak berikutnya
+  e.login('ADM01', 'admin');
+  assert.match(c.ajukanKontrak({ ...c.cariKontrak(Q), sampai: '2027-03-01' }, Q).pesan, new RegExp(BARU));
+});
+
+test('halaman partner: file ada, tidak memuat antrian kantor, dan ikut terbit di Vercel', () => {
+  const root = path.join(__dirname, '..');
+  for (const n of ['persetujuan', 'kontrak', 'riwayat']) {
+    const src = [...fs.readFileSync(path.join(root, 'partner', n + '.html'), 'utf8').matchAll(/(?:src|href)="(\.\.\/[^"]+)"/g)].map(m => m[1]);
+    src.forEach(s => assert.ok(fs.existsSync(path.resolve(root, 'partner', s)), s));
+    assert.ok(!src.includes('../js/antrian.js'));
+  }
+  assert.match(fs.readFileSync(path.join(root, '.vercelignore'), 'utf8'), /^!partner\/\*\*$/m);
+});
