@@ -90,7 +90,8 @@ function aturanAbsen() {
 function alasanTidakAbsen(hari) {
   var sel = selJadwal(sesi.id, hari), status = statusHari(sesi.id, hari);
   if (status === 'izin' || status === 'sakit') return 'Izin kamu hari ini sudah disetujui. Kamu tidak perlu absen.';
-  if (sel === 'X') return 'Kamu tidak dijadwalkan hari ini. Periksa status SIO dan hubungi Admin.';
+  if (sel === 'X') return 'Kamu tidak dijadwalkan hari ini. ' +
+    (alasanSertifikasiJadwal(sesi.id, hari) || 'Periksa status SIO dan hubungi Admin.');
   if (sel === 'L') return 'Hari ini jadwal libur kamu. Kamu tidak perlu absen.';
   if (!apakahKerja(sel)) return 'Jadwal hari ini belum tersedia. Hubungi Admin sebelum absen.';
   return '';

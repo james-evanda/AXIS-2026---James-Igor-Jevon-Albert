@@ -69,7 +69,7 @@ function tampilRingkasanHari() {
   } else if (sel === 'X') {
     pesan = 'Kamu tidak dijadwalkan hari ini.';
     judul = 'Tidak dijadwalkan';
-    keterangan = 'Periksa status SIO kamu dan hubungi Admin untuk penugasan berikutnya.';
+    keterangan = alasanSertifikasiJadwal(op.id, hari) || 'Periksa status SIO kamu dan hubungi Admin untuk penugasan berikutnya.';
   } else if (sel === 'L') {
     pesan = 'Hari ini jadwal libur kamu.';
     judul = 'Libur';

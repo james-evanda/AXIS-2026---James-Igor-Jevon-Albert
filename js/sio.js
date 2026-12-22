@@ -150,11 +150,21 @@ function isiUlangJadwal(op, data) {
     if (!j[op.id]) return;
     Object.keys(j[op.id]).forEach(function (tgl) {
       if (tgl < hari || tgl > op.sio.sampai || j[op.id][tgl] !== 'X') return;
-      if (liburRotasi(urutan, tgl)) { j[op.id][tgl] = 'L'; return; }
+      if (liburRotasi(urutan, tgl)) {
+        j[op.id][tgl] = 'L';
+        catatAlasanSertifikasiJadwal(d, op.id, tgl, '');
+        return;
+      }
+      var kendala = kendalaSertifikasiJadwal(d, op, tgl);
+      if (kendala) { catatAlasanSertifikasiJadwal(d, op.id, tgl, kendala); return; }
       var dipakai = {};
       Object.keys(j).forEach(function (id) { dipakai[j[id][tgl]] = true; });
-      var unit = d.unit.find(function (u) { return u.jenis === op.jenis && u.status === 'siap' && !dipakai[u.id]; });
+      var pilihan = pilihUnitBersertifikasi(d, op, tgl, d.unit.filter(function (u) {
+        return u.jenis === op.jenis && u.status === 'siap' && !dipakai[u.id];
+      }));
+      var unit = pilihan.tersedia[0];
       j[op.id][tgl] = unit ? unit.id : 'C';
+      catatAlasanSertifikasiJadwal(d, op.id, tgl, unit ? '' : pilihan.kendala[0]);
     });
   });
 }

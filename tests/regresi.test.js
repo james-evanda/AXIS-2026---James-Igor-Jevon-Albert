@@ -254,6 +254,63 @@ test('persyaratan sertifikasi tersimpan per sasaran dan perubahan tercatat', () 
   assert.equal(e.state.writes, 3);
 });
 
+test('penugasan baru memeriksa dokumen personel dan unit pada tanggal kerja', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const tanggal = '2026-12-16', bulan = '2026-12';
+  const unit = d.unit.find(u => u.id === 'EXC-01');
+  unit.status = 'siap';
+  for (const jadwal of Object.values(d.jadwal[bulan])) {
+    if (jadwal[tanggal] === unit.id) jadwal[tanggal] = 'C';
+  }
+  d.jadwal[bulan].OP001[tanggal] = 'C';
+  d.persyaratanSertifikasi = [
+    { cakupan: 'posisi', sasaranId: 'OP-EXC', dokumen: [{ jenisId: 'BNSP', tipePemilik: 'personel' }] },
+    { cakupan: 'alat', sasaranId: 'EXC', dokumen: [{ jenisId: 'SILO', tipePemilik: 'alat' }] },
+  ];
+  const personel = { jenisId: 'BNSP', pemilik: { tipe: 'personel', id: 'OP001' }, statusVerifikasi: 'menunggu', berlakuSampai: tanggal };
+  const silo = { jenisId: 'SILO', pemilik: { tipe: 'alat', id: unit.id }, statusVerifikasi: 'disetujui', berlakuSampai: '2026-12-15' };
+  d.dokumenKepatuhan = [];
+  const setData = () => { e.state.raw = JSON.stringify(d); };
+  const tugaskan = () => c.ubahSelJadwal('OP001', tanggal, unit.id, d.akun.admin.nama);
+  setData();
+  assert.match(tugaskan().pesan, /BNSP.*belum tersedia/);
+  d.dokumenKepatuhan = [personel, silo];
+  setData();
+  assert.match(tugaskan().pesan, /BNSP.*belum terverifikasi/);
+  personel.statusVerifikasi = 'disetujui';
+  setData();
+  assert.match(tugaskan().pesan, /SILO\) EXC-01 kedaluwarsa/);
+  assert.equal(e.state.writes, 0);
+  silo.berlakuSampai = tanggal;
+  setData();
+  assert.equal(tugaskan().ok, true);
+  assert.equal(e.data().jadwal[bulan].OP001[tanggal], unit.id);
+});
+
+test('rotasi dan pengisian ulang setelah verifikasi SIO mempertahankan blokir dokumen lain', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  d.persyaratanSertifikasi = [
+    { cakupan: 'posisi', sasaranId: 'OP-EXC', dokumen: [{ jenisId: 'BNSP', tipePemilik: 'personel' }] },
+    { cakupan: 'alat', sasaranId: 'BLD', dokumen: [{ jenisId: 'SILO', tipePemilik: 'alat' }] },
+  ];
+  const bulan = '2026-12';
+  d.jadwal[bulan].OP001['2026-12-14'] = 'EXC-01';
+  const opId = d.ajuanSIO[0].opId;
+  const urutan = d.operator.findIndex(op => op.id === opId);
+  const tgl = c.semuaTanggal(bulan).find(t => t >= '2026-12-15' && !c.liburRotasi(urutan, t));
+  d.jadwal[bulan][opId][tgl] = 'X';
+  e.state.raw = JSON.stringify(d);
+  e.login('admin');
+  assert.equal(c.verifikasiSIO('AS001', d.akun.admin.nama).ok, true);
+  assert.equal(e.data().jadwal[bulan][opId][tgl], 'X');
+  assert.match(c.alasanSertifikasiJadwal(opId, tgl), /BNSP.*belum tersedia/);
+  assert.equal(c.buatRotasiBulan(bulan, d.akun.admin.nama).ok, true);
+  const hasil = e.data();
+  assert.equal(hasil.jadwal[bulan].OP001['2026-12-14'], 'EXC-01');
+  assert.ok(Object.values(hasil.jadwal[bulan].OP001).slice(14).every(sel => sel === 'X' || sel === 'L'));
+  assert.ok(Object.values(hasil.alasanSertifikasiJadwal).some(hari => Object.values(hari).some(alasan => /SILO\) BLD-/.test(alasan))));
+});
+
 test('geofence absensi menghitung jarak dan menerima posisi tepat di radius', () => {
   const validasi = lingkungan().ctx.validasiGeofenceAbsensi;
   const lokasi = { lintang: 0, bujur: 0, aktif: true, radiusMeter: 112000 };

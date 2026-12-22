@@ -30,7 +30,7 @@ function tampilTabelJadwal(bulan) {
       var teks = labelAlat(s.teks.replace('\n', '-'), s.teks);
       var label = o.nama + ', ' + tglLengkap(tgl) + ': ' + s.label;
       if (bisaDiubah(o.id, tgl)) {
-        return '<td><button type="button" class="seljadwal ' + s.kelas + '" data-op="' + o.id + '" data-tgl="' + tgl + '" aria-label="' + aman(label) + '. Ubah">' + teks + '</button></td>';
+        return '<td><button type="button" class="seljadwal ' + s.kelas + '" data-op="' + o.id + '" data-tgl="' + tgl + '" title="' + aman(label) + '" aria-label="' + aman(label) + '. Ubah">' + teks + '</button></td>';
       }
       return '<td><span class="seljadwal ' + s.kelas + '" title="' + aman(label) + '">' + teks + '<span class="sembunyi">' + aman(label) + '</span></span></td>';
     }).join('');
