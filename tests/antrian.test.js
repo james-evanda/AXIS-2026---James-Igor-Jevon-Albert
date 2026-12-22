@@ -70,7 +70,7 @@ test('izin dan SIO selesai menghilangkan tugas; penolakan SIO tidak mengganti do
 test('siklus kerusakan memindahkan tugas antarperan, termasuk pengembalian dan pengajuan ulang', () => {
   const e = lingkungan(), { ctx } = e;
   const punya = (role, status) => e[role]().some(a => a.recordId === 'KR-0101' && a.status === status);
-  const bukti = { alasanTanpaInvoice: 'APAR dari stok internal', fotoPenggantian: [{ item: 'APAR (pemadam)', src: 'data:image/jpeg;base64,AA==' }] };
+  const bukti = { alasanTanpaInvoice: 'APAR dari stok internal', fotoSesudah: ['data:image/jpeg;base64,AQ=='], fotoPenggantian: [{ item: 'APAR (pemadam)', src: 'data:image/jpeg;base64,AA==' }] };
   ctx.simpanTransisiKerusakan('KR-0101', 'teruskan', 'ADM01');
   assert.equal(punya('admin', 'dilaporkan'), false);
   assert.equal(punya('manajemen', 'diteruskan'), true);

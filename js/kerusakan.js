@@ -61,6 +61,39 @@ function komponenHilang(laporan) {
     .map(function (t) { return t.item; });
 }
 
+function periksaFotoPerbaikan(laporan, fotoSesudah, fotoPenggantian) {
+  var hilang = komponenHilang(laporan);
+  if (!Array.isArray(fotoSesudah) || !fotoSesudah.every(fotoJpegTersimpan) ||
+      !Array.isArray(fotoPenggantian) || !fotoPenggantian.every(function (f) {
+        return hilang.length ? f && hilang.indexOf(f.item) >= 0 && fotoJpegTersimpan(f.src) : fotoJpegTersimpan(f);
+      })) {
+    throw new Error('Foto hasil atau penggantian tidak valid. Pilih ulang foto.');
+  }
+  if (hilang.some(function (item) {
+    return !fotoPenggantian.some(function (f) { return f.item === item; });
+  })) {
+    throw new Error('Lampirkan foto setiap komponen pengganti yang sudah terpasang.');
+  }
+}
+
+function periksaBuktiPersetujuan(laporan, pengajuan) {
+  if (!pengajuan) {
+    if (laporan.bukti) throw new Error('Bukti pengajuan perbaikan belum tersedia.');
+    return;
+  }
+  var awal = laporan.bukti.awal;
+  if (awal && (!Array.isArray(awal.foto) || !awal.foto.some(function (f) {
+    return fotoJpegTersimpan(typeof f === 'string' ? f : f && f.src);
+  }))) {
+    throw new Error('Foto sebelum perbaikan belum tersedia.');
+  }
+  if (!Array.isArray(pengajuan.fotoSesudah) || !pengajuan.fotoSesudah.length) {
+    throw new Error('Foto setelah perbaikan wajib tersedia sebelum hasil disetujui.');
+  }
+  periksaFotoPerbaikan(laporan, pengajuan.fotoSesudah, pengajuan.fotoPenggantian);
+  periksaInvoicePerbaikan(pengajuan);
+}
+
 var LABEL_BUKTI_PERBAIKAN = {
   sebelum: 'Lihat Foto Sebelum',
   sesudah: 'Lihat Foto Sesudah',
@@ -180,6 +213,18 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   var unit = terbaru.unit.find(function (u) { return u.id === laporan.unitId; });
   if (!unit) throw new Error('Unit pada laporan tidak ditemukan. Muat ulang halaman sebelum melanjutkan.');
   isian = isian || {};
+  var pengajuan;
+  if (aksi === 'setujui' || aksi === 'kembalikan') {
+    var daftarPengajuan = buktiPemeliharaan(laporan).perbaikan;
+    if (isian.jumlahPengajuan !== undefined && isian.jumlahPengajuan !== daftarPengajuan.length) {
+      dataSekarang = terbaru;
+      var berubah = new Error('Pengajuan perbaikan sudah berubah. Buka kembali bukti terbaru.');
+      berubah.laporanBerubah = true;
+      throw berubah;
+    }
+    pengajuan = daftarPengajuan[daftarPengajuan.length - 1];
+    if (aksi === 'setujui') periksaBuktiPersetujuan(laporan, pengajuan);
+  }
   var instruksi = typeof isian.instruksi === 'string' ? isian.instruksi.trim() : '';
   if (aksi === 'perbaiki' && (instruksi.length < 5 || PRIORITAS_KERUSAKAN.indexOf(isian.prioritas) < 0)) {
     throw new Error('Isi instruksi minimal 5 karakter dan pilih prioritas yang tersedia.');
@@ -192,18 +237,7 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
   var fotoSesudah = kiriman.fotoSesudah || [], fotoPenggantian = kiriman.fotoPenggantian || [];
   var buktiInvoice;
   if (aksi === 'ajukanhasil') {
-    var hilang = komponenHilang(laporan);
-    if (!Array.isArray(fotoSesudah) || !fotoSesudah.every(fotoJpegTersimpan) ||
-        !Array.isArray(fotoPenggantian) || !fotoPenggantian.every(function (f) {
-          return hilang.length ? f && hilang.indexOf(f.item) >= 0 && fotoJpegTersimpan(f.src) : fotoJpegTersimpan(f);
-        })) {
-      throw new Error('Foto hasil atau penggantian tidak valid. Pilih ulang foto.');
-    }
-    if (hilang.some(function (item) {
-      return !fotoPenggantian.some(function (f) { return f.item === item; });
-    })) {
-      throw new Error('Lampirkan foto setiap komponen pengganti yang sudah terpasang.');
-    }
+    periksaFotoPerbaikan(laporan, fotoSesudah, fotoPenggantian);
     buktiInvoice = periksaInvoicePerbaikan(kiriman);
   }
   var alasan = typeof isian.alasan === 'string' ? isian.alasan.trim() : '';
@@ -232,7 +266,7 @@ function simpanTransisiKerusakan(id, aksi, idSesi, isian) {
     if (buktiInvoice.alasanTanpaInvoice) teks += ' Pengecualian tanpa invoice: ' + buktiInvoice.alasanTanpaInvoice;
   }
   if (aksi === 'setujui') {
-    var pengajuan = pengajuanPerbaikanTerakhir(laporan);
+    if (pengajuan) pengajuan.persetujuan = { waktu: waktu, oleh: akun.id };
     teks = 'Menyetujui hasil perbaikan' + (pengajuan && pengajuan.alasanTanpaInvoice ? ' dan pengecualian tanpa invoice' : '');
   }
   if (aksi === 'kembalikan') {

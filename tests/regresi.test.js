@@ -374,7 +374,7 @@ test('invoice perbaikan: pilihan wajib, lampiran dibatasi, dan pengecualian diau
   assert.equal(e.state.raw, sebelum);
   assert.equal(e.state.writes, 0);
 
-  simpan({ alasanTanpaInvoice: 'Perbaikan internal tanpa biaya' });
+  simpan({ alasanTanpaInvoice: 'Perbaikan internal tanpa biaya', fotoSesudah: [foto] });
   const laporan = () => e.data().kerusakan.find(l => l.id === 'KR-0103');
   assert.equal(laporan().status, 'verifikasi');
   assert.match(c.rincianInvoicePerbaikan(laporan()), /Pengecualian tanpa invoice/);
@@ -382,6 +382,52 @@ test('invoice perbaikan: pilihan wajib, lampiran dibatasi, dan pengecualian diau
   e.login('manajemen');
   c.simpanTransisiKerusakan('KR-0103', 'setujui', 'MGR01');
   assert.match(e.data().audit[0].teks, /Menyetujui hasil perbaikan dan pengecualian tanpa invoice/);
+});
+
+test('persetujuan perbaikan menolak bukti tidak lengkap dan menerima revisi terbaru', () => {
+  const e = lingkungan(), c = e.ctx;
+  const id = 'KR-0103';
+  const baca = () => e.data().kerusakan.find(l => l.id === id);
+  const hasil = { hasil: 'Perbaikan internal selesai', biaya: 0, bukti: { alasanTanpaInvoice: 'Perbaikan internal tanpa biaya' } };
+  e.login('admin');
+  c.simpanTransisiKerusakan(id, 'ajukanhasil', 'ADM01', hasil);
+  e.login('manajemen');
+  const sebelum = e.state.raw;
+  assert.throws(() => c.simpanTransisiKerusakan(id, 'setujui', 'MGR01'), /Foto setelah perbaikan wajib/);
+  assert.equal(e.state.raw, sebelum);
+  c.simpanTransisiKerusakan(id, 'kembalikan', 'MGR01', { alasan: 'Lengkapi foto setelah perbaikan', jumlahPengajuan: 1 });
+  assert.match(baca().riwayat.at(-1).teks, /Lengkapi foto setelah perbaikan/);
+  const revisiAwal = baca().bukti.perbaikan[0];
+  e.login('admin');
+  hasil.bukti.fotoSesudah = [foto];
+  c.simpanTransisiKerusakan(id, 'ajukanhasil', 'ADM01', hasil);
+  e.login('manajemen');
+  assert.throws(() => c.simpanTransisiKerusakan(id, 'setujui', 'MGR01', { jumlahPengajuan: 1 }), /Pengajuan perbaikan sudah berubah/);
+  const lengkap = e.state.raw;
+  const rusak = e.data();
+  rusak.kerusakan.find(l => l.id === id).bukti.perbaikan[1].alasanTanpaInvoice = '';
+  e.state.raw = JSON.stringify(rusak);
+  assert.throws(() => c.simpanTransisiKerusakan(id, 'setujui', 'MGR01'), /Lampirkan invoice atau isi alasan/);
+  const tanpaFotoAwal = JSON.parse(lengkap);
+  tanpaFotoAwal.kerusakan.find(l => l.id === id).bukti.awal = { foto: [] };
+  e.state.raw = JSON.stringify(tanpaFotoAwal);
+  assert.throws(() => c.simpanTransisiKerusakan(id, 'setujui', 'MGR01'), /Foto sebelum perbaikan belum tersedia/);
+  e.state.raw = lengkap;
+  c.simpanTransisiKerusakan(id, 'setujui', 'MGR01', { jumlahPengajuan: 2 });
+  const laporan = baca();
+  assert.equal(laporan.status, 'selesai');
+  assert.deepEqual(laporan.bukti.perbaikan[0], revisiAwal);
+  assert.deepEqual(laporan.bukti.perbaikan[1].persetujuan, { waktu: laporan.riwayat.at(-1).waktu, oleh: 'MGR01' });
+});
+
+test('persetujuan lama tanpa skema bukti tetap memakai alur historis', () => {
+  const e = lingkungan(), c = e.ctx;
+  e.login('manajemen');
+  const laporan = e.data().kerusakan.find(l => l.status === 'verifikasi' && !l.bukti);
+  c.simpanTransisiKerusakan(laporan.id, 'setujui', 'MGR01');
+  const tersimpan = e.data().kerusakan.find(l => l.id === laporan.id);
+  assert.equal(tersimpan.status, 'selesai');
+  assert.equal(tersimpan.bukti, undefined);
 });
 
 test('hasil perbaikan: setiap komponen hilang memerlukan foto yang sudah terpasang', () => {

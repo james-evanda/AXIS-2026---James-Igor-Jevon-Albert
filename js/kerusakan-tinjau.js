@@ -91,7 +91,7 @@ function bukaHasilPerbaikan(id, idAdmin, selesai) {
   var laporan = ambilData().kerusakan.find(function (l) { return l.id === id; });
   if (!laporan) { kabari('Laporan tidak tersedia.', 'gagal'); return; }
   var hilang = komponenHilang(laporan);
-  var foto = [{ id: 'fotosesudah', label: 'Foto setelah perbaikan (opsional)' }].concat(hilang.map(function (item, i) {
+  var foto = [{ id: 'fotosesudah', label: 'Foto setelah perbaikan (wajib untuk persetujuan)' }].concat(hilang.map(function (item, i) {
     return { id: 'fotopenggantian' + i, label: 'Foto komponen terpasang · ' + item, item: item };
   }));
   bukaModal('Ajukan hasil perbaikan', '<p class="teksbantu">Laporan ' + aman(id) + '. Hasil akan diperiksa Manajemen. Unit belum boleh kembali beroperasi.</p>' +
@@ -173,13 +173,21 @@ function pasangTinjauKerusakanManajemen(wadah, idManajemen, selesai) {
 function setujuiHasilPerbaikan(id, idManajemen, selesai) {
   var laporan = ambilData().kerusakan.find(function (l) { return l.id === id; });
   var kiriman = laporan && pengajuanPerbaikanTerakhir(laporan);
+  var jumlahPengajuan = laporan ? buktiPemeliharaan(laporan).perbaikan.length : 0;
   var pengecualian = kiriman && kiriman.alasanTanpaInvoice;
+  if (laporan) {
+    try { periksaBuktiPersetujuan(laporan, kiriman); }
+    catch (err) {
+      kabari(err.message + ' Kembalikan hasil ke Admin jika bukti perlu dilengkapi.', 'gagal');
+      return;
+    }
+  }
   konfirmasi(pengecualian ? 'Setujui hasil dan pengecualian invoice?' : 'Setujui hasil perbaikan?',
     'Laporan ' + aman(id) + ' akan ditandai selesai. Unit hanya siap pakai jika tidak nonaktif dan tidak ada laporan lain yang belum selesai.' +
     (pengecualian ? '<br><strong>Alasan pengecualian:</strong> ' + aman(pengecualian) : ''), 'Setujui hasil', function () {
     var pesan, gagal = false;
     try {
-      simpanTransisiKerusakan(id, 'setujui', idManajemen);
+      simpanTransisiKerusakan(id, 'setujui', idManajemen, { jumlahPengajuan: jumlahPengajuan });
       pesan = 'Hasil perbaikan laporan ' + id + ' berhasil disetujui.';
     } catch (err) { pesan = err.message; gagal = true; }
     selesai(id);
@@ -188,10 +196,12 @@ function setujuiHasilPerbaikan(id, idManajemen, selesai) {
 }
 
 function kembalikanHasilPerbaikan(id, idManajemen, selesai) {
+  var laporan = ambilData().kerusakan.find(function (l) { return l.id === id; });
+  var jumlahPengajuan = laporan ? buktiPemeliharaan(laporan).perbaikan.length : 0;
   konfirmasi('Kembalikan hasil perbaikan?', 'Laporan ' + aman(id) + ' akan dikembalikan ke Admin untuk diperbaiki lagi. Unit tetap belum siap pakai.', 'Kembalikan', function (alasan) {
     var pesan, gagal = false;
     try {
-      simpanTransisiKerusakan(id, 'kembalikan', idManajemen, { alasan: alasan });
+      simpanTransisiKerusakan(id, 'kembalikan', idManajemen, { alasan: alasan, jumlahPengajuan: jumlahPengajuan });
       pesan = 'Hasil perbaikan laporan ' + id + ' dikembalikan ke Admin untuk diperbaiki lagi.';
     } catch (err) { pesan = err.message; gagal = true; }
     selesai(id);
