@@ -1,6 +1,8 @@
 // Absen (operator)
 var sesi = wajibLogin('operator');
 var tanggalFormAbsen = '', mengirimAbsen = false;
+var AKURASI_ABSEN_MAKS = 50;
+var permintaanLokasiAbsen = 0;
 if (sesi) {
   pasangAtasOperator('hariini');
   judulHalaman('Absen');
@@ -8,10 +10,54 @@ if (sesi) {
   el('posabsen').innerHTML = POS_KUMPUL.map(function (pos) {
     return '<option value="' + aman(pos) + '">' + aman(pos) + '</option>';
   }).join('');
+  el('ceklokasiabsen').addEventListener('click', cekLokasiAbsen);
+  el('posabsen').addEventListener('change', function () {
+    permintaanLokasiAbsen++;
+    el('ceklokasiabsen').disabled = false;
+    el('hasillokasiabsen').textContent = '';
+  });
   pantauForm(el('formabsen'), aturanAbsen());
   el('formabsen').addEventListener('submit', kirimAbsen);
   tampilFormAbsen();
   setInterval(function () { el('jamabsen').textContent = jamSekarang(); }, 30000);
+}
+
+function cekLokasiAbsen() {
+  var tombol = el('ceklokasiabsen'), hasil = el('hasillokasiabsen');
+  if (tombol.disabled) return;
+  if (!window.isSecureContext || !navigator.geolocation) {
+    hasil.textContent = 'Pemeriksaan lokasi memerlukan HTTPS atau localhost dan peramban yang mendukung geolokasi.';
+    return;
+  }
+  var pos = el('posabsen').value;
+  var lokasi = daftarLokasiAbsensi().find(function (l) { return l && l.nama + ', ' + l.proyek === pos; });
+  var req = ++permintaanLokasiAbsen;
+  function tampilHasil(pesan) {
+    if (req !== permintaanLokasiAbsen) return;
+    hasil.textContent = pesan;
+    tombol.disabled = false;
+  }
+  tombol.disabled = true;
+  hasil.textContent = 'Mendeteksi lokasi…';
+  navigator.geolocation.getCurrentPosition(function (posisi) {
+    var coords = posisi.coords;
+    var validasi = validasiGeofenceAbsensi({ lintang: coords.latitude, bujur: coords.longitude }, lokasi);
+    if (validasi.jarakMeter === null) {
+      tampilHasil(validasi.status === 'posisi_tidak_valid' ? 'Koordinat perangkat tidak valid.' : 'Lokasi pos kumpul tidak tersedia atau tidak aktif.');
+    } else if (!Number.isFinite(coords.accuracy) || coords.accuracy < 0 || coords.accuracy > AKURASI_ABSEN_MAKS) {
+      tampilHasil('Lokasi terdeteksi, tetapi akurasinya belum memadai. Coba lagi di area terbuka (maksimal ' + AKURASI_ABSEN_MAKS + ' m).');
+    } else {
+      tampilHasil((validasi.layak ? 'Kamu berada dalam jangkauan pos.' : 'Kamu berada di luar jangkauan pos.') +
+        ' Jarak ' + angka(validasi.jarakMeter) + ' m · radius ' + angka(lokasi.radiusMeter) + ' m · akurasi ±' + angka(coords.accuracy) + ' m.');
+    }
+  }, function (err) {
+    var pesan = {
+      1: 'Izin lokasi ditolak. Izinkan akses lokasi di pengaturan peramban, lalu coba lagi.',
+      2: 'Lokasi perangkat tidak tersedia. Aktifkan layanan lokasi, lalu coba lagi.',
+      3: 'Waktu pemeriksaan lokasi habis. Coba lagi.'
+    };
+    tampilHasil(pesan[err.code] || pesan[2]);
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
 }
 
 function aturanAbsen() {

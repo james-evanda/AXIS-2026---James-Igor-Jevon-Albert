@@ -30,6 +30,11 @@
           <p class="petunjuk" id="petunjukpos">Absen dilakukan di pos kumpul, sebelum berangkat ke lokasi kerja.</p>
           <p class="pesansalah" id="salahpos"></p>
         </div>
+        <div class="isian">
+          <button class="tombol kedua" id="ceklokasiabsen" type="button" aria-describedby="petunjuklokasiabsen">Cek lokasi saya</button>
+          <p class="petunjuk" id="petunjuklokasiabsen">Gunakan HTTPS atau localhost untuk mengecek lokasi terhadap pos yang dipilih.</p>
+          <p id="hasillokasiabsen" role="status"></p>
+        </div>
         <div class="isian pernyataanabsen">
           <label for="siapabsen"><input type="checkbox" id="siapabsen" name="siap" required aria-describedby="salahsiap"><span id="tekspernyataan"></span></label>
           <p class="pesansalah" id="salahsiap"></p>
@@ -50,6 +55,7 @@
 
   <script src="../js/umum.js"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/absensi.js"></script>
   <script src="../js/tutorial.js"></script>
   <script src="../js/operator/absen.js"></script>
 </body>

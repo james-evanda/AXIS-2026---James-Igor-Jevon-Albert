@@ -88,6 +88,45 @@ test('geofence absensi menolak lokasi dan posisi yang tidak bisa dipakai', () =>
   }
 });
 
+test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa menyimpan absen', () => {
+  const e = lingkungan(), c = e.ctx;
+  const lokasi = e.data().lokasiAbsensi[0];
+  const tombol = { disabled: false }, hasil = { textContent: '' };
+  const elemen = {
+    ceklokasiabsen: tombol, hasillokasiabsen: hasil,
+    posabsen: { value: c.POS_KUMPUL[0] },
+  };
+  c.wajibLogin = () => null;
+  c.el = id => elemen[id];
+  c.window = { isSecureContext: false };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/operator/absen.js'), 'utf8'), c);
+  c.cekLokasiAbsen();
+  assert.match(hasil.textContent, /HTTPS atau localhost/);
+
+  let berhasil, gagal;
+  c.window.isSecureContext = true;
+  c.navigator = { geolocation: { getCurrentPosition(ok, error, opsi) {
+    berhasil = ok;
+    gagal = error;
+    assert.equal(opsi.maximumAge, 0);
+    assert.ok(opsi.timeout > 0);
+  } } };
+  for (const [code, pesan] of [[1, /Izin lokasi ditolak/], [2, /tidak tersedia/], [3, /waktu.*habis/i]]) {
+    c.cekLokasiAbsen();
+    assert.equal(tombol.disabled, true);
+    gagal({ code });
+    assert.match(hasil.textContent, pesan);
+    assert.equal(tombol.disabled, false);
+  }
+  for (const [geser, accuracy, pesan] of [[0, 50, /dalam jangkauan/], [0.01, 10, /luar jangkauan/], [0, 51, /akurasinya belum memadai/]]) {
+    c.cekLokasiAbsen();
+    berhasil({ coords: { latitude: lokasi.lintang + geser, longitude: lokasi.bujur, accuracy } });
+    assert.match(hasil.textContent, pesan);
+    assert.equal(tombol.disabled, false);
+  }
+  assert.equal(e.state.writes, 0);
+});
+
 test('izin: write gagal mempertahankan data/cache; retry satu record dan audit terbaru tetap ada', () => {
   const e = lingkungan(), { ctx: c, state: s } = e;
   const before = s.raw, cache = JSON.stringify(c.dataSekarang);
