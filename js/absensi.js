@@ -1,3 +1,28 @@
+function koordinatAbsensiValid(pos) {
+  return !!pos &&
+    Number.isFinite(pos.lintang) && Math.abs(pos.lintang) <= 90 &&
+    Number.isFinite(pos.bujur) && Math.abs(pos.bujur) <= 180;
+}
+
+function validasiGeofenceAbsensi(posisi, lokasi) {
+  if (!lokasi) return { layak: false, status: 'lokasi_tidak_tersedia', jarakMeter: null };
+  if (lokasi.aktif !== true) return { layak: false, status: 'lokasi_nonaktif', jarakMeter: null };
+  if (!koordinatAbsensiValid(lokasi) || !Number.isFinite(lokasi.radiusMeter) || lokasi.radiusMeter <= 0) {
+    return { layak: false, status: 'lokasi_tidak_valid', jarakMeter: null };
+  }
+  if (!posisi) return { layak: false, status: 'posisi_tidak_tersedia', jarakMeter: null };
+  if (!koordinatAbsensiValid(posisi)) return { layak: false, status: 'posisi_tidak_valid', jarakMeter: null };
+
+  var rad = Math.PI / 180;
+  var dLintang = (posisi.lintang - lokasi.lintang) * rad;
+  var dBujur = (posisi.bujur - lokasi.bujur) * rad;
+  var a = Math.sin(dLintang / 2) ** 2 +
+    Math.cos(lokasi.lintang * rad) * Math.cos(posisi.lintang * rad) * Math.sin(dBujur / 2) ** 2;
+  var jarak = 2 * 6371000 * Math.asin(Math.sqrt(Math.min(1, a)));
+  var layak = jarak <= lokasi.radiusMeter;
+  return { layak: layak, status: layak ? 'dalam_radius' : 'luar_radius', jarakMeter: jarak };
+}
+
 // Rekap absensi bersama untuk halaman kantor. Tidak mengubah jadwal atau data tersimpan.
 function statusAbsensiPada(opId, tanggal) {
   if (!selJadwal(opId, tanggal) && !absenPada(opId, tanggal) && !izinPada(opId, tanggal)) return 'tanpajadwal';

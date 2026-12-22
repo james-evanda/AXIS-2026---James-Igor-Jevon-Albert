@@ -16,7 +16,7 @@ function lingkungan() {
       setItem(k, value) { assert.equal(k, 'albera:data'); if (state.gagal) throw Error('quota'); state.raw = value; state.writes++; }
     }
   });
-  for (const name of ['umum', 'data', 'izin', 'cekalat', 'laporanrusak', 'sio', 'jadwal', 'kerusakan', 'kebijakan', 'audit']) {
+  for (const name of ['umum', 'data', 'absensi', 'izin', 'cekalat', 'laporanrusak', 'sio', 'jadwal', 'kerusakan', 'kebijakan', 'audit']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', name + '.js'), 'utf8'), ctx, { filename: name });
   }
   ctx.hariIni = () => '2026-12-15';
@@ -52,6 +52,40 @@ test('lokasi absensi contoh terstruktur dan data lama tetap terbaca tanpa penuli
   e.state.raw = JSON.stringify(lama);
   c.dataSekarang = null;
   assert.equal(JSON.stringify(c.daftarLokasiAbsensi()), JSON.stringify(lama.lokasiAbsensi));
+});
+
+test('geofence absensi menghitung jarak dan menerima posisi tepat di radius', () => {
+  const validasi = lingkungan().ctx.validasiGeofenceAbsensi;
+  const lokasi = { lintang: 0, bujur: 0, aktif: true, radiusMeter: 112000 };
+  const posisi = { lintang: 1, bujur: 0 };
+  const hasil = validasi(posisi, lokasi);
+  assert.ok(Math.abs(hasil.jarakMeter - 111194.927) < 0.001);
+  assert.equal(hasil.status, 'dalam_radius');
+  assert.equal(validasi(lokasi, lokasi).jarakMeter, 0);
+  assert.equal(validasi(posisi, { ...lokasi, radiusMeter: hasil.jarakMeter }).layak, true);
+  assert.equal(validasi(posisi, { ...lokasi, radiusMeter: hasil.jarakMeter - 0.01 }).status, 'luar_radius');
+  const lintasTanggal = validasi({ lintang: 0, bujur: -179.5 }, { ...lokasi, bujur: 179.5 });
+  assert.ok(Math.abs(lintasTanggal.jarakMeter - hasil.jarakMeter) < 0.001);
+});
+
+test('geofence absensi menolak lokasi dan posisi yang tidak bisa dipakai', () => {
+  const validasi = lingkungan().ctx.validasiGeofenceAbsensi;
+  const posisi = { lintang: 0, bujur: 0 };
+  const lokasi = { ...posisi, aktif: true, radiusMeter: 150 };
+  const kasus = [
+    [posisi, null, 'lokasi_tidak_tersedia'],
+    [posisi, { ...lokasi, aktif: false }, 'lokasi_nonaktif'],
+    [posisi, { ...lokasi, bujur: 181 }, 'lokasi_tidak_valid'],
+    [posisi, { ...lokasi, radiusMeter: 0 }, 'lokasi_tidak_valid'],
+    [posisi, { ...lokasi, radiusMeter: Infinity }, 'lokasi_tidak_valid'],
+    [null, lokasi, 'posisi_tidak_tersedia'],
+    [{ ...posisi, lintang: -91 }, lokasi, 'posisi_tidak_valid'],
+    [{ ...posisi, lintang: '0' }, lokasi, 'posisi_tidak_valid'],
+    [{ ...posisi, bujur: NaN }, lokasi, 'posisi_tidak_valid'],
+  ];
+  for (const [p, l, status] of kasus) {
+    assert.deepEqual({ ...validasi(p, l) }, { layak: false, status, jarakMeter: null });
+  }
 });
 
 test('izin: write gagal mempertahankan data/cache; retry satu record dan audit terbaru tetap ada', () => {
