@@ -146,7 +146,7 @@ function perbaruiAntrianKantor() {
     if (d.akun[p.peran].id !== sesiAktif.id) { location.href = '../index.html'; return; }
     antrian = p.peran === 'admin' ? hitungAntrianAdmin(d) : hitungAntrianManajemen(d);
   } catch (err) { return; }
-  var fokus = document.activeElement;
+  var fokus = document.activeElement, notifLama = p.notif || [];
   var id = fokus.id, label = fokus.getAttribute('aria-label'), href = fokus.getAttribute('href');
   var terbuka = Array.from(document.querySelectorAll('details[open]')).map(function (detail) {
     var kartu = detail.closest('article');
@@ -177,5 +177,19 @@ function perbaruiAntrianKantor() {
     if (!jumlah) { if (badge) badge.remove(); return; }
     if (!badge) { badge = document.createElement('span'); badge.className = 'angkamerah'; link.appendChild(badge); }
     badge.textContent = jumlah;
+  });
+  perbaruiLonceng(p, notifLama);
+}
+
+// Isi lonceng ikut diperbarui. Laporan yang tidak sesuai kontrak langsung dikabarkan.
+function perbaruiLonceng(p, lama) {
+  var wadah = el('bungkusnotif');
+  if (!wadah) return;
+  var fokus = wadah.contains(document.activeElement);
+  p.notif = daftarNotif(p.peran);
+  wadah.outerHTML = tombolNotif(p.notif);
+  if (fokus) document.querySelector('.lonceng').focus();
+  p.notif.forEach(function (n) {
+    if (n.kode && !lama.some(function (x) { return x.kode === n.kode; })) kabari(n.judul + '. Buka lonceng untuk melihat.', 'gagal');
   });
 }
