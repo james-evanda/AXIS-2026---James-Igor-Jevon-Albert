@@ -15,6 +15,7 @@ if (sesi) {
     permintaanLokasiAbsen++;
     el('ceklokasiabsen').disabled = false;
     el('hasillokasiabsen').textContent = '';
+    tampilPetaAbsen(lokasiPosAbsen());
   });
   pantauForm(el('formabsen'), aturanAbsen());
   el('formabsen').addEventListener('submit', kirimAbsen);
@@ -29,8 +30,7 @@ function cekLokasiAbsen() {
     hasil.textContent = 'Pemeriksaan lokasi memerlukan HTTPS atau localhost dan peramban yang mendukung geolokasi.';
     return;
   }
-  var pos = el('posabsen').value;
-  var lokasi = daftarLokasiAbsensi().find(function (l) { return l && l.nama + ', ' + l.proyek === pos; });
+  var lokasi = lokasiPosAbsen();
   var req = ++permintaanLokasiAbsen;
   function tampilHasil(pesan) {
     if (req !== permintaanLokasiAbsen) return;
@@ -39,9 +39,13 @@ function cekLokasiAbsen() {
   }
   tombol.disabled = true;
   hasil.textContent = 'Mendeteksi lokasi…';
+  tampilPetaAbsen(lokasi);
   navigator.geolocation.getCurrentPosition(function (posisi) {
+    if (req !== permintaanLokasiAbsen) return;
     var coords = posisi.coords;
-    var validasi = validasiGeofenceAbsensi({ lintang: coords.latitude, bujur: coords.longitude }, lokasi);
+    var titik = { lintang: coords.latitude, bujur: coords.longitude };
+    var validasi = validasiGeofenceAbsensi(titik, lokasi);
+    tampilPetaAbsen(lokasi, titik);
     if (validasi.jarakMeter === null) {
       tampilHasil(validasi.status === 'posisi_tidak_valid' ? 'Koordinat perangkat tidak valid.' : 'Lokasi pos kumpul tidak tersedia atau tidak aktif.');
     } else if (!Number.isFinite(coords.accuracy) || coords.accuracy < 0 || coords.accuracy > AKURASI_ABSEN_MAKS) {
@@ -58,6 +62,11 @@ function cekLokasiAbsen() {
     };
     tampilHasil(pesan[err.code] || pesan[2]);
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+}
+
+function lokasiPosAbsen() {
+  var pos = el('posabsen').value;
+  return daftarLokasiAbsensi().find(function (l) { return l && l.nama + ', ' + l.proyek === pos; });
 }
 
 function aturanAbsen() {
@@ -85,6 +94,7 @@ function tampilFormAbsen() {
     (sel === 'C' ? 'bertugas sebagai cadangan.' : 'berangkat dengan unit ' + sel + '.');
   el('jamabsen').textContent = jamSekarang();
   el('formabsen').hidden = !!absen || !!alasan;
+  if (!absen && !alasan) tampilPetaAbsen(lokasiPosAbsen());
   el('kirimabsen').hidden = !!absen || !!alasan;
   el('selesaiabsen').hidden = !absen && !alasan;
   status.hidden = !absen && !alasan;

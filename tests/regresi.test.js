@@ -95,10 +95,12 @@ test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa
   const elemen = {
     ceklokasiabsen: tombol, hasillokasiabsen: hasil,
     posabsen: { value: c.POS_KUMPUL[0] },
+    petalokasiabsen: {}, legendapetalokasi: {}, ringkasanpetalokasi: {}, statuspetalokasi: {},
   };
   c.wajibLogin = () => null;
   c.el = id => elemen[id];
   c.window = { isSecureContext: false };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/operator/absen-peta.js'), 'utf8'), c);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/operator/absen.js'), 'utf8'), c);
   c.cekLokasiAbsen();
   assert.match(hasil.textContent, /HTTPS atau localhost/);
@@ -125,6 +127,9 @@ test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa
     assert.equal(tombol.disabled, false);
   }
   assert.equal(e.state.writes, 0);
+  assert.equal(elemen.petalokasiabsen.hidden, true);
+  assert.match(elemen.ringkasanpetalokasi.textContent, /radius 150 m/);
+  assert.match(elemen.statuspetalokasi.textContent, /Peta tidak dapat dimuat/);
 });
 
 test('izin: write gagal mempertahankan data/cache; retry satu record dan audit terbaru tetap ada', () => {
