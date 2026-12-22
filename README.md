@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend; kelima blocker penyimpanan (B01–B05) sudah diperbaiki dan seluruh 75 tes lulus. Website live: https://albera-app.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
+**Status proyek:** Prototipe frontend; kelima blocker penyimpanan (B01–B05) sudah diperbaiki dan seluruh 77 tes lulus. Website live: https://albera-app.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
 
 ## 1. Ringkasan Proyek
 
@@ -38,7 +38,7 @@ Aplikasi memakai data simulasi dalam browser. Batas penyimpanan dan hasil penguj
 | 10 | Kebijakan | Manajemen | Jatah izin, jam masuk, upah harian, pengali lembur, potongan terlambat, peringatan SIO, dan pembayaran hari sakit |
 | 11 | Ringkasan dan Audit | Admin, Manajemen sesuai halaman | Ringkasan operasional untuk Manajemen; Audit berisi aktivitas yang dapat dicari/disaring. **Ekspor CSV tersedia pada halaman Jejak audit**, mengikuti filter |
 | 12 | Kontrak partner | Admin → Manajemen | Masa kerja sama, lokasi, serta jumlah orang dan unit per jenis alat; perubahan atau perpanjangan berlaku setelah disetujui; lokasi bentrok dan kekurangan unit ditolak |
-| 13 | Persetujuan harian partner | Admin → Partner | Laporan berisi orang yang absen di lokasi kontrak dan unit di jadwalnya; Partner menandai Ada/Tidak ada, lalu menyetujui atau menolak dengan alasan; laporan yang ditolak diperbaiki dan dikirim ulang; hanya laporan disetujui yang menambah progres kontrak |
+| 13 | Persetujuan harian partner | Admin → Partner | Laporan berisi orang yang absen di lokasi kontrak dan unit di jadwalnya; Partner menandai Ada/Tidak ada, lalu menyetujui atau menolak dengan alasan; laporan yang ditolak diperbaiki dan dikirim ulang; hanya laporan disetujui yang menambah progres kontrak; bila jumlahnya beda dengan kontrak atau Partner menolak, Manajemen langsung mendapat notifikasi |
 | 14 | Tutorial per peran | Semua peran | Muncul pada halaman awal saat pertama digunakan per peran di origin browser tersebut; dapat dilewati, diselesaikan, dan dibuka ulang dari menu akun |
 
 Fitur di atas tersedia pada prototipe. Penyimpanan yang gagal (misalnya storage browser penuh) tidak pernah dilaporkan sebagai sukses; rinciannya di bagian 7.
@@ -117,7 +117,7 @@ node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests
 
 Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa mengubah data browser. Opsi tanpa isolasi dipakai untuk menghindari pembatasan subprocess pada lingkungan verifikasi.
 
-**Hasil tercatat 22 Desember 2026: 75 tes — 75 lulus, 0 gagal, 0 TODO**, termasuk 12 tes kontrak partner di `tests/kontrak.test.js`. Ke-46 tes lama tetap lulus; suite regresi berisi 17 tes, termasuk lima tes B01–B05 yang sebelumnya gagal dan empat tes tambahan (retry, kiriman ganda, cek akhir, dan data dari tab lain). Lihat [rincian verifikasi akhir](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
+**Hasil tercatat 22 Desember 2026: 77 tes — 77 lulus, 0 gagal, 0 TODO**, termasuk 14 tes kontrak partner di `tests/kontrak.test.js`. Ke-46 tes lama tetap lulus; suite regresi berisi 17 tes, termasuk lima tes B01–B05 yang sebelumnya gagal dan empat tes tambahan (retry, kiriman ganda, cek akhir, dan data dari tab lain). Lihat [rincian verifikasi akhir](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
 
 | Skenario | Hasil yang diharapkan | Hasil aktual tercatat | Status |
 | --- | --- | --- | --- |
