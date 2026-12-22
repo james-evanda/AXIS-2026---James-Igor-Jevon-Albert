@@ -3,7 +3,7 @@ var MENU_PARTNER = [['persetujuan', 'Persetujuan'], ['kontrak', 'Kontrak'], ['ri
 
 // cuma kontrak yang sudah disetujui Manajemen yang boleh dilihat partner
 function kontrakPartner(partnerId) {
-  return dataKontrak().kontrak.filter(function (k) { return k.partnerId === partnerId && k.status === 'aktif'; })
+  return dataKontrak().kontrak.filter(function (k) { return k.partnerId === partnerId && ['aktif', 'dihentikan'].includes(k.status); })
     .sort(function (a, b) { return a.sampai < b.sampai ? 1 : -1; });
 }
 

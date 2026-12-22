@@ -2,10 +2,11 @@
 
 var PILL_KONTRAK = {
   diajukan: ['kuning', 'Menunggu Manajemen'], ditolak: ['merah', 'Ditolak Manajemen'], belummulai: ['biru', 'Belum mulai'],
-  aktif: ['hijau', 'Aktif'], segera: ['kuning', 'Segera berakhir'], berakhir: ['abu', 'Berakhir']
+  aktif: ['hijau', 'Aktif'], segera: ['kuning', 'Segera berakhir'], berakhir: ['abu', 'Berakhir'],
+  draf: ['abu', 'Draf'], dihentikan: ['abu', 'Dihentikan']
 };
 function pillKontrak(k) {
-  var p = PILL_KONTRAK[statusKontrak(k)];
+  var p = PILL_KONTRAK[statusKontrak(k)] || ['abu', 'Status belum diketahui'];
   return '<span class="pill ' + p[0] + '">' + p[1] + '</span>';
 }
 

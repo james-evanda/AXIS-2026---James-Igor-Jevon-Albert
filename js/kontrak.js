@@ -33,7 +33,17 @@ function periksaSesi(peran) {
 }
 
 // ---------- status dan progres ----------
-function kontrakJalan(k, tgl) { return k.status === 'aktif' && k.mulai <= tgl && tgl <= k.sampai; }
+function akhirMasaKontrak(k) {
+  return k.status === 'dihentikan' && k.terminasi ? tambahHari(k.terminasi.tanggal, -1) : k.sampai;
+}
+
+function kontrakJalan(k, tgl) {
+  return (k.status === 'aktif' || k.status === 'dihentikan') && k.mulai <= tgl && tgl <= akhirMasaKontrak(k);
+}
+
+function bisaHentikanKontrak(k) {
+  return k && k.status === 'aktif' && k.sampai >= hariIni();
+}
 
 function statusKontrak(k) {
   var hari = hariIni();
@@ -92,11 +102,12 @@ function laporanTidakSesuai(d) {
 // cuma dari laporan yang disetujui, dan kelebihan orang tidak menambah progres
 function progresKontrak(k) {
   var hari = hariIni(), total = selisihHari(k.mulai, k.sampai) + 1;
-  var berjalan = Math.min(total, Math.max(0, selisihHari(k.mulai, hari) + 1));
+  var acuan = k.terminasi && k.terminasi.tanggal <= hari ? akhirMasaKontrak(k) : hari;
+  var berjalan = Math.min(total, Math.max(0, selisihHari(k.mulai, acuan) + 1));
   var laporan = dataKontrak().laporanHarian.filter(function (l) { return l.kontrakId === k.id; });
   var setuju = laporan.filter(function (l) { return l.status === 'disetujui'; });
   var hasil = {
-    totalHari: total, hariBerjalan: berjalan, sisaHari: Math.max(0, total - berjalan),
+    totalHari: total, hariBerjalan: berjalan, sisaHari: k.status === 'dihentikan' ? 0 : Math.max(0, total - berjalan),
     persenWaktu: Math.round(berjalan / total * 100),
     disetujui: setuju.length,
     menunggu: laporan.filter(function (l) { return l.status === 'menunggu'; }).length,
@@ -173,7 +184,7 @@ function kirimLaporan(kontrakId, tgl, pilihan, penjelasan) {
   return simpanKontrakAtomik(function (d) {
     periksaSesi('admin');
     var k = d.kontrak.find(function (x) { return x.id === kontrakId; });
-    if (!k || k.status !== 'aktif' || tgl < k.mulai || tgl > k.sampai) return { ok: false, pesan: 'Kontrak ini tidak berjalan di tanggal itu.' };
+    if (!k || !kontrakJalan(k, tgl)) return { ok: false, pesan: 'Kontrak ini tidak berjalan di tanggal itu.' };
     if (tgl > hariIni()) return { ok: false, pesan: 'Laporan hari yang belum lewat tidak bisa dikirim.' };
     var lama = d.laporanHarian.find(function (l) { return l.kontrakId === k.id && l.tanggal === tgl; });
     if (lama && lama.status !== 'ditolak') return { ok: false, pesan: 'Laporan tanggal ini sudah dikirim ke partner.' };
@@ -242,12 +253,13 @@ function namaPerusahaan(partnerId, d) {
 // unit yang sudah dijanjikan ke kontrak lain, di hari paling ramai selama masa itu
 function unitTerjanji(d, jenis, mulai, sampai, kecuali) {
   var lain = d.kontrak.filter(function (k) {
-    return k.id !== kecuali && k.status !== 'ditolak' && k.mulai <= sampai && k.sampai >= mulai;
+    var akhir = akhirMasaKontrak(k);
+    return k.id !== kecuali && !['ditolak', 'draf'].includes(k.status) && akhir >= k.mulai && k.mulai <= sampai && akhir >= mulai;
   });
   var titik = [mulai].concat(lain.map(function (k) { return k.mulai; }).filter(function (t) { return t > mulai; }));
   return Math.max.apply(null, titik.map(function (tgl) {
     return lain.reduce(function (n, k) {
-      if (tgl < k.mulai || tgl > k.sampai) return n;
+      if (tgl < k.mulai || tgl > akhirMasaKontrak(k)) return n;
       var b = k.kebutuhan.find(function (x) { return x.jenis === jenis; });
       return n + (b ? b.unit : 0);
     }, 0);
@@ -262,19 +274,21 @@ function periksaIsianKontrak(isi, d, lama) {
   var lokasi = lokasiKontrak(d, isi.lokasi, isi.lokasiId);
   var lokasiLama = lama && lokasiKontrak(d, lama.lokasi, lama.lokasiId);
   if (!lokasi || (!lokasi.aktif && (!lokasiLama || lokasiLama.id !== lokasi.id))) salah.lokasi = 'Pilih lokasi kerja.';
-  if (!isi.mulai) salah.mulai = 'Tanggal mulai wajib diisi.';
-  if (!isi.sampai) salah.sampai = 'Tanggal berakhir wajib diisi.';
+  function valid(tgl) { return typeof tgl === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(tgl) && keISO(dariISO(tgl)) === tgl; }
+  if (!valid(isi.mulai)) salah.mulai = 'Isi tanggal mulai yang valid.';
+  if (!valid(isi.sampai)) salah.sampai = 'Isi tanggal berakhir yang valid.';
   else if (isi.mulai && isi.sampai < isi.mulai) salah.sampai = 'Harus setelah tanggal mulai.';
   else if (isi.sampai < hari) salah.sampai = 'Tanggal berakhir sudah lewat.';
 
   // satu lokasi cuma boleh satu kontrak dalam waktu yang sama, supaya absen tidak dihitung dua kali
   if (!salah.lokasi && !salah.mulai && !salah.sampai) {
     var tabrakan = d.kontrak.find(function (k) {
-      if ((lama && k.id === lama.id) || k.status === 'ditolak' || k.mulai > isi.sampai || k.sampai < isi.mulai) return false;
+      var akhir = akhirMasaKontrak(k);
+      if ((lama && k.id === lama.id) || ['ditolak', 'draf'].includes(k.status) || akhir < k.mulai || k.mulai > isi.sampai || akhir < isi.mulai) return false;
       var tempat = lokasiKontrak(d, k.lokasi, k.lokasiId);
       return tempat ? tempat.id === lokasi.id : k.lokasi === isi.lokasi;
     });
-    if (tabrakan) salah.lokasi = 'Lokasi ini dipakai ' + tabrakan.id + ' sampai ' + tglLengkap(tabrakan.sampai) + '.';
+    if (tabrakan) salah.lokasi = 'Lokasi ini dipakai ' + tabrakan.id + ' sampai ' + tglLengkap(akhirMasaKontrak(tabrakan)) + '.';
   }
 
   var pesan = '';
@@ -323,6 +337,7 @@ function ajukanKontrak(isi, idLama) {
     }
     var lama = idLama ? d.kontrak.find(function (k) { return k.id === idLama; }) : null;
     if (idLama && !lama) return { ok: false, pesan: 'Kontrak tidak ditemukan.' };
+    if (lama && !['aktif', 'ditolak', 'draf'].includes(lama.status)) return { ok: false, pesan: 'Status ini tidak mengizinkan pengajuan ulang.' };
     if (lama && (lama.status === 'diajukan' || lama.usulan)) return { ok: false, pesan: 'Kontrak ini masih menunggu keputusan Manajemen.' };
     if (lama && lama.status === 'aktif') {
       isi.partnerId = lama.partnerId; isi.lokasi = lama.lokasi; isi.lokasiId = lama.lokasiId; isi.mulai = lama.mulai;
@@ -396,9 +411,10 @@ function simpanProfilPartner(id, isian, lama) {
 // keputusan Manajemen. versi = waktu pengajuan yang dilihat, supaya tidak menyetujui isi yang sudah diganti
 function putuskanKontrak(id, setuju, catatan, versi) {
   return simpanKontrakAtomik(function (d) {
-    periksaSesi('manajemen');
+    var sesi = periksaSesi('manajemen');
+    if (sesi.id !== d.akun.manajemen.id) throw galatPengguna('Sesi Manajemen tidak aktif.');
     var k = d.kontrak.find(function (x) { return x.id === id; });
-    var usul = k && k.usulan, ajuan = usul ? usul.diajukan : k && k.status === 'diajukan' ? k.diajukan : null;
+    var usul = k && k.status === 'aktif' && k.usulan, ajuan = usul ? usul.diajukan : k && k.status === 'diajukan' ? k.diajukan : null;
     if (!ajuan || ajuan !== versi) return { ok: false, pesan: 'Pengajuan ini sudah berubah atau sudah diputuskan. Muat ulang halaman.' };
     catatan = (catatan || '').trim();
     if (!setuju && catatan.length < 5) return { ok: false, pesan: 'Tulis alasan penolakan, minimal 5 huruf.' };
@@ -419,6 +435,25 @@ function putuskanKontrak(id, setuju, catatan, versi) {
     var teks = (setuju ? 'Menyetujui ' : 'Menolak ') + (usul ? 'perubahan kontrak' : 'kontrak');
     k.riwayat.push({ waktu: Date.now(), oleh: nama, teks: teks + (setuju ? '' : '. ' + catatan) });
     catat(nama, 'manajemen', teks + ' ' + k.id + (setuju ? '' : ': ' + catatan));
+    return { ok: true, kontrak: k };
+  });
+}
+
+function hentikanKontrak(id, alasan, snapshot) {
+  return simpanKontrakAtomik(function (d) {
+    var sesi = periksaSesi('manajemen'), akun = d.akun.manajemen;
+    if (sesi.id !== akun.id) throw galatPengguna('Sesi Manajemen tidak aktif.');
+    var k = d.kontrak.find(function (x) { return x.id === id; });
+    if (!bisaHentikanKontrak(k) || JSON.stringify(k) !== snapshot) throw galatPengguna('Kontrak telah berubah atau tidak dapat dihentikan.');
+    alasan = typeof alasan === 'string' ? alasan.trim() : '';
+    if (alasan.length < 5) throw galatPengguna('Isi alasan penghentian minimal 5 karakter.');
+    var waktu = Date.now();
+    k.terminasi = { tanggal: hariIni(), waktu: waktu, oleh: akun.id, alasan: alasan };
+    if (k.usulan) k.terminasi.usulanDibatalkan = k.usulan;
+    k.usulan = null;
+    k.status = 'dihentikan';
+    k.riwayat.push({ waktu: waktu, oleh: akun.nama, teks: 'Menghentikan kontrak: ' + alasan });
+    catat(akun.nama, 'manajemen', 'Menghentikan kontrak ' + k.id + ': ' + alasan);
     return { ok: true, kontrak: k };
   });
 }

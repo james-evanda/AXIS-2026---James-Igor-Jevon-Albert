@@ -66,6 +66,8 @@ function hitungAntrianAdmin(data, tanggalAcuan) {
   // laporan harian ke partner: yang ditolak harus diperbaiki, lalu yang hari ini belum dikirim
   var laporan = data.laporanHarian || [];
   laporan.forEach(function (l) {
+    var k = (data.kontrak || []).find(function (kontrak) { return kontrak.id === l.kontrakId; });
+    if (k && k.terminasi && l.tanggal >= k.terminasi.tanggal) return;
     if (l.status === 'ditolak') daftar.push(itemAntrian('laporan', l.kontrakId + '|' + l.tanggal, 'ditolak', 'perbaiki', 1, l.tanggal, l.diputus));
   });
   (data.kontrak || []).forEach(function (k) {

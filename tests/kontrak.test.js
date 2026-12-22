@@ -147,6 +147,33 @@ test('Manajemen mengelola profil dan mengajukan kontrak melalui alur yang sama',
   assert.equal(e.data().audit[0].peran, 'manajemen');
 });
 
+test('penghentian memerlukan Manajemen dan alasan serta mempertahankan riwayat kontrak', () => {
+  const e = lingkungan(), c = e.ctx;
+  e.login('ADM01', 'admin');
+  const lama = c.cariKontrak(T);
+  const usulan = c.ajukanKontrak({ ...lama, sampai: '2027-06-30' }, T).kontrak.usulan;
+  const snapshot = JSON.stringify(c.cariKontrak(T)), sebelum = e.state.raw;
+  assert.equal(c.hentikanKontrak(T, 'Proyek dihentikan', snapshot).ok, false);
+  e.login('MGR01', 'manajemen');
+  assert.equal(c.hentikanKontrak(T, '  ', snapshot).ok, false);
+  assert.equal(c.hentikanKontrak(T, 'Proyek dihentikan', '{}').ok, false);
+  assert.equal(e.state.raw, sebelum);
+  assert.equal(c.hentikanKontrak(T, 'Proyek dihentikan', snapshot).ok, true);
+  const k = e.data().kontrak.find(x => x.id === T);
+  assert.equal(k.status, 'dihentikan');
+  assert.equal(k.terminasi.oleh, 'MGR01');
+  assert.equal(k.terminasi.usulanDibatalkan.diajukan, usulan.diajukan);
+  assert.equal(k.usulan, null);
+  assert.equal(c.kontrakJalan(k, HARI), false);
+  assert.equal(c.kontrakJalan(k, '2026-12-21'), true);
+  assert.deepEqual(e.data().laporanHarian, JSON.parse(sebelum).laporanHarian);
+  assert.match(e.data().audit[0].teks, /Proyek dihentikan/);
+  assert.equal(c.putuskanKontrak(T, true, '', usulan.diajukan).ok, false);
+  e.login('ADM01', 'admin');
+  assert.equal(c.ajukanKontrak(isian(), T).ok, false);
+  assert.equal(c.ajukanKontrak(isian({ mulai: '2027-02-30' })).ok, false);
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];

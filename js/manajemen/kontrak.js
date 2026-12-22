@@ -11,14 +11,16 @@ if (sesi) {
     if (tombol) bukaProfilMitra(tombol.dataset.profilMitra);
   });
   el('daftarkontrakmanajemen').addEventListener('click', function (e) {
-    var tombol = e.target.closest('[data-lihat-kontrak], [data-edit-kontrak]');
+    var tombol = e.target.closest('[data-lihat-kontrak], [data-edit-kontrak], [data-hentikan-kontrak]');
     if (!tombol) return;
     if (tombol.dataset.editKontrak) { bukaFormKontrak(tombol.dataset.editKontrak); return; }
+    if (tombol.dataset.hentikanKontrak) { bukaPenghentianKontrak(tombol.dataset.hentikanKontrak); return; }
     var k = cariKontrak(tombol.dataset.lihatKontrak);
     if (k) bukaModal(k.nomor + ' · ' + namaPerusahaan(k.partnerId),
       '<div class="tumpuk"><p>' + pillKontrak(k) + ' · ' + aman(k.proyek) + '</p><p>' + aman(k.lokasi) + ' · ' +
       masaKontrak(k.mulai, k.sampai) + ' · Sisa ' + progresKontrak(k).sisaHari + ' hari</p>' +
-      rincianMetadataKontrak(k, dataKontrak()) + '</div>');
+      rincianMetadataKontrak(k, dataKontrak()) +
+      (k.terminasi ? '<p>Dihentikan ' + aman(tglLengkap(k.terminasi.tanggal)) + ' · ' + aman(k.terminasi.alasan) + '</p>' : '') + '</div>');
   });
   el('daftartinjau').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tinjau-kontrak]');
@@ -31,6 +33,20 @@ if (sesi) {
     history.replaceState(null, '', 'kontrak.html');
     if (!el('tutorial')) lihatLaporan(laporanDipilih);
   }
+}
+
+function bukaPenghentianKontrak(id) {
+  var k = cariKontrak(id);
+  if (!bisaHentikanKontrak(k)) { kabari('Kontrak ini tidak dapat dihentikan.', 'gagal'); return; }
+  var snapshot = JSON.stringify(k);
+  konfirmasi('Hentikan kontrak?', 'Kontrak ' + aman(k.nomor) + ' berhenti berlaku mulai hari ini. Riwayat kontrak dan laporan tetap tersedia.' +
+    (k.usulan ? ' Usulan perubahan yang menunggu akan dibatalkan.' : ''), 'Hentikan kontrak', function (alasan) {
+    var hasil = hentikanKontrak(id, alasan, snapshot);
+    if (!hasil.ok) { kabari(hasil.pesan, 'gagal'); return; }
+    tampilHalamanKontrak();
+    el('judulkontrak').focus();
+    kabari('Kontrak dihentikan.');
+  }, { alasan: 'Alasan penghentian', bahaya: true });
 }
 
 function bukaProfilMitra(id) {
@@ -69,8 +85,9 @@ function tampilHalamanKontrak() {
     return [aman(k.nomor) + '<br>' + aman(namaPerusahaan(k.partnerId, d)), aman(k.proyek + ' · ' + k.lokasi),
       masaKontrak(k.mulai, k.sampai), angka(progresKontrak(k).sisaHari) + ' hari', pillKontrak(k),
       '<button type="button" class="tombol tautan" data-lihat-kontrak="' + id + '">Lihat</button>' +
-      (k.usulan || !['aktif', 'ditolak'].includes(k.status) || statusKontrak(k) === 'berakhir' ? '' :
-        ' <button type="button" class="tombol tautan" data-edit-kontrak="' + id + '">Ubah</button>')];
+      (k.usulan || !['aktif', 'ditolak', 'draf'].includes(k.status) || statusKontrak(k) === 'berakhir' ? '' :
+        ' <button type="button" class="tombol tautan" data-edit-kontrak="' + id + '">Ubah</button>') +
+      (bisaHentikanKontrak(k) ? ' <button type="button" class="tombol tautan" data-hentikan-kontrak="' + id + '">Hentikan</button>' : '')];
   }), 'Belum ada kontrak.');
   el('kartutidaksesuai').hidden = beda.length === 0;
   el('daftartidaksesuai').innerHTML = beda.map(function (l) {

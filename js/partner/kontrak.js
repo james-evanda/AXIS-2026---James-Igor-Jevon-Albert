@@ -13,6 +13,7 @@ function kartuKontrakPartner(k) {
   return '<article class="kartu" aria-labelledby="' + idJudul + '">' +
     '<div class="kepalakartu"><div><h2 id="' + idJudul + '">' + aman(k.proyek) + '</h2><p class="teksbantu"><span class="mono">' + aman(k.id) + '</span> · ' + aman(k.lokasi) + '</p></div>' + pillKontrak(k) + '</div>' +
     '<div class="isikartu tumpuk">' +
+    (k.terminasi ? '<p class="teksbantu">Dihentikan ' + aman(tglLengkap(k.terminasi.tanggal)) + ' · ' + aman(k.terminasi.alasan) + '</p>' : '') +
     (st === 'segera' ? '<div class="catatan kuning">' + ikon('awas', 18) + '<p>Kerja sama berakhir ' + tglLengkap(k.sampai) + ', sisa ' + p.sisaHari + ' hari. Hubungi Admin kalau mau diperpanjang.</p></div>' : '') +
     '<p>' + ikon('kalender', 18) + ' ' + masaKontrak(k.mulai, k.sampai) + '</p>' +
     progresKontrakHTML(p) +

@@ -34,7 +34,7 @@ function tampilHalamanKontrak() {
         aman(tglLengkap(k.mulai) + ' s.d. ' + tglLengkap(k.sampai)), k.status === 'aktif' ? p.persenOrang + '% (waktu ' + p.persenWaktu + '%)' : '-',
         '<span>' + pillKontrak(k) + (k.usulan ? ' <span class="pill kuning">Perubahan diajukan</span>' : '') + '</span>',
         '<span class="aksitabel"><button type="button" class="tombol tautan" data-lihat="' + k.id + '" aria-haspopup="dialog" aria-label="Lihat ' + k.id + '">Lihat</button>' +
-        (menunggu || statusKontrak(k) === 'berakhir' ? '' : '<button type="button" class="tombol tautan" data-ubah="' + k.id + '" aria-haspopup="dialog" aria-label="' + (k.status === 'ditolak' ? 'Perbaiki ' : 'Ubah atau perpanjang ') + k.id + '">' + (k.status === 'ditolak' ? 'Perbaiki' : 'Ubah / perpanjang') + '</button>') + '</span>'
+        (menunggu || !['aktif', 'ditolak', 'draf'].includes(k.status) || statusKontrak(k) === 'berakhir' ? '' : '<button type="button" class="tombol tautan" data-ubah="' + k.id + '" aria-haspopup="dialog" aria-label="' + (k.status === 'ditolak' ? 'Perbaiki ' : 'Ubah atau perpanjang ') + k.id + '">' + (k.status === 'ditolak' ? 'Perbaiki' : 'Ubah / perpanjang') + '</button>') + '</span>'
       ];
     }), 'Belum ada kontrak.').replace('class="tabel"', 'class="tabel bisatumpuk"');
 }
@@ -47,7 +47,7 @@ function lihatKontrak(id) {
     (k.catatan ? '<div class="catatan merah">' + ikon('awas', 18) + '<p><b>Catatan Manajemen</b>' + aman(k.catatan) + '</p></div>' : '') +
     '<p class="teksbantu">' + aman(k.lokasi) + '<br>' + masaKontrak(k.mulai, k.sampai) + '<br>Per hari: ' + aman(teksKebutuhan(k.kebutuhan)) + '</p>' +
     rincianMetadataKontrak(k, dataKontrak()) +
-    (k.status === 'aktif' ? progresKontrakHTML(progresKontrak(k)) + '<div><h3>7 laporan terakhir</h3>' + tabelLaporan(laporan.slice(0, 7), 'Belum ada laporan.') + '</div>' : '') +
+    (['aktif', 'dihentikan'].includes(k.status) ? progresKontrakHTML(progresKontrak(k)) + '<div><h3>7 laporan terakhir</h3>' + tabelLaporan(laporan.slice(0, 7), 'Belum ada laporan.') + '</div>' : '') +
     '<div><h3>Riwayat kontrak</h3>' + riwayatHTML(k.riwayat) + '</div></div>',
     '<button type="button" class="tombol utama" onclick="tutupModal()">Tutup</button>', true);
 }
