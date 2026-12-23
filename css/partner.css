@@ -108,6 +108,10 @@
   .adabawah ~ .wadahtoast { bottom: 120px; }
 }
 
+@media (max-width: 520px) {
+  .menupartner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 .subjudul { font-size: 16px; font-weight: 600; margin-top: 8px; }
 .kepalakartu h3 { font-size: 15px; font-weight: 600; }
 #judulkontrak { outline: none; }

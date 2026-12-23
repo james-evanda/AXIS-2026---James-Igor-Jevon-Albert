@@ -310,7 +310,29 @@ function cekLogin(id, sandi) {
   return { ok: true, sesi: sesi };
 }
 function halamanAwal(peran) {
-  return { operator: 'operator/hariini.html', admin: 'admin/perlu-diproses.html', manajemen: 'manajemen/persetujuan.html', partner: 'partner/persetujuan.html' }[peran];
+  var halaman = berandaPeran(peran);
+  return halaman ? peran + '/' + halaman : 'index.html';
+}
+
+function berandaPeran(peran) {
+  switch (peran) {
+    case 'operator': return 'hariini.html';
+    case 'admin': return 'perlu-diproses.html';
+    case 'manajemen':
+    case 'partner': return 'persetujuan.html';
+    default: return null;
+  }
+}
+
+function akunSesi(data, sesi) {
+  if (!sesi || !sesi.id) return null;
+  if (sesi.peran === 'operator') return data.operator.find(function (o) { return o.id === sesi.id; }) || null;
+  if (sesi.peran === 'partner') return (data.partner || []).find(function (p) {
+    return p.id === sesi.id && p.akunAktif !== false && (sesi.partnerId === undefined || sesi.partnerId === p.id);
+  }) || null;
+  if (sesi.peran !== 'admin' && sesi.peran !== 'manajemen') return null;
+  var akun = data.akun[sesi.peran];
+  return akun && akun.id === sesi.id ? akun : null;
 }
 
 // ---------- SIO ----------

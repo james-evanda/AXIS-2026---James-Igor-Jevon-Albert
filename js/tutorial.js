@@ -4,8 +4,6 @@
 
 var KUNCI_TUTORIAL = 'albera:tutorial';
 
-var HALAMAN_AWAL = { operator: 'hariini.html', admin: 'perlu-diproses.html', manajemen: 'persetujuan.html', partner: 'persetujuan.html' };
-
 // tiap langkah: sasaran (selector, boleh kosong = kartu di tengah), judul, isi
 // langkah yang sasarannya tidak ada / tersembunyi dilewati otomatis
 function langkahTutorial(peran) {
@@ -88,7 +86,8 @@ function mulaiTutorial(paksa) {
   // Item Lihat tutorial akan tersembunyi; kembalikan fokus ke tombol akunnya.
   if (drop) fokusAwal = drop.querySelector('button[aria-controls]') || fokusAwal;
   if (typeof tutupSemuaDrop === 'function') tutupSemuaDrop();
-  var awal = HALAMAN_AWAL[s.peran];
+  var awal = berandaPeran(s.peran);
+  if (!awal) return;
   // di vercel alamatnya bisa tanpa .html, jadi bandingkan tanpa akhiran
   var diAwal = location.pathname.split('/').pop().replace(/\.html$/, '') === awal.replace(/\.html$/, '');
   if (!paksa && (!diAwal || sudahLihatTutorial(s.peran))) return;

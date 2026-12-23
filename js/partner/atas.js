@@ -1,6 +1,6 @@
 // topbar dan notifikasi partner
 var MENU_PARTNER = [['ringkasan', 'Ringkasan'], ['absensi', 'Absensi'], ['alat', 'Alat'], ['persetujuan', 'Persetujuan'], ['kontrak', 'Kontrak'], ['riwayat', 'Riwayat']];
-var halamanAntrianPartner;
+var halamanAntrianPartner, pemilikAntrianPartner;
 
 // cuma kontrak yang sudah disetujui Manajemen yang boleh dilihat partner
 function kontrakPartner(partnerId) {
@@ -26,7 +26,7 @@ function laporanMenunggu(partnerId) {
 
 function notifPartner(partnerId, absensi) {
   var hasil = laporanMenunggu(partnerId).map(function (l) {
-    return { warna: 'kuning', judul: 'Laporan ' + tglPendek(l.tanggal) + ' perlu dicek', teks: l.orang.length + ' orang, ' + l.alat.length + ' unit', link: 'persetujuan.html?laporan=' + l.id };
+    return { warna: 'kuning', judul: 'Laporan ' + tglPendek(l.tanggal) + ' perlu dicek', teks: l.orang.length + ' orang, ' + l.alat.length + ' unit', link: 'persetujuan.html?laporan=' + encodeURIComponent(l.id) };
   });
   return hasil.concat(absensi.map(function (a) {
     return { warna: 'kuning', judul: 'Absensi perlu ditinjau · ' + a.proyek,
@@ -43,9 +43,10 @@ function pasangAtasPartner(aktif) {
   var absensi = absensiPerluTinjauPartner(data, sesiAktif, hariIni());
   if (!halamanAntrianPartner) window.addEventListener('storage', perbaruiAntrianPartner);
   halamanAntrianPartner = aktif;
+  pemilikAntrianPartner = p.id;
   el('atas').innerHTML =
     '<div class="isiatas">' +
-    '<a class="namaapp" href="ringkasan.html">' + aman(NAMA_APP) + '</a>' +
+    '<a class="namaapp" href="' + berandaPeran('partner') + '">' + aman(NAMA_APP) + '</a>' +
     '<nav class="barismenu menupartner" aria-label="Menu partner">' + MENU_PARTNER.map(function (m) {
       var jumlah = m[0] === 'persetujuan' ? menunggu : m[0] === 'absensi' ? absensi.length : 0;
       return '<a href="' + m[0] + '.html" class="menuatas' + (m[0] === aktif ? ' aktif" aria-current="page' : '') + '">' + m[1] +
@@ -61,6 +62,13 @@ function pasangAtasPartner(aktif) {
 }
 
 function perbaruiAntrianPartner(e) {
+  if (e.key === 'albera:sesi' || e.key === null) {
+    var aktif = ambilSesi();
+    if (!aktif || aktif.peran !== 'partner' || aktif.id !== pemilikAntrianPartner || !akunSesi(ambilData(), aktif)) {
+      location.href = '../index.html';
+      return;
+    }
+  }
   if (e.key !== KUNCI_DATA || !e.newValue) return;
   var terbaru;
   try {
@@ -84,7 +92,7 @@ function perbaruiAntrianPartner(e) {
 
 // partner yang datanya hilang (misal habis reset) dilempar ke login
 function wajibPartner() {
-  var s = wajibLogin('partner');
-  if (s && !cakupanPartner(dataKontrak(), s).perusahaan) { keluar(); return null; }
-  return s;
+  var s = ambilSesi();
+  if (s && s.peran === 'partner') dataKontrak();
+  return wajibLogin('partner');
 }

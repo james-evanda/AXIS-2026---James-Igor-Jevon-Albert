@@ -1,14 +1,14 @@
 // halaman login
 
-// kalau sudah login, langsung ke halamannya
+var d = dataKontrak(); // sekalian menyiapkan akun partner
 var sesiLama = ambilSesi();
-if (sesiLama) location.href = halamanAwal(sesiLama.peran);
+if (akunSesi(d, sesiLama)) location.replace(halamanAwal(sesiLama.peran));
+else if (sesiLama) simpanSesi(null);
 
 el('namaapp').textContent = NAMA_APP;
 el('namaapp2').textContent = NAMA_APP;
 
 // angka ringkas di kiri
-var d = dataKontrak(); // sekalian menyiapkan akun partner
 el('jmlOperator').textContent = d.operator.length;
 el('jmlUnit').textContent = d.unit.length;
 el('jmlSiap').textContent = d.unit.filter(function (u) { return u.status === 'siap'; }).length;

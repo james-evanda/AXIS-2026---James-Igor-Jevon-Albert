@@ -21,7 +21,7 @@ if (sesi) {
   });
   el('setujuilaporan').addEventListener('click', mintaSetuju);
   el('tolaklaporan').addEventListener('click', mintaTolak);
-  bukaLaporan((/[?&]laporan=([^&]+)/.exec(location.search) || [])[1]);
+  bukaLaporan(new URLSearchParams(location.search).get('laporan'));
 }
 
 function bukaLaporan(id) {

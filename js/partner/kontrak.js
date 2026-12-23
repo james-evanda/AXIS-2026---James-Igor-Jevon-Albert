@@ -63,7 +63,7 @@ function kartuKontrakPartner(k, detail, ringkasan) {
         angka(j.orang) + ' / ' + angka(j.targetOrang), angka(j.unit) + ' / ' + angka(j.targetUnit)];
     })).replace('class="tabel"', 'class="tabel bisatumpuk"') +
     '<p class="kecil">Dihitung dari ' + p.disetujui + ' laporan yang kamu setujui. ' + (p.menunggu ? p.menunggu + ' laporan masih menunggu. ' : '') + (p.ditolak ? p.ditolak + ' laporan sedang diperbaiki Admin.' : '') + '</p>' +
-    '<p><a href="riwayat.html?kontrak=' + k.id + '">Lihat laporan harian kontrak ini</a></p>' +
+    '<p><a href="riwayat.html?kontrak=' + encodeURIComponent(k.id) + '">Lihat laporan harian kontrak ini</a></p>' +
     '</div></article>';
 }
 

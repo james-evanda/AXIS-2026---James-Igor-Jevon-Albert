@@ -32,7 +32,7 @@ if (sesi) {
   });
   pasangPembaruanAntrian('manajemen', tampilHalamanKontrak);
   // dibuka dari notifikasi
-  var laporanDipilih = (/[?&]laporan=([^&]+)/.exec(location.search) || [])[1];
+  var laporanDipilih = new URLSearchParams(location.search).get('laporan');
   if (laporanDipilih && cariLaporan(laporanDipilih)) {
     history.replaceState(null, '', 'kontrak.html');
     if (!el('tutorial')) lihatLaporan(laporanDipilih);

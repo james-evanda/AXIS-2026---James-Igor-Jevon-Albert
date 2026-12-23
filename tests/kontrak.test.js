@@ -12,7 +12,8 @@ function lingkungan() {
     document: { addEventListener() {} },
     localStorage: {
       getItem: k => k === 'albera:sesi' ? JSON.stringify(state.sesi) : state.raw,
-      setItem(k, v) { if (state.gagal) throw Error('quota'); state.raw = v; }
+      setItem(k, v) { if (state.gagal) throw Error('quota'); state.raw = v; },
+      removeItem(k) { if (k === 'albera:sesi') state.sesi = null; }
     }
   });
   for (const n of ['umum', 'data', 'gaji', 'antrian', 'kontrak', 'kebijakan']) {
@@ -634,4 +635,54 @@ test('notif Manajemen: muncul saat tidak sesuai kontrak, hilang setelah diperbai
 test('halaman Manajemen memuat aturan kontrak untuk notifikasi', () => {
   const dir = path.join(__dirname, '..', 'manajemen');
   for (const f of fs.readdirSync(dir)) assert.match(fs.readFileSync(path.join(dir, f), 'utf8'), /js\/kontrak\.js/);
+});
+
+test('navigasi tiap peran memakai beranda login dan menandai satu halaman atau bagian aktif', () => {
+  const e = lingkungan(), c = e.ctx, root = path.join(__dirname, '..');
+  const atas = { querySelector: () => ({ querySelector: () => null }) }, bawah = {};
+  c.el = id => id === 'atas' ? atas : bawah;
+  c.window = { addEventListener() {} };
+  c.pasangPembaruanAntrian = () => { c.pembaruanAntrian = {}; };
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/partner/atas.js'), 'utf8'), c);
+  const tabelMenu = [
+    ['admin', 'ADM01', c.MENU.admin, () => c.pasangAtasKantor('admin', 'kontrak'), 'kontrak'],
+    ['manajemen', 'MGR01', c.MENU.manajemen, () => c.pasangAtasKantor('manajemen', 'kebijakan'), 'kebijakan'],
+    ['partner', 'PTN01', c.MENU_PARTNER, () => c.pasangAtasPartner('alat'), 'alat'],
+    ['operator', 'OP001', c.MENU.operator, () => c.pasangAtasOperator('jadwal'), 'jadwal']
+  ];
+  for (const [peran, id, menu, pasang, aktif] of tabelMenu) {
+    e.login(id, peran);
+    pasang();
+    assert.ok(atas.innerHTML.includes('class="namaapp" href="' + c.berandaPeran(peran) + '"'));
+    assert.ok(fs.existsSync(path.join(root, c.halamanAwal(peran))));
+    const html = peran === 'operator' ? bawah.innerHTML : atas.innerHTML;
+    assert.deepEqual(Array.from(html.matchAll(/href="([^"]+)" class="(?:menuatas|tabbawah) aktif" aria-current="page"/g), m => m[1]), [aktif + '.html']);
+    for (const [tautan] of menu) {
+      assert.ok(html.includes('href="' + tautan + '.html" class='));
+      assert.ok(fs.existsSync(path.join(root, peran, tautan + '.html')));
+    }
+  }
+  for (const anak of ['absen', 'cekalat']) {
+    c.pasangAtasOperator(anak);
+    assert.match(bawah.innerHTML, /href="hariini\.html" class="tabbawah aktif" aria-current="location"/);
+    assert.doesNotMatch(bawah.innerHTML, /aria-current="page"/);
+  }
+});
+
+test('penjaga navigasi menolak peran yang salah dan menghapus sesi akun yang tidak berlaku', () => {
+  const e = lingkungan(), c = e.ctx;
+  c.location = {};
+  for (const [id, peran] of [['ADM01', 'admin'], ['MGR01', 'manajemen'], ['OP001', 'operator'], ['PTN01', 'partner']]) {
+    e.login(id, peran);
+    assert.equal(c.wajibLogin(peran).id, id);
+    assert.equal(c.wajibLogin(peran === 'admin' ? 'partner' : 'admin'), null);
+    assert.equal(e.state.sesi.id, id);
+    e.login('TIDAK-ADA', peran);
+    assert.equal(c.wajibLogin(peran), null);
+    assert.equal(e.state.sesi, null);
+  }
+  e.login('PTN01', 'partner');
+  c.ambilData().partner.find(p => p.id === 'PTN01').akunAktif = false;
+  assert.equal(c.wajibLogin('partner'), null);
+  assert.equal(c.location.href, '../index.html');
 });

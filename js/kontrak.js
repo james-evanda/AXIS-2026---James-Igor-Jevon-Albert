@@ -32,9 +32,7 @@ function periksaSesi(peran) {
 }
 
 function cakupanPartner(data, sesi) {
-  var perusahaan = sesi && sesi.peran === 'partner' && (data.partner || []).find(function (p) {
-    return p.id === sesi.id && p.akunAktif !== false && (sesi.partnerId === undefined || sesi.partnerId === p.id);
-  });
+  var perusahaan = sesi && sesi.peran === 'partner' && akunSesi(data, sesi);
   var kontrak = perusahaan ? (data.kontrak || []).filter(function (k) {
     return k.partnerId === perusahaan.id && ['aktif', 'dihentikan'].includes(k.status);
   }) : [];

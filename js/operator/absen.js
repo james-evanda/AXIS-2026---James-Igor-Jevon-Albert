@@ -4,7 +4,7 @@ var tanggalFormAbsen = '', mengirimAbsen = false;
 var AKURASI_ABSEN_MAKS = 50;
 var lokasiAbsenLayak = false;
 if (sesi) {
-  pasangAtasOperator('hariini');
+  pasangAtasOperator('absen');
   judulHalaman('Absen');
   el('kembaliabsen').insertAdjacentHTML('afterbegin', ikon('kiri', 16));
   el('ceklokasiabsen').addEventListener('click', cekLokasiAbsen);
@@ -218,7 +218,7 @@ async function kirimAbsen(e) {
       throw new Error('Absen belum tersimpan. Penyimpanan browser tidak tersedia atau penuh. Coba lagi setelah tersedia ruang.');
     }
     tampilFormAbsen();
-    pasangAtasOperator('hariini');
+    pasangAtasOperator('absen');
     el('statusabsen').focus();
     kabari('Absen berhasil dicatat pukul ' + jam + '.');
   } catch (err) {
