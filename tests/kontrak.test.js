@@ -251,6 +251,31 @@ test('ringkasan partner hanya memakai kontrak, kehadiran, penugasan dan pemeliha
   assert.deepEqual(Array.from(r.kerusakan, x => ({ ...x })), [{ id: 'R1', unitId: 'EXC-01', tanggal: HARI, status: 'selesai' }]);
 });
 
+test('monitor absensi partner menggabungkan bukti pos, shift, dan keputusan yang sesuai perusahaan', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  c.wajibPartner = () => null;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/partner/absensi.js'), 'utf8'), c);
+  d.penugasanKontrak = [
+    { kontrakId: T, opId: 'OP001', mulai: HARI, sampai: HARI, lokasiId: 'POS-B' },
+    { kontrakId: Q, opId: 'OP002', mulai: HARI, sampai: HARI, lokasiId: 'POS-C' }
+  ];
+  d.jadwal['2026-12'].OP001[HARI] = 'C';
+  d.absen = [{ opId: 'OP001', tanggal: HARI, jam: '07:30', status: 'terlambat', pos: 'Pos B',
+    buktiLokasi: { lokasiId: 'POS-B', status: 'dalam_radius', jarakMeter: 9, akurasiMeter: 4, lintang: -6 } }];
+  d.laporanHarian = [{ kontrakId: T, tanggal: HARI, status: 'ditolak', orang: [
+    { opId: 'OP001', jam: '07:30', cek: 'ada' }, { opId: 'OP002', jam: '07:35', cek: 'tidak' }
+  ] }];
+  const daftar = c.absensiPartnerPada(d, { id: 'PTN01', peran: 'partner' }, HARI);
+  assert.deepEqual(Array.from(daftar, r => r.opId), ['OP001']);
+  const r = daftar[0];
+  assert.equal(r.shift, 'Cadangan');
+  assert.equal(r.status, 'terlambat');
+  assert.equal(r.verifikasi, 'tinjau');
+  assert.deepEqual({ ...r.lokasi }, { pos: 'Pos B', jarakMeter: 9, akurasiMeter: 4 });
+  d.absen[0].buktiLokasi.lokasiId = 'POS-C';
+  assert.equal(c.absensiPartnerPada(d, { id: 'PTN01', peran: 'partner' }, HARI)[0].lokasi, null);
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];

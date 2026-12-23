@@ -1,5 +1,5 @@
 // topbar dan notifikasi partner
-var MENU_PARTNER = [['ringkasan', 'Ringkasan'], ['persetujuan', 'Persetujuan'], ['kontrak', 'Kontrak'], ['riwayat', 'Riwayat']];
+var MENU_PARTNER = [['ringkasan', 'Ringkasan'], ['absensi', 'Absensi'], ['persetujuan', 'Persetujuan'], ['kontrak', 'Kontrak'], ['riwayat', 'Riwayat']];
 
 // cuma kontrak yang sudah disetujui Manajemen yang boleh dilihat partner
 function kontrakPartner(partnerId) {
