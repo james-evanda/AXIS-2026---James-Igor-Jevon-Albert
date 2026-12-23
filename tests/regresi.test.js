@@ -30,6 +30,12 @@ function lingkungan() {
 const pribadi = { jenis: 'pribadi', mulai: '2026-12-16', sampai: '2026-12-16', alasan: 'Acara keluarga untuk pengujian.', surat: null };
 const foto = 'data:image/jpeg;base64,AA==';
 
+test('foto di atas 10 MiB ditolak sebelum dibaca', async () => {
+  const e = lingkungan();
+  e.ctx.FileReader = function () { assert.fail('Foto yang terlalu besar tidak boleh dibaca'); };
+  await assert.rejects(e.ctx.kecilkanFoto({ type: 'image/jpeg', size: 10 * 1024 * 1024 + 1 }), /maksimal 10 MB/);
+});
+
 test('lokasi absensi contoh terstruktur dan data lama tetap terbaca tanpa penulisan', () => {
   const e = lingkungan(), c = e.ctx, lama = e.data();
   const lokasi = lama.lokasiAbsensi;

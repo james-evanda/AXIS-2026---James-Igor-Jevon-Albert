@@ -193,23 +193,39 @@ function siapkanPosisiKerja(d) {
   return d;
 }
 
-function ambilData() {
-  if (dataSekarang) return dataSekarang;
+function bacaDataTersimpan() {
   try {
     var mentah = localStorage.getItem(KUNCI_DATA);
-    if (mentah) {
-      dataSekarang = siapkanPosisiKerja(JSON.parse(mentah));
-      if (!dataSekarang.jadwal[bulanDari(hariIni())]) { buatJadwal(bulanDari(hariIni())); simpanData(); }
-      return dataSekarang;
+    if (mentah === null) return null;
+    var data = JSON.parse(mentah);
+    if (data && data.akun && data.akun.admin && data.akun.manajemen && data.kebijakan &&
+        data.jadwal && typeof data.jadwal === 'object' && !Array.isArray(data.jadwal) &&
+        ['operator', 'unit', 'absen', 'audit'].every(function (k) { return Array.isArray(data[k]); })) {
+      return data;
     }
-  } catch (e) { /* data rusak, buat ulang */ }
-  dataSekarang = buatDataContoh();
-  simpanData();
+  } catch (e) { /* Data asli tetap di penyimpanan. */ }
+  throw galatPengguna('Data tersimpan tidak dapat dibaca. Muat ulang halaman sebelum mencoba lagi.');
+}
+
+function ambilData() {
+  if (dataSekarang) return dataSekarang;
+  var tersimpan;
+  try { tersimpan = bacaDataTersimpan(); }
+  catch (err) { kabari(err.message, 'gagal'); throw err; }
+  if (!tersimpan) {
+    dataSekarang = buatDataContoh();
+    simpanData();
+  } else {
+    dataSekarang = siapkanPosisiKerja(tersimpan);
+    if (!dataSekarang.jadwal[bulanDari(hariIni())]) { buatJadwal(bulanDari(hariIni())); simpanData(); }
+  }
   return dataSekarang;
 }
 function simpanData() {
-  try { localStorage.setItem(KUNCI_DATA, JSON.stringify(dataSekarang)); }
-  catch (e) { kabari('Penyimpanan browser penuh. Reset data demo dari menu akun.', 'gagal'); }
+  try {
+    bacaDataTersimpan();
+    localStorage.setItem(KUNCI_DATA, JSON.stringify(dataSekarang));
+  } catch (e) { kabari(e.pengguna ? e.message : 'Data belum tersimpan. Penyimpanan browser penuh atau tidak tersedia.', 'gagal'); }
 }
 // ubah data dan simpan sekali, cuma dianggap sukses kalau benar-benar tersimpan.
 // ubah(d) jalan di atas data terbaru dari storage (bukan cache lama), jadi perubahan tab lain tidak hilang.
@@ -218,9 +234,8 @@ function simpanData() {
 // kalau storage menolak, cache dikembalikan seperti semula lalu error dilempar.
 function galatPengguna(pesan) { var e = new Error(pesan); e.pengguna = true; return e; }
 function simpanAtomik(ubah) {
-  var cadangan = ambilData(), terbaru = null;
-  try { terbaru = JSON.parse(localStorage.getItem(KUNCI_DATA)); } catch (e) { /* tidak terbaca: pakai salinan cache */ }
-  if (!terbaru || !terbaru.operator) terbaru = JSON.parse(JSON.stringify(cadangan));
+  var cadangan = ambilData(), terbaru = bacaDataTersimpan();
+  if (!terbaru) throw galatPengguna('Data tersimpan tidak ditemukan. Muat ulang halaman sebelum mencoba lagi.');
   dataSekarang = siapkanPosisiKerja(terbaru);
   try {
     var hasil = ubah(terbaru);
@@ -230,7 +245,7 @@ function simpanAtomik(ubah) {
   } catch (e) {
     dataSekarang = cadangan;
     if (e && e.pengguna) throw e;
-    throw new Error('Data belum tersimpan. Penyimpanan browser penuh atau tidak tersedia. Coba lagi, atau reset data demo dari menu akun.');
+    throw new Error('Data belum tersimpan. Penyimpanan browser penuh atau tidak tersedia. Coba lagi setelah tersedia ruang.');
   }
 }
 

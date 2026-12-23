@@ -77,6 +77,80 @@ test('data lama tanpa kontrak dilengkapi tanpa mengubah isi lainnya; akun partne
   assert.equal(e.ctx.halamanAwal('partner'), 'partner/persetujuan.html');
 });
 
+test('migrasi kontrak bisa diulang setelah kuota penuh dan mempertahankan riwayat serta lampiran', () => {
+  const e = lingkungan(), c = e.ctx, lama = e.data();
+  const k = lama.kontrak.find(x => x.id === T);
+  delete k.nomor;
+  k.dokumenKontrak = { nama: 'kontrak-lama.pdf', src: 'data:application/pdf;base64,JVBERi0xLjc=' };
+  k.riwayatPerpanjangan = [{ status: 'disetujui', sampaiDiusulkan: k.sampai }];
+  lama.laporanKerja[0] = { id: 'LK-HISTORIS', awal: { foto: 'data:image/jpeg;base64,AA==' } };
+  const sebelum = JSON.stringify(lama);
+  e.state.raw = sebelum;
+  c.dataSekarang = null;
+  e.state.gagal = true;
+  assert.equal(c.cariKontrak(T).nomor, T);
+  assert.equal(e.state.raw, sebelum);
+
+  e.state.gagal = false;
+  c.dataSekarang = null;
+  c.dataKontrak();
+  assert.deepEqual(e.data(), { ...lama, kontrak: lama.kontrak.map(x => x.id === T ? { ...x, nomor: T } : x) });
+  const sesudah = e.state.raw;
+  c.dataSekarang = null;
+  c.dataKontrak();
+  assert.equal(e.state.raw, sesudah);
+});
+
+test('data tersimpan yang rusak tidak diganti saat memuat atau mengubah kontrak', () => {
+  const e = lingkungan(), c = e.ctx, data = e.data();
+  e.login('ADM01', 'admin');
+  for (const mentah of ['{', '', 'null', JSON.stringify({ operator: [] }),
+    JSON.stringify({ ...data, partner: {} }), JSON.stringify({ ...data, kontrak: [null] })]) {
+    e.state.raw = mentah;
+    assert.equal(c.ajukanKontrak(isian()).ok, false);
+    assert.equal(e.state.raw, mentah);
+    c.dataSekarang = null;
+    assert.throws(() => c.dataKontrak(), /tidak dapat dibaca/);
+    assert.equal(e.state.raw, mentah);
+    e.state.raw = JSON.stringify(data);
+    c.dataSekarang = null;
+    c.dataKontrak();
+  }
+});
+
+test('migrasi kontrak menggunakan data terbaru ketika cache berasal dari versi sebelum perubahan tab lain', () => {
+  const e = lingkungan(), c = e.ctx, lama = e.data();
+  delete lama.kontrak[0].nomor;
+  c.dataSekarang = JSON.parse(JSON.stringify(lama));
+  lama.audit.unshift({ waktu: 1, oleh: 'Admin', teks: 'Perubahan dari tab lain' });
+  e.state.raw = JSON.stringify(lama);
+  c.dataKontrak();
+  assert.deepEqual(e.data().audit, lama.audit);
+  assert.equal(e.data().kontrak[0].nomor, lama.kontrak[0].id);
+});
+
+test('penyimpanan kontrak memeriksa format dan batas lampiran berdasarkan ukuran hasil dekode', () => {
+  const e = lingkungan(), c = e.ctx;
+  e.login('ADM01', 'admin');
+  const buatDokumen = ukuran => {
+    const isi = Buffer.alloc(ukuran);
+    isi.write('%PDF-1.7');
+    return { nama: 'kontrak.pdf', src: 'data:application/pdf;base64,' + isi.toString('base64') };
+  };
+  const sebelum = e.state.raw;
+  assert.match(c.ajukanKontrak(isian({ dokumenKontrak: buatDokumen(1024 * 1024 + 1) })).pesan, /maksimal 1 MB/);
+  assert.match(c.ajukanKontrak(isian({ dokumenKontrak: { nama: 'kontrak.pdf', src: 'data:application/pdf;base64,AAA' } })).pesan, /PDF, JPG, atau PNG/);
+  assert.equal(e.state.raw, sebelum);
+  const dokumen = buatDokumen(1024 * 1024);
+  e.state.gagal = true;
+  assert.equal(c.ajukanKontrak(isian({ dokumenKontrak: dokumen })).ok, false);
+  assert.equal(e.state.raw, sebelum);
+  e.state.gagal = false;
+  const hasil = c.ajukanKontrak(isian({ dokumenKontrak: dokumen }));
+  assert.equal(hasil.ok, true);
+  assert.deepEqual(e.data().kontrak.find(x => x.id === hasil.kontrak.id).dokumenKontrak, dokumen);
+});
+
 test('profil perusahaan partner melengkapi data lama tanpa mengganti akun dan riwayat kontrak', () => {
   const e = lingkungan(), d = e.data();
   assert.ok(d.partner.every(p => p.simulasi && p.emailKontak.endsWith('@example.com') && p.dibuat === HARI));

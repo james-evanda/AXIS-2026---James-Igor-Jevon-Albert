@@ -75,7 +75,7 @@ async function simpanFormKontrak(e) {
   var lampiran = el('dokumenKontrak').files[0], id = kontrakDiubah && kontrakDiubah.id;
   if (form.dataset.menyimpan) return;
   if (lampiran) {
-    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(lampiran.type) || !lampiran.size || lampiran.size > 1024 * 1024) {
+    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(lampiran.type) || !lampiran.size || lampiran.size > BATAS_DOKUMEN_KONTRAK) {
       kabari('Pilih PDF, JPG, atau PNG maksimal 1 MB.', 'gagal'); return;
     }
     form.dataset.menyimpan = 'true';
