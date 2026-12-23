@@ -753,6 +753,160 @@ test('Partner meminta perpanjangan untuk perusahaan sendiri dan Manajemen mencat
   assert.deepEqual(akhir.kebutuhan, JSON.parse(JSON.stringify(awal.kebutuhan)));
 });
 
+test('alur B2B dari pendaftaran mitra sampai perpanjangan menjaga isolasi dan riwayat proyek', async () => {
+  const e = lingkungan(), c = e.ctx, awal = e.data();
+  const muat = nama => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', nama + '.js'), 'utf8'), c, { filename: nama });
+  for (const nama of ['lokasi-absensi', 'absensi', 'sio', 'jadwal', 'cekalat', 'laporanrusak', 'kerusakan']) muat(nama);
+  c.wajibPartner = () => null;
+  muat('partner/ringkasan');
+  muat('partner/alat');
+  const simpanOK = hasil => { assert.equal(hasil.ok, true, hasil.pesan); return hasil; };
+  const opId = 'OP001', unitId = 'EXC-01', bulan = '2026-12', akhir = '2027-01-10';
+  const fotoAwal = 'data:image/jpeg;base64,AA==', fotoSesudah = 'data:image/jpeg;base64,AQ==';
+  const profil = c.profilPosisiKerja(awal.operator.find(o => o.id === opId), awal);
+  const mitraLain = { id: 'PTN02', peran: 'partner' };
+
+  e.login('MGR01', 'manajemen');
+  const partner = simpanOK(c.simpanProfilPartner(null, {
+    perusahaan: 'PT Mitra Integrasi', industri: 'Konstruksi', alamat: 'Workshop Cikarang',
+    kontak: 'Pengawas Proyek', emailKontak: 'pengawas@example.test', teleponKontak: '+62 812 555 0100', statusKemitraan: 'aktif'
+  })).partner;
+  assert.equal(partner.akunAktif, false);
+  e.login('ADM01', 'admin');
+  const kontrak = simpanOK(c.ajukanKontrak(isian({
+    partnerId: partner.id, proyek: 'Pekerjaan integrasi ALBERA', sampai: akhir,
+    kebutuhan: [{ jenis: 'EXC', orang: 1, unit: 1 }]
+  }))).kontrak;
+  assert.equal(c.kontrakJalan(kontrak, HARI), false);
+  e.login('MGR01', 'manajemen');
+  simpanOK(c.putuskanKontrak(kontrak.id, true, '', kontrak.diajukan));
+  const tugas = simpanOK(c.tambahPenugasanKontrak(kontrak.id, { opId, unitId, mulai: HARI, sampai: akhir })).tugas;
+  const tarif = 375000;
+  simpanOK(c.simpanTarifHarian({ divisiId: profil.divisi.id, posisiKerjaId: profil.posisi.id, mulai: HARI, upahHarian: tarif }, null, 'MGR01'));
+
+  // Akun mitra baru memerlukan aktivasi di luar alur demo. Siapkan kredensial dan kondisi awal pengujian.
+  const siap = e.data();
+  const akun = siap.partner.find(p => p.id === partner.id);
+  Object.assign(akun, { akunAktif: true, nama: akun.kontak, jabatan: 'Pengawas Proyek' });
+  siap.operator.find(o => o.id === opId).sio.sampai = '2026-12-21';
+  siap.ajuanSIO = siap.ajuanSIO.filter(a => a.opId !== opId);
+  siap.absen = siap.absen.filter(a => a.opId !== opId || a.tanggal !== HARI);
+  siap.izin = siap.izin.filter(i => i.opId !== opId || i.mulai > HARI || i.sampai < HARI);
+  siap.laporanKerja = siap.laporanKerja.filter(l => l.opId !== opId || l.tanggal !== HARI);
+  siap.kerusakan = siap.kerusakan.filter(l => l.unitId !== unitId || l.status === 'selesai');
+  siap.unit.find(u => u.id === unitId).status = 'siap';
+  Object.values(siap.jadwal[bulan]).forEach(j => { if (j[HARI] === unitId) j[HARI] = 'C'; });
+  siap.jadwal[bulan][opId][HARI] = 'X';
+  e.state.raw = JSON.stringify(siap);
+  c.dataSekarang = null;
+  e.login('ADM01', 'admin');
+  const sebelumSertifikasi = c.ubahSelJadwal(opId, HARI, unitId, awal.akun.admin.nama);
+  assert.equal(sebelumSertifikasi.ok, false);
+  assert.match(c.kendalaSertifikasiJadwal(siap, siap.operator.find(o => o.id === opId), HARI), /SIO/i);
+  e.state.sesi = simpanOK(c.cekLogin(opId, 'demo2026')).sesi;
+  simpanOK(c.kirimAjuanSIO(opId, 'SIO/EXC/2026/9847', '2027-12-22', fotoAwal));
+  const sio = e.data().ajuanSIO.find(a => a.opId === opId && a.status === 'menunggu');
+  e.login('ADM01', 'admin');
+  simpanOK(c.verifikasiSIO(sio.id, awal.akun.admin.nama));
+  assert.equal(c.kendalaSertifikasiJadwal(c.ambilData(), c.cariOperator(opId), HARI), '');
+  simpanOK(c.ubahSelJadwal(opId, HARI, unitId, awal.akun.admin.nama, false));
+  assert.equal(c.selJadwal(opId, HARI), unitId);
+
+  const lokasi = e.data().lokasiAbsensi.find(l => l.id === tugas.lokasiId);
+  const elemen = { kirimabsen: {}, ceklokasiabsen: {}, hasillokasiabsen: {}, statusabsen: { focus() {} }, posabsen: {} };
+  c.wajibLogin = () => null;
+  c.el = id => elemen[id];
+  c.cekForm = () => true;
+  c.pasangAtasOperator = () => {};
+  c.tampilPetaAbsen = () => {};
+  c.Date = class extends Date {
+    constructor(...args) { super(...(args.length ? args : [2026, 11, 22, 6, 45])); }
+  };
+  c.window = { isSecureContext: true };
+  let geser = 0.02;
+  c.navigator = { geolocation: { getCurrentPosition(ok) {
+    ok({ timestamp: new c.Date().getTime(), coords: { latitude: lokasi.lintang + geser, longitude: lokasi.bujur, accuracy: 10 } });
+  } } };
+  muat('operator/absen');
+  e.state.sesi = simpanOK(c.cekLogin(opId, 'demo2026')).sesi;
+  c.sesi = e.state.sesi;
+  c.tanggalFormAbsen = HARI;
+  c.tampilFormAbsen = () => {};
+  await c.cekLokasiAbsen();
+  assert.equal(elemen.kirimabsen.disabled, true);
+  assert.match(elemen.hasillokasiabsen.textContent, /luar jangkauan/);
+  assert.equal(c.absenPada(opId, HARI), null);
+  geser = 0;
+  await c.cekLokasiAbsen();
+  assert.equal(elemen.kirimabsen.disabled, false, elemen.hasillokasiabsen.textContent);
+  await c.kirimAbsen({ preventDefault() {} });
+  const absen = e.data().absen.find(a => a.opId === opId && a.tanggal === HARI);
+  assert.equal(absen.buktiLokasi.lokasiId, tugas.lokasiId);
+  assert.equal(absen.buktiLokasi.status, 'dalam_radius');
+  assert.equal(absen.status, 'hadir');
+
+  e.login('ADM01', 'admin');
+  const laporan = simpanOK(c.kirimLaporan(kontrak.id, HARI, { orang: [opId], alat: [unitId] })).laporan;
+  e.state.sesi = simpanOK(c.cekLogin(partner.id, 'demo2026')).sesi;
+  const sesiMitra = e.state.sesi;
+  assert.equal(c.absensiPartnerPada(e.data(), sesiMitra, HARI)[0].jam, absen.jam);
+  simpanOK(c.putuskanAbsensiPartner({ kontrakId: kontrak.id, opId, tanggal: HARI, jamAbsen: absen.jam, revisi: 0 }, 'disetujui', 'Hadir di lokasi'));
+  simpanOK(c.putuskanLaporan(laporan.id, true, semuaCek(laporan), '', laporan.revisi));
+
+  e.login(opId, 'operator');
+  const { kerusakan } = c.simpanCekAwal(opId, unitId, {
+    meter: c.cariUnit(unitId).meter + 1, foto: fotoAwal, cek: { 'Oli mesin': { kondisi: 'rusak', ket: 'Ada kebocoran' } }
+  });
+  assert.equal(c.cariUnit(unitId).status, 'rusak');
+  e.login('ADM01', 'admin');
+  c.simpanTransisiKerusakan(kerusakan.id, 'teruskan', 'ADM01');
+  e.login('MGR01', 'manajemen');
+  c.simpanTransisiKerusakan(kerusakan.id, 'perbaiki', 'MGR01', { instruksi: 'Perbaiki kebocoran oli', prioritas: 'Tinggi' });
+  const pdf = Buffer.from('%PDF-1.7');
+  const invoice = { nomor: 'INV-INTEGRASI', vendor: 'Bengkel Uji', tanggal: HARI, jumlah: 500000,
+    lampiran: { nama: 'invoice.pdf', tipe: 'application/pdf', ukuran: pdf.length, src: 'data:application/pdf;base64,' + pdf.toString('base64') } };
+  e.login('ADM01', 'admin');
+  c.simpanTransisiKerusakan(kerusakan.id, 'ajukanhasil', 'ADM01', {
+    hasil: 'Kebocoran sudah diperbaiki', biaya: invoice.jumlah, bukti: { fotoSesudah: [fotoSesudah], invoice }
+  });
+  assert.equal(c.alatPartnerPada(e.data(), sesiMitra, HARI).find(u => u.id === unitId).laporan.find(l => l.id === kerusakan.id).sesudah.length, 0);
+  e.login('MGR01', 'manajemen');
+  c.simpanTransisiKerusakan(kerusakan.id, 'setujui', 'MGR01', { jumlahPengajuan: 1 });
+
+  const operasional = e.data();
+  const barisGaji = c.hitungGajiBulan(bulan, operasional, HARI).rincian.find(o => o.opId === opId);
+  assert.equal(barisGaji.posisiKerja, profil.posisi.nama);
+  assert.equal(barisGaji.rincian.find(r => r.tanggal === HARI).penghasilan, tarif);
+  const dashboard = c.ringkasanPartnerPada(operasional, sesiMitra, HARI);
+  assert.equal(dashboard.hadir, 1);
+  assert.equal(dashboard.tugas[0].unitId, unitId);
+  const ringkasan = c.ringkasanOperasionalKontrak(operasional, sesiMitra, kontrak.id, HARI);
+  assert.equal(ringkasan.terverifikasi, 1);
+  assert.equal(ringkasan.unitSiap, 1);
+  const alatMitra = c.alatPartnerPada(operasional, sesiMitra, HARI).find(u => u.id === unitId);
+  const bukti = alatMitra.laporan.find(l => l.id === kerusakan.id);
+  assert.equal(bukti.sesudah[0].src, fotoSesudah);
+  assert.doesNotMatch(JSON.stringify(alatMitra), /invoice\.pdf|INV-INTEGRASI|Bengkel Uji/);
+  assert.equal(c.ringkasanOperasionalKontrak(operasional, mitraLain, kontrak.id, HARI), null);
+  assert.equal(c.cakupanPartner(operasional, mitraLain).laporan.some(l => l.id === laporan.id), false);
+  assert.equal(c.absensiPartnerPada(operasional, mitraLain, HARI).some(a => a.opId === opId), false);
+  assert.equal(c.alatPartnerPada(operasional, mitraLain, HARI).some(u => u.id === unitId), false);
+
+  e.state.sesi = sesiMitra;
+  simpanOK(c.ajukanPerpanjanganPartner(kontrak.id, '2027-01-24', 'Pekerjaan tambahan telah disepakati'));
+  assert.equal(c.cariKontrak(kontrak.id).sampai, akhir);
+  e.login('MGR01', 'manajemen');
+  simpanOK(c.putuskanKontrak(kontrak.id, true, '', c.cariKontrak(kontrak.id).usulan.diajukan));
+  const akhirData = e.data(), diperpanjang = c.cariKontrak(kontrak.id);
+  assert.equal(diperpanjang.sampai, '2027-01-24');
+  assert.equal(diperpanjang.masaAsli.sampai, akhir);
+  assert.equal(diperpanjang.riwayatPerpanjangan[0].status, 'disetujui');
+  for (const bidang of ['absen', 'verifikasiAbsensiPartner', 'laporanHarian', 'penugasanKontrak', 'laporanKerja', 'kerusakan', 'tarifHarian']) {
+    assert.deepEqual(akhirData[bidang], operasional[bidang], bidang);
+  }
+  assert.deepEqual(c.hitungGajiBulan(bulan, akhirData, HARI).rincian.find(o => o.opId === opId), barisGaji);
+});
+
 test('halaman partner: file ada, tidak memuat antrian kantor, dan ikut terbit di Vercel', () => {
   const root = path.join(__dirname, '..');
   for (const n of ['persetujuan', 'kontrak', 'riwayat']) {
