@@ -78,6 +78,7 @@ body.hp { background: var(--latar); }
 .halamanabsen .judulhp p { font-size: 13px; color: var(--tinta3); }
 .halamanabsen .formabsen { padding: 16px 18px; }
 .halamanabsen .formabsen select { font-size: 14px; min-width: 0; }
+.simulasiabsen { border-top: 1px solid var(--garis); padding-top: 4px; }
 .petalokasiabsen { height: clamp(200px, 42vh, 320px); margin: 8px 0; border-radius: 8px; background: var(--putih2); z-index: 0; }
 .halamanabsen .pernyataanabsen { margin: 0; }
 .halamanabsen .pernyataanabsen label { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; font-weight: 400; }

@@ -2,6 +2,16 @@
 
 Dokumen ini mencatat hasil verifikasi ALBERA. Bagian setelah hasil terbaru menyimpan bukti pemeriksaan historis dan konteks revisi yang diuji.
 
+## Verifikasi integrasi main
+
+Integrasi menggabungkan Micro-edit 48 (`2b0d723`) dengan PR demo (`3e86290`). Suite lengkap pada Node.js v26.9.0 lulus **133 tes**, dengan 0 gagal, 0 dilewati, dan 0 TODO. Cakupan meliputi migrasi riwayat dan lampiran, kegagalan penyimpanan, alur B2B hingga perpanjangan, serta absensi GPS dan mode simulasi.
+
+Mode simulasi tetap terbatas pada pos contoh aktif. Tes mencakup perubahan pos melalui tab lain sebelum absen disimpan. Bukti GPS dan bukti simulasi memakai pemeriksaan radius yang sama dan disimpan dengan penanda sumber yang berbeda.
+
+### Catatan pengujian browser pada PR demo
+
+Tim melaporkan bahwa pada pemeriksaan 23 Desember 2026, browser menolak absen saat posisi sekitar 42 km dari pos, akurasi sekitar 800 m, atau izin lokasi ditolak. Absen mode simulasi berhasil dan diberi penanda. Tim juga melaporkan pemeriksaan 29 layar peran pada lebar 360 dan 1280 px. Catatan tersebut berasal dari PR demo. Pemeriksaan integrasi saat ini memakai tes otomatis dan pemeriksaan statis.
+
 ## Verifikasi Micro-edit 48
 
 Revisi aplikasi `2eb9b11` pada `feature/b2b-expand-final`. Verifikasi memakai Node.js v26.9.0 dan Python 3.14.6.

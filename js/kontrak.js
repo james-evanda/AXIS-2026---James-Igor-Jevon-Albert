@@ -102,7 +102,7 @@ function absensiKontrakPada(data, cakupan, tanggal) {
         jam: absen ? absen.jam : orang && orang.jam,
         status: absen ? absen.status : orang ? 'tercatat' : 'belum',
         lokasi: bukti && bukti.status === 'dalam_radius' && Number.isFinite(bukti.jarakMeter) ?
-          { pos: absen.pos, jarakMeter: bukti.jarakMeter, akurasiMeter: bukti.akurasiMeter } : null,
+          Object.assign({ pos: absen.pos, jarakMeter: bukti.jarakMeter, akurasiMeter: bukti.akurasiMeter }, bukti.simulasi ? { simulasi: true } : {}) : null,
         verifikasi: keputusan ? keputusan.status : absen && !orang ? 'menunggu' : verifikasi,
         keputusan: keputusan || null, diselesaikanInternal: !!keputusan && resolusi.has(kunciKeputusanAbsensi(keputusan)),
         dapatDitinjau: !!absen

@@ -1,6 +1,6 @@
 # Deployment statis Vercel
 
-ALBERA disajikan sebagai situs statis. URL hosting yang tercatat adalah [ALBERA di Vercel](https://albera-app.vercel.app). Pemeriksaan Micro-edit 48 mencakup konfigurasi dan aset dari repository. Status akses publik dan revisi yang sedang disajikan perlu dicek pada deployment yang dituju.
+ALBERA disajikan sebagai situs statis. Catatan tim menyebutkan bahwa produksi dideploy otomatis dari branch `main` ke [ALBERA di Vercel](https://albera-app.vercel.app). Verifikasi integrasi ini memeriksa aset dan konfigurasi secara lokal. Akses publik serta revisi yang sedang disajikan perlu diperiksa pada deployment yang dituju.
 
 ## Konfigurasi proyek
 
@@ -39,7 +39,7 @@ Pilih tim dan proyek yang sesuai saat linking. Catat URL preview dan revisi Git 
 5. Periksa HTML, CSS, dan skrip relatif di semua direktori peran, termasuk `js/tutorial.js` dan `css/tutorial.css`. Uji font, foto/dokumen, dan alur utama. Font Google tetap merupakan sumber eksternal.
 6. URL yang tidak ada harus menghasilkan 404, bukan halaman login berstatus 200 akibat fallback SPA. Pastikan `README.md`, `docs/UJI-AKHIR.md`, dan `tests/regresi.test.js` tidak disajikan dari deployment.
 7. Uji origin baru dan dua tab pada origin yang sama. Data lokal tidak berpindah otomatis antara localhost, preview, dan produksi. Catat hasil nyata; jangan memindahkan status pengujian lokal menjadi hasil hosting.
-8. Untuk absensi, gunakan URL HTTPS pada preview atau produksi dan izinkan akses lokasi. Uji posisi di dalam dan di luar radius. Uji dengan data simulasi karena sesi dan lampiran disimpan pada browser.
+8. Untuk absensi GPS, gunakan URL HTTPS pada preview atau produksi dan izinkan akses lokasi. Uji posisi di dalam dan di luar radius. Pada pos contoh yang aktif, coba **Pakai lokasi simulasi** dan periksa penanda pada bukti absensi serta audit.
 
 ## Bukti lokal micro-edit 8
 

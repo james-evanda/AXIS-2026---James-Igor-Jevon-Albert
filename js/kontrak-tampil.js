@@ -20,6 +20,13 @@ function masaKontrak(mulai, sampai) {
   return tglLengkap(mulai) + ' s.d. ' + tglLengkap(sampai) + ' (' + (selisihHari(mulai, sampai) + 1) + ' hari)';
 }
 
+// daftar label dan nilai. nilai sudah berupa html yang aman
+function rincianHTML(baris) {
+  return '<dl class="rinciankontrak">' + baris.map(function (b) {
+    return '<div><dt>' + aman(b[0]) + '</dt><dd>' + b[1] + '</dd></div>';
+  }).join('') + '</dl>';
+}
+
 function ringkasanOperasionalKontrakHTML(r, tanggal) {
   if (!r) return '';
   function rasio(jumlah, total) {
@@ -38,9 +45,7 @@ function ringkasanOperasionalKontrakHTML(r, tanggal) {
   }
   return '<section><h3>Ringkasan operasional</h3><p class="teksbantu">' + tglLengkap(tanggal) +
     (r.berjalan ? ' · Cakupan absensi mencakup operator yang dijadwalkan bekerja di proyek dan catatan hadir proyek.' :
-      ' · Kontrak tidak berjalan pada tanggal ini.') + '</p><dl>' + metrik.map(function (m) {
-    return '<dt>' + aman(m[0]) + '</dt><dd>' + aman(m[1]) + '</dd>';
-  }).join('') + '</dl></section>';
+      ' · Kontrak tidak berjalan pada tanggal ini.') + '</p>' + rincianHTML(metrik.map(function (m) { return [m[0], aman(m[1])]; })) + '</section>';
 }
 
 function rincianMetadataKontrak(k, data) {
@@ -48,9 +53,11 @@ function rincianMetadataKontrak(k, data) {
   var tautan = file && typeof file.src === 'string' &&
     /^data:(application\/pdf|image\/(jpeg|png));base64,[A-Za-z0-9+/]+={0,2}$/.test(file.src)
     ? '<a download="' + aman(file.nama) + '" href="' + aman(file.src) + '">' + aman(file.nama) + '</a>' : 'Belum tersedia';
-  return '<dl><dt>Lingkup layanan</dt><dd>' + aman(k.lingkupLayanan || 'Belum tercatat') +
-    '</dd><dt>Manajer internal</dt><dd>' + aman(k.manajerId === data.akun.manajemen.id ? data.akun.manajemen.nama : k.manajerId || 'Belum ditetapkan') +
-    '</dd><dt>Dokumen kontrak</dt><dd>' + tautan + '</dd></dl>';
+  return rincianHTML([
+    ['Lingkup layanan', aman(k.lingkupLayanan || 'Belum tercatat')],
+    ['Manajer internal', aman(k.manajerId === data.akun.manajemen.id ? data.akun.manajemen.nama : k.manajerId || 'Belum ditetapkan')],
+    ['Dokumen kontrak', tautan]
+  ]);
 }
 
 // "3 orang + 3 unit Excavator, 2 orang + 2 unit Dump Truck"

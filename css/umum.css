@@ -96,7 +96,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .isian { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .isian label, .isian .label { font-weight: 600; font-size: 14px; }
 .wajib { color: var(--merah); }
-.isian input[type=text], .isian input[type=password], .isian input[type=number], .isian input[type=date], .isian input[type=time], .isian input[type=month], .isian select, .isian textarea, .kolomcari input {
+.isian input[type=text], .isian input[type=password], .isian input[type=number], .isian input[type=date], .isian input[type=time], .isian input[type=month], .isian input[type=search], .isian select, .isian textarea, .kolomcari input {
   width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--garis2); border-radius: 6px; background: var(--putih); font-size: 15px; transition: border-color .15s, box-shadow .15s;
 }
 .isian textarea { resize: vertical; min-height: 84px; }

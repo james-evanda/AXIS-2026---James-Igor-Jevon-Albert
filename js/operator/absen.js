@@ -3,11 +3,13 @@ var sesi = wajibLogin('operator');
 var tanggalFormAbsen = '', mengirimAbsen = false;
 var AKURASI_ABSEN_MAKS = 50;
 var lokasiAbsenLayak = false;
+var pakaiSimulasi = false; // cuma untuk pos contoh, supaya demo bisa dicoba dari mana saja
 if (sesi) {
   pasangAtasOperator('absen');
   judulHalaman('Absen');
   el('kembaliabsen').insertAdjacentHTML('afterbegin', ikon('kiri', 16));
-  el('ceklokasiabsen').addEventListener('click', cekLokasiAbsen);
+  el('ceklokasiabsen').addEventListener('click', function () { cekLokasiAbsen(false); });
+  el('simulasilokasi').addEventListener('click', function () { cekLokasiAbsen(true); });
   pantauForm(el('formabsen'), aturanAbsen());
   el('formabsen').addEventListener('submit', kirimAbsen);
   tampilFormAbsen();
@@ -31,7 +33,27 @@ function mintaPosisiAbsen() {
   });
 }
 
+function bolehSimulasiLokasi(lokasi) {
+  return !!lokasi && lokasi.aktif && lokasi.simulasi === true && LOKASI_ABSENSI_CONTOH.some(function (contoh) {
+    return ['id', 'nama', 'proyek', 'lintang', 'bujur'].every(function (k) { return lokasi[k] === contoh[k]; });
+  });
+}
+
+function posisiAbsen(lokasi) {
+  if (!pakaiSimulasi) return mintaPosisiAbsen();
+  if (!bolehSimulasiLokasi(lokasi)) return Promise.reject(new Error('Lokasi simulasi hanya tersedia untuk pos contoh.'));
+  var geser = Math.min(0.00018, lokasi.radiusMeter / 225000);
+  return Promise.resolve({
+    lokasiSimulasiId: lokasi.id, timestamp: Date.now(),
+    coords: { latitude: lokasi.lintang + geser, longitude: lokasi.bujur, accuracy: 10 }
+  });
+}
+
 function periksaLokasiAbsen(posisi, lokasi) {
+  var simulasi = !!posisi.lokasiSimulasiId;
+  if (simulasi && (!bolehSimulasiLokasi(lokasi) || lokasi.id !== posisi.lokasiSimulasiId)) {
+    throw new Error('Pos absensi berubah. Periksa ulang lokasi sebelum absen.');
+  }
   var coords = posisi.coords;
   var titik = { lintang: coords.latitude, bujur: coords.longitude };
   var validasi = validasiGeofenceAbsensi(titik, lokasi);
@@ -44,13 +66,16 @@ function periksaLokasiAbsen(posisi, lokasi) {
   }
   var pesan = (validasi.layak ? 'Kamu berada dalam jangkauan pos.' : 'Kamu berada di luar jangkauan pos.') +
     ' Jarak ' + angka(validasi.jarakMeter) + ' m · radius ' + angka(lokasi.radiusMeter) + ' m · akurasi ±' + angka(coords.accuracy) + ' m.';
+  if (simulasi) pesan = 'Lokasi simulasi. ' + pesan;
   el('hasillokasiabsen').textContent = pesan;
   if (!validasi.layak) throw new Error(pesan);
-  return {
+  var bukti = {
     lokasiId: lokasi.id, lintang: titik.lintang, bujur: titik.bujur,
     akurasiMeter: coords.accuracy, jarakMeter: validasi.jarakMeter, radiusMeter: lokasi.radiusMeter,
     status: validasi.status, waktu: posisi.timestamp
   };
+  if (simulasi) bukti.simulasi = true;
+  return bukti;
 }
 
 function lokasiPosAbsen() {
@@ -61,9 +86,10 @@ function lokasiPosAbsen() {
   return daftarLokasiAbsensi().find(function (l) { return l && l.id === id; });
 }
 
-async function cekLokasiAbsen() {
+async function cekLokasiAbsen(simulasi) {
   var tombol = el('ceklokasiabsen'), hasil = el('hasillokasiabsen');
   if (tombol.disabled || mengirimAbsen) return;
+  pakaiSimulasi = simulasi === true;
   lokasiAbsenLayak = false;
   el('kirimabsen').disabled = true;
   tombol.disabled = true;
@@ -72,7 +98,7 @@ async function cekLokasiAbsen() {
     var lokasi = lokasiPosAbsen();
     if (!validasiGeofenceAbsensi(lokasi, lokasi).layak) throw new Error('Lokasi pos kumpul tidak tersedia atau tidak aktif.');
     tampilPetaAbsen(lokasi);
-    periksaLokasiAbsen(await mintaPosisiAbsen(), lokasi);
+    periksaLokasiAbsen(await posisiAbsen(lokasi), lokasi);
     lokasiAbsenLayak = true;
   } catch (err) {
     hasil.textContent = err.message;
@@ -114,6 +140,7 @@ function tampilFormAbsen() {
     el('posabsen').value = lokasi ? lokasi.nama + ', ' + lokasi.proyek : 'Tidak tersedia';
     el('hasillokasiabsen').textContent = validasiGeofenceAbsensi(lokasi, lokasi).layak ? '' : 'Lokasi pos kumpul tidak tersedia atau tidak aktif.';
     tampilPetaAbsen(lokasi);
+    el('kotaksimulasi').hidden = !bolehSimulasiLokasi(lokasi);
   }
   el('kirimabsen').hidden = !!absen || !!alasan;
   el('selesaiabsen').hidden = !absen && !alasan;
@@ -164,7 +191,7 @@ async function kirimAbsen(e) {
   el('hasillokasiabsen').textContent = 'Memeriksa ulang lokasi…';
   try {
     var posisi;
-    try { posisi = await mintaPosisiAbsen(); }
+    try { posisi = await posisiAbsen(lokasiPosAbsen()); }
     catch (err) {
       el('hasillokasiabsen').textContent = err.message;
       return;
@@ -208,7 +235,7 @@ async function kirimAbsen(e) {
       status: jam > terbaru.kebijakan.jamMasuk ? 'terlambat' : 'hadir' };
     var auditLama = terbaru.audit.slice();
     terbaru.absen.push(absen);
-    catat(sesi.nama, sesi.peran, 'Absen di ' + absen.pos + ' pukul ' + jam + ' (' + labelStatus(absen.status) + ')');
+    catat(sesi.nama, sesi.peran, 'Absen di ' + absen.pos + ' pukul ' + jam + ' (' + labelStatus(absen.status) + (bukti.simulasi ? ', lokasi simulasi' : '') + ')');
     try {
       // simpanData() tidak mengembalikan hasil; di sini kegagalan harus membatalkan absen dan audit.
       localStorage.setItem(KUNCI_DATA, JSON.stringify(terbaru));

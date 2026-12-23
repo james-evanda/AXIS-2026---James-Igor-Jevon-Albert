@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend dengan 132 tes regresi lulus. [Catatan verifikasi](docs/UJI-AKHIR.md#verifikasi-micro-edit-48)
+**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran dan 133 tes regresi lulus. [Catatan verifikasi](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
 
 ## 1. Ringkasan Proyek
 
@@ -35,7 +35,7 @@ Aplikasi memakai data simulasi dalam browser. Batas penyimpanan dan hasil penguj
 | --- | --- | --- | --- |
 | 1 | Navigasi dan antrian tugas | Semua peran | Menu dan notifikasi sesuai peran; Perlu diproses untuk Admin dan Persetujuan untuk Manajemen mengumpulkan tugas yang memerlukan tindakan |
 | 2 | Pencarian dan filter | Admin, Manajemen | Penyaringan sesuai halaman, termasuk operator, absensi, izin, SIO, dan aktivitas audit |
-| 3 | Absensi berbasis lokasi | Operator | Browser meminta izin geolokasi dan memeriksa radius pos serta akurasi. Bukti menyimpan lokasi, jarak, akurasi, dan waktu. Pos proyek berlaku saat ada penugasan. |
+| 3 | Absensi berbasis lokasi | Operator | Browser meminta izin geolokasi dan memeriksa radius pos serta akurasi. Batas akurasi 50 m. Pos proyek berlaku saat ada penugasan. **Pakai lokasi simulasi** tersedia untuk pos contoh aktif, dan bukti tersebut diberi label simulasi. |
 | 4 | Cek awal dan akhir alat | Operator → Admin | Foto meter diperkecil di browser dan checklist 10 item; temuan Rusak/Hilang menjadi laporan kerusakan |
 | 5 | Izin dan sakit | Operator → Admin | Pribadi minimal H-1; pengajuan menunggu mencadangkan jatah tahunan; sakit wajib surat dokter dan tidak memakai jatah pribadi; keputusan tampil di riwayat |
 | 6 | Sertifikasi dan kepatuhan | Operator, Admin, Manajemen | SIO serta dokumen BNSP, K3, SILO, dan jenis lainnya. Manajemen menetapkan persyaratan menurut posisi atau jenis alat. Jadwal memeriksa masa berlaku dokumen yang dipersyaratkan. |
@@ -88,7 +88,7 @@ Halaman Partner menyaring kontrak, laporan, dan penugasan berdasarkan perusahaan
 
 ## 5. Alur Pengguna
 
-1. **Operator** melihat tiga langkah hari ini: absen di pos kumpul, cek awal alat, lalu cek akhir. Temuan Rusak/Hilang membuat laporan kerusakan dan menandai unit rusak.
+1. **Operator** melihat tiga langkah hari ini: absen di pos kumpul, cek awal alat, lalu cek akhir. Di layar Absen, pilih **Cek lokasi saya** untuk memakai GPS atau **Pakai lokasi simulasi** saat mencoba demo dengan pos contoh aktif. Mode simulasi ditandai pada bukti absensi dan jejak audit. Temuan Rusak/Hilang membuat laporan kerusakan dan menandai unit rusak.
 2. **Operator** mengajukan izin pribadi atau sakit. **Admin** menyetujui atau menolak dengan alasan; Operator melihat keputusan di riwayat dan notifikasi.
 3. **Admin** meneruskan kerusakan. **Manajemen** memberi instruksi dan prioritas. Admin mengajukan hasil beserta tindakan dan biaya. Manajemen menyetujui atau mengembalikannya dengan alasan; unit menjadi siap jika tidak nonaktif dan tidak memiliki laporan lain yang belum selesai.
 4. **Operator** mengunggah SIO baru. **Admin** melihat dokumen, lalu memverifikasi atau menolak dengan alasan. Verifikasi mengganti SIO aktif dan mengisi ulang jadwal mendatang yang sebelumnya terhalang SIO.
@@ -115,7 +115,7 @@ Prasyarat: browser modern dengan JavaScript dan `localStorage` aktif, serta serv
 
 Gunakan loopback untuk uji lokal. Geolokasi absensi membutuhkan konteks aman dan izin lokasi. Gunakan HTTPS untuk akses dari perangkat lain melalui jaringan atau pada hosting. [Persyaratan geolokasi browser](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition)
 
-Google Fonts memerlukan koneksi internet. Font sistem tersedia sebagai cadangan.
+Google Fonts dan peta memerlukan koneksi internet. Font sistem dan ringkasan jarak berbentuk teks tetap tersedia saat sumber eksternal tidak termuat.
 
 Untuk membuka tutorial lagi, pilih **Akun → Lihat tutorial**. Dari halaman lain, aplikasi kembali ke halaman awal peran dan memulai tutorial. Status selesai/lewati disimpan per peran pada origin tersebut.
 
@@ -125,7 +125,7 @@ URL hosting tercatat di bagian 8. [Konfigurasi deployment](docs/DEPLOYMENT.md)
 
 ## 7. Pengujian Fungsional
 
-Jalankan dari root repository dengan Node.js yang mendukung opsi berikut. Lingkungan verifikasi memakai **Node.js v26.9.0**.
+Jalankan dari root repository dengan Node.js yang mendukung opsi berikut. Lingkungan verifikasi memakai **Node.js v26.9.0** dan **Python 3.14.6** untuk pemeriksaan server lokal. Pada Node.js 22 yang menggunakan nama opsi eksperimental, ganti `--test-isolation=none` dengan `--experimental-test-isolation=none`.
 
 ```sh
 node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests/regresi.test.js tests/kontrak.test.js
@@ -133,7 +133,7 @@ node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests
 
 Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa mengubah data browser. Opsi tanpa isolasi dipakai untuk menghindari pembatasan subprocess pada lingkungan verifikasi.
 
-**Hasil Micro-edit 48:** 132 tes lulus, 0 gagal, 0 dilewati. Cakupan mencakup alur B2B dari pendaftaran perusahaan sampai perpanjangan, isolasi data antar-Partner pada antarmuka, dan pelestarian riwayat setelah perubahan kontrak. Tes alur memakai geolokasi dan aktivasi akun mitra yang disimulasikan. [Cakupan terbaru dan bukti pengujian historis](docs/UJI-AKHIR.md#verifikasi-micro-edit-48)
+**Hasil verifikasi integrasi:** 133 tes lulus, 0 gagal, 0 dilewati. Cakupan mencakup alur B2B dari pendaftaran perusahaan sampai perpanjangan, isolasi data antar-Partner pada antarmuka, dan pelestarian riwayat setelah perubahan kontrak. Tes alur memakai geolokasi dan aktivasi akun mitra yang disimulasikan. [Cakupan terbaru dan bukti pengujian historis](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
 
 ## 8. Tautan Karya
 
@@ -142,7 +142,7 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 - **Video demo (maksimal 3 menit):** Tautan belum diberikan.
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** Tautan atau file belum diberikan.
 
-[Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md) masih perlu diselaraskan pada tahap final, termasuk verifikasi akses tautan. Acuan hasil teknis terbaru adalah [UJI-AKHIR.md](docs/UJI-AKHIR.md).
+[Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md) memuat hal yang masih perlu dilengkapi, termasuk verifikasi akses tautan. Acuan hasil teknis terbaru adalah [UJI-AKHIR.md](docs/UJI-AKHIR.md).
 
 ## 9. Akun Demonstrasi untuk Juri
 
@@ -166,7 +166,8 @@ Nama tim dan daftar anggota yang disetujui untuk publikasi belum dikonfirmasi. I
 - Kode sumber: MIT License (lihat [LICENSE](LICENSE)).
 - Ikon: [Lucide](https://lucide.dev), ISC License, disalin sebagai SVG inline.
 - Font: [IBM Plex Sans dan IBM Plex Mono](https://github.com/IBM/plex), SIL Open Font License 1.1, dimuat dari Google Fonts.
-- Seluruh nama operator, nomor SIO, unit alat berat, dan angka lain di aplikasi adalah data simulasi.
+- Peta: [Leaflet](https://leafletjs.com) 1.9.4, BSD-2-Clause, dimuat dari unpkg; data peta © [kontributor OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL.
+- Seluruh nama operator, perusahaan, nomor SIO, unit alat berat, dan angka lain di aplikasi adalah data simulasi.
 
 ---
 

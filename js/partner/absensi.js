@@ -5,7 +5,7 @@ var LABEL_VERIFIKASI_ABSENSI_PARTNER = {
 
 function buktiAbsensiPartnerHTML(lokasi) {
   return lokasi ? aman(lokasi.pos || 'Pos kontrak') + '<br>' + angka(lokasi.jarakMeter) + ' m dari pos' +
-    (Number.isFinite(lokasi.akurasiMeter) ? ' · akurasi ±' + angka(lokasi.akurasiMeter) + ' m' : '') : 'Tanpa bukti lokasi';
+    (Number.isFinite(lokasi.akurasiMeter) ? ' · akurasi ±' + angka(lokasi.akurasiMeter) + ' m' : '') + (lokasi.simulasi ? '<br>Lokasi simulasi' : '') : 'Tanpa bukti lokasi';
 }
 
 function bukaVerifikasiAbsensiPartner(baris, tanggal, selesai) {
@@ -64,7 +64,7 @@ function pasangAbsensiPartner(sesi) {
         'Belum ada catatan kehadiran proyek pada tanggal ini.';
     var wadah = el('hasilabsensipartner');
     wadah.innerHTML = tabel([['Karyawan'], ['Posisi'], ['Proyek'], ['Shift'], ['Waktu'], ['Kehadiran'], ['Bukti lokasi'], ['Verifikasi'], ['Aksi']], daftar.map(function (r, i) {
-      return [aman(r.nama + ' · ' + r.opId), aman(r.posisi || 'Belum tercatat'), aman(r.proyek), aman(r.shift), aman(r.jam || '—'),
+      return ['<span><b>' + aman(r.nama) + '</b><br><small>' + aman(r.opId) + '</small></span>', aman(r.posisi || 'Belum tercatat'), aman(r.proyek), aman(r.shift), aman(r.jam || '—'),
         aman(r.status === 'tercatat' ? 'Tercatat di laporan' : r.status === 'belum' ? 'Belum ada absen' : labelStatus(r.status)),
         '<span>' + buktiAbsensiPartnerHTML(r.lokasi) + '</span>',
         '<span>' + aman(LABEL_VERIFIKASI_ABSENSI_PARTNER[r.verifikasi]) +

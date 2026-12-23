@@ -13,7 +13,7 @@ function langkahTutorial(peran) {
   if (peran === 'operator') return [
     { judul: 'Selamat datang, ' + depan, isi: 'Kenalan dulu sama ' + NAMA_APP + ' sebentar, kurang dari satu menit. Kamu bisa lewati kapan saja.' },
     { sasaran: '#tugashari', judul: 'Tugas hari ini', isi: 'Unit, pos kumpul, dan jam masukmu hari ini. Absen sebelum ' + d.kebijakan.jamMasuk + ' supaya tidak tercatat terlambat.' },
-    { sasaran: '#langkahhari', judul: 'Absen dan cek alat', isi: 'Izinkan browser mengakses lokasi dan absen dari dalam radius pos yang ditampilkan. Lakukan cek awal sebelum memakai unit dan cek akhir setelah selesai. Lampirkan foto komponen yang bermasalah agar Admin bisa meninjau laporan.' },
+    { sasaran: '#langkahhari', judul: 'Absen dan cek alat', isi: 'Pilih Cek lokasi saya dan absen di dalam radius pos. Pada pos contoh, Pakai lokasi simulasi bisa digunakan untuk demo dan dicatat sebagai simulasi. Lakukan cek awal dan akhir alat serta lampirkan foto temuan.' },
     { sasaran: '#aksihari', judul: 'Tombol langkah berikutnya', isi: 'Tombol ini selalu menunjukkan apa yang harus kamu kerjakan sekarang.' },
     { sasaran: '.menubawah a[href="jadwal.html"]', judul: 'Jadwal', isi: 'Lihat hari kerja, hari libur, dan unit yang kamu pegang sampai bulan depan. Penugasan proyek dapat menentukan pos absenmu, jadi cek pos yang ditampilkan sebelum berangkat.' },
     { sasaran: '.menubawah a[href="izin.html"]', judul: 'Izin', isi: 'Izin pribadi diajukan paling lambat H-1. Izin sakit wajib surat dokter dan tidak memotong jatah ' + d.kebijakan.jatahIzin + ' hari.' },
@@ -55,7 +55,7 @@ function langkahTutorialPartner(depan) {
   return [
     { judul: 'Selamat datang, ' + depan, isi: 'Pantau proyek perusahaanmu, tinjau absensi, dan periksa laporan orang serta alat dari Admin.' },
     { sasaran: '.barismenu a[href="ringkasan.html"]', judul: 'Ringkasan', isi: 'Lihat kontrak aktif, penugasan operator dan unit hari ini, kehadiran dalam laporan, dan pemeliharaan terkait proyek.' },
-    { sasaran: '.barismenu a[href="absensi.html"]', judul: 'Verifikasi absensi', isi: 'Saring berdasarkan tanggal, proyek, karyawan, atau status verifikasi. Periksa jam dan bukti lokasi, lalu setujui, tolak dengan alasan, atau tandai untuk ditinjau.' },
+    { sasaran: '.barismenu a[href="absensi.html"]', judul: 'Verifikasi absensi', isi: 'Saring menurut tanggal, proyek, karyawan, atau status. Periksa jam dan bukti lokasi, termasuk penanda Lokasi simulasi pada data demo. Setujui, tolak dengan alasan, atau tandai untuk ditinjau.' },
     { sasaran: '.barismenu a[href="alat.html"]', judul: 'Alat proyek', isi: 'Lihat kesiapan unit, status cek awal atau akhir, dan progres pemeliharaan. Foto perbaikan dapat dilihat setelah buktinya disetujui.' },
     { sasaran: '#judullaporan', judul: 'Persetujuan laporan harian', isi: 'Periksa orang dan unit yang dilaporkan Admin. Tandai Ada atau Tidak ada. Setujui setelah semua ditandai Ada, atau tolak dengan alasan agar Admin dapat memperbaikinya.' },
     { sasaran: '#kartubanding', judul: 'Bandingkan dengan kontrak', isi: 'Jumlah tercatat dibandingkan dengan kebutuhan kontrak. Selisih ikut tersimpan saat laporan diputuskan.' },
