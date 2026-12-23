@@ -1,6 +1,6 @@
 # Deployment statis Vercel
 
-Persiapan micro-edit 8, **15 Desember 2026**. Konfigurasi tersedia; belum ada deployment Vercel yang dibuat atau diuji. Lima blocker penyimpanan pada [UJI-AKHIR.md](UJI-AKHIR.md#blocker-yang-direproduksi) tetap terbuka. Persiapan hosting tidak menutup regresi aplikasi.
+Persiapan micro-edit 8, **15 Desember 2026**. Diperbarui 23 Desember 2026: website sudah tayang di https://albera-app.vercel.app dan tiap merge ke `main` otomatis dideploy. Bagian di bawah adalah catatan persiapan sebelum deployment pertama.
 
 ## Konfigurasi proyek
 
@@ -17,7 +17,7 @@ Root proyek adalah folder repository yang berisi `index.html` dan `vercel.json`.
 
 Nilai tersebut ditetapkan dalam [vercel.json](../vercel.json), dengan referensi schema resmi. Proyek HTML/CSS/JavaScript ini disajikan langsung. Konfigurasi tidak memakai rewrite SPA, redirect buatan, framework, atau build dependency. Lihat [pengaturan JSON Vercel](https://vercel.com/docs/project-configuration/vercel-json) dan [pengaturan build situs statis](https://vercel.com/docs/builds/configure-a-build#skip-build-step).
 
-[.vercelignore](../.vercelignore) memakai allowlist: `index.html`, direktori `operator/`, `admin/`, `manajemen/`, `css/`, `js/`, serta `vercel.json` dan `LICENSE`. `tests/`, `docs/`, README, dan file kerja lokal tidak termasuk. Jika runtime kelak memakai direktori aset baru, tambahkan direktori itu beserta isinya ke allowlist dan periksa kembali referensi. Pola ini mengikuti [panduan .vercelignore](https://vercel.com/docs/deployments/vercel-ignore#allowlist).
+[.vercelignore](../.vercelignore) memakai allowlist: `index.html`, direktori `operator/`, `admin/`, `manajemen/`, `partner/`, `css/`, `js/`, serta `vercel.json` dan `LICENSE`. `tests/`, `docs/`, README, dan file kerja lokal tidak termasuk. Jika runtime kelak memakai direktori aset baru, tambahkan direktori itu beserta isinya ke allowlist dan periksa kembali referensi. Pola ini mengikuti [panduan .vercelignore](https://vercel.com/docs/deployments/vercel-ignore#allowlist).
 
 ## Persiapan preview — micro-edit 9
 
