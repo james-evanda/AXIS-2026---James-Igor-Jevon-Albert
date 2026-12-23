@@ -42,7 +42,8 @@ function bukaLaporan(id) {
     el('ketlaporan').textContent = 'Laporan baru masuk setelah Admin mengirim data hari itu.';
     return;
   }
-  var l = laporanAktif, k = cariKontrak(l.kontrakId);
+  var l = laporanAktif, k = kontrakPartner(sesi.id).find(function (kontrak) { return kontrak.id === l.kontrakId; });
+  if (!k) return;
   el('judullaporan').textContent = 'Cek lokasi ' + tglPanjang(l.tanggal);
   el('ketlaporan').textContent = k.proyek + ' · ' + k.lokasi + ' · ' + k.id;
   el('penjelasanadmin').hidden = !l.penjelasan;

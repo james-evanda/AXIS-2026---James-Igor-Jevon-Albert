@@ -3,14 +3,15 @@ var MENU_PARTNER = [['persetujuan', 'Persetujuan'], ['kontrak', 'Kontrak'], ['ri
 
 // cuma kontrak yang sudah disetujui Manajemen yang boleh dilihat partner
 function kontrakPartner(partnerId) {
-  return dataKontrak().kontrak.filter(function (k) { return k.partnerId === partnerId && ['aktif', 'dihentikan'].includes(k.status); })
+  var s = ambilSesi();
+  return cakupanPartner(dataKontrak(), s && s.id === partnerId ? s : null).kontrak
     .sort(function (a, b) { return a.sampai < b.sampai ? 1 : -1; });
 }
 
 // laporan milik partner, yang terbaru di atas
 function laporanPartner(partnerId) {
-  var id = kontrakPartner(partnerId).map(function (k) { return k.id; });
-  return dataKontrak().laporanHarian.filter(function (l) { return id.indexOf(l.kontrakId) >= 0; })
+  var s = ambilSesi();
+  return cakupanPartner(dataKontrak(), s && s.id === partnerId ? s : null).laporan
     .sort(function (a, b) { return a.tanggal < b.tanggal ? 1 : a.tanggal > b.tanggal ? -1 : a.kontrakId < b.kontrakId ? -1 : 1; });
 }
 function laporanMenunggu(partnerId) {
@@ -28,7 +29,9 @@ function notifPartner(partnerId) {
 }
 
 function pasangAtasPartner(aktif) {
-  var p = cariPartner(ambilSesi().id), menunggu = laporanMenunggu(p.id).length;
+  var p = cakupanPartner(dataKontrak(), ambilSesi()).perusahaan;
+  if (!p) { keluar(); return; }
+  var menunggu = laporanMenunggu(p.id).length;
   el('atas').innerHTML =
     '<div class="isiatas">' +
     '<a class="namaapp" href="persetujuan.html">' + aman(NAMA_APP) + '</a>' +
@@ -41,7 +44,6 @@ function pasangAtasPartner(aktif) {
     '<div class="drop" id="dropakun" hidden>' +
     '<p class="judulDrop">' + aman(p.nama) + '<br><small>' + aman(p.jabatan + ', ' + p.perusahaan) + '</small></p>' +
     tombolTutorial() +
-    '<button type="button" onclick="resetDemo()">' + ikon('ulang', 18) + 'Reset data demo</button>' +
     '<button type="button" onclick="keluar()">' + ikon('keluar', 18) + 'Keluar</button>' +
     '</div></div></div>';
 }
@@ -49,6 +51,6 @@ function pasangAtasPartner(aktif) {
 // partner yang datanya hilang (misal habis reset) dilempar ke login
 function wajibPartner() {
   var s = wajibLogin('partner');
-  if (s && !cariPartner(s.id)) { keluar(); return null; }
+  if (s && !cakupanPartner(dataKontrak(), s).perusahaan) { keluar(); return null; }
   return s;
 }

@@ -74,6 +74,8 @@ Data dibagi oleh tab pada **origin yang sama** (protokol, host, dan port yang sa
 
 Login dan pembatasan peran berjalan di sisi klien untuk demonstrasi. Tidak ada autentikasi atau otorisasi server; data dan sesi lokal dapat diubah melalui browser. Foto diperkecil di browser lalu disimpan bersama data, sehingga tetap memakai kuota `localStorage`. Gunakan data contoh, bukan dokumen pribadi atau data operasional.
 
+Halaman Partner menyaring kontrak, laporan, dan penugasan berdasarkan akun perusahaan yang sedang masuk. Halaman Admin dan Manajemen memeriksa perannya masing-masing sebelum menampilkan data. Pembatasan ini hanya berlaku di antarmuka demo karena data lokal masih dapat dibaca melalui alat pengembang browser.
+
 ## 5. Alur Pengguna
 
 1. **Operator** melihat tiga langkah hari ini: absen di pos kumpul, cek awal alat, lalu cek akhir. Temuan Rusak/Hilang membuat laporan kerusakan dan menandai unit rusak.

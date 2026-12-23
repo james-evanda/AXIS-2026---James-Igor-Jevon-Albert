@@ -296,10 +296,12 @@ function cekLogin(id, sandi) {
   else { var op = cariOperator(id); if (op) { peran = 'operator'; nama = op.nama; } }
   // akun partner ada di js/kontrak.js
   var pt = (d.partner || []).find(function (p) { return p.id === id && p.akunAktif !== false; });
-  if (pt) { peran = 'partner'; nama = pt.nama; }
+  if (pt && !peran) { peran = 'partner'; nama = pt.nama; }
   if (!peran) return { ok: false, field: 'id', pesan: 'ID pengguna tidak ditemukan. Cek lagi ID dari Admin.' };
   if (sandi !== SANDI_DEMO) return { ok: false, field: 'sandi', pesan: 'Kata sandi salah.' };
-  return { ok: true, sesi: { id: id, peran: peran, nama: nama } };
+  var sesi = { id: id, peran: peran, nama: nama };
+  if (peran === 'partner') sesi.partnerId = pt.id;
+  return { ok: true, sesi: sesi };
 }
 function halamanAwal(peran) {
   return { operator: 'operator/hariini.html', admin: 'admin/perlu-diproses.html', manajemen: 'manajemen/persetujuan.html', partner: 'partner/persetujuan.html' }[peran];

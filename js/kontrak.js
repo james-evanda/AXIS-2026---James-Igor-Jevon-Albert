@@ -32,6 +32,21 @@ function periksaSesi(peran) {
   return s;
 }
 
+function cakupanPartner(data, sesi) {
+  var perusahaan = sesi && sesi.peran === 'partner' && (data.partner || []).find(function (p) {
+    return p.id === sesi.id && p.akunAktif !== false && (sesi.partnerId === undefined || sesi.partnerId === p.id);
+  });
+  var kontrak = perusahaan ? (data.kontrak || []).filter(function (k) {
+    return k.partnerId === perusahaan.id && ['aktif', 'dihentikan'].includes(k.status);
+  }) : [];
+  var id = new Set(kontrak.map(function (k) { return k.id; }));
+  return {
+    perusahaan: perusahaan || null, kontrak: kontrak,
+    laporan: (data.laporanHarian || []).filter(function (l) { return id.has(l.kontrakId); }),
+    penugasan: (data.penugasanKontrak || []).filter(function (p) { return id.has(p.kontrakId); })
+  };
+}
+
 // ---------- status dan progres ----------
 function akhirMasaKontrak(k) {
   return k.status === 'dihentikan' && k.terminasi ? tambahHari(k.terminasi.tanggal, -1) : k.sampai;
@@ -265,9 +280,11 @@ function kirimLaporan(kontrakId, tgl, pilihan, penjelasan) {
 function putuskanLaporan(id, setuju, cek, catatan, revisi) {
   return simpanKontrakAtomik(function (d) {
     var s = periksaSesi('partner');
-    var lap = d.laporanHarian.find(function (l) { return l.id === id; });
-    var k = lap && d.kontrak.find(function (x) { return x.id === lap.kontrakId; });
-    if (!k || k.partnerId !== s.id) return { ok: false, pesan: 'Laporan ini bukan milik kontrakmu.' };
+    var cakupan = cakupanPartner(d, s);
+    if (!cakupan.perusahaan) return { ok: false, pesan: 'Sesi Partner tidak aktif.' };
+    var lap = cakupan.laporan.find(function (l) { return l.id === id; });
+    if (!lap) return { ok: false, pesan: 'Laporan ini bukan milik kontrakmu.' };
+    var k = cakupan.kontrak.find(function (x) { return x.id === lap.kontrakId; });
     if (lap.status !== 'menunggu' || lap.revisi !== revisi) return { ok: false, pesan: 'Laporan ini sudah berubah. Muat ulang halaman.' };
     lap.orang.forEach(function (o) { o.cek = cek.orang[o.opId] || ''; });
     lap.alat.forEach(function (a) { a.cek = cek.alat[a.unitId] || ''; });
@@ -276,7 +293,7 @@ function putuskanLaporan(id, setuju, cek, catatan, revisi) {
     if (setuju && semua.some(function (x) { return x.cek !== 'ada'; })) return { ok: false, pesan: 'Semua orang dan alat harus ditandai "Ada" sebelum disetujui.' };
     if (!setuju && catatan.length < 5) return { ok: false, pesan: 'Tulis alasan penolakan, minimal 5 huruf.' };
 
-    var partner = d.partner.find(function (p) { return p.id === s.id; });
+    var partner = cakupan.perusahaan;
     lap.status = setuju ? 'disetujui' : 'ditolak';
     lap.catatan = setuju ? '' : catatan;
     lap.diputus = Date.now();

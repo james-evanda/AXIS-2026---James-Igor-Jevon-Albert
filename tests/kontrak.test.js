@@ -204,6 +204,28 @@ test('penugasan kontrak mencegah konflik operator dan unit serta membatasi ranca
   assert.deepEqual(Array.from(r.alat, u => u.unitId), ['EXC-01']);
 });
 
+test('akses Partner mengikuti perusahaan sesi untuk kontrak, laporan, dan penugasan', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const sesi = c.cekLogin('PTN01', 'demo2026').sesi;
+  assert.equal(sesi.partnerId, 'PTN01');
+  d.penugasanKontrak = [{ kontrakId: T, opId: 'OP001' }, { kontrakId: Q, opId: 'OP002' }];
+  const cakupan = c.cakupanPartner(d, sesi);
+  assert.deepEqual(Array.from(cakupan.kontrak, k => k.id), [T]);
+  assert.ok(cakupan.laporan.length && cakupan.laporan.every(l => l.kontrakId === T));
+  assert.deepEqual(Array.from(cakupan.penugasan, p => p.opId), ['OP001']);
+  assert.equal(c.cakupanPartner(d, { ...sesi, partnerId: 'PTN02' }).kontrak.length, 0);
+  e.login('PTN01', 'partner');
+  const l = d.laporanHarian.find(x => x.kontrakId === T && x.status === 'menunggu');
+  d.partner.find(p => p.id === 'PTN01').akunAktif = false;
+  e.state.raw = JSON.stringify(d);
+  assert.equal(c.cakupanPartner(d, sesi).laporan.length, 0);
+  assert.match(c.putuskanLaporan(l.id, true, semuaCek(l), '', l.revisi).pesan, /Sesi Partner tidak aktif/);
+  c.location = {};
+  assert.equal(c.wajibLogin('admin'), null);
+  assert.equal(c.wajibLogin('manajemen'), null);
+  assert.equal(c.location.href, '../index.html');
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];
