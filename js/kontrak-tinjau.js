@@ -1,13 +1,25 @@
 // tinjau kontrak (manajemen). dipakai halaman Kontrak dan Persetujuan
 
-function kontrakMenunggu(d) {
-  return (d.kontrak || []).filter(function (k) { return k.status === 'diajukan' || k.usulan; });
+function kontrakMenunggu(d, antrian) {
+  return (antrian || hitungAntrianManajemen(d)).filter(function (item) {
+    return item.jenis === 'kontrak';
+  }).map(function (item) {
+    return d.kontrak.find(function (k) { return k.id === item.recordId; });
+  });
+}
+
+function kartuSelisihKontrak(l, tombol) {
+  var tahap = { menunggu: 'Menunggu partner', ditolak: 'Menunggu perbaikan Admin', disetujui: 'Tetap disetujui partner' };
+  return kartuAntrian({
+    warna: 'merah', kategori: tahap[l.status] + ' · ' + tglLengkap(l.tanggal),
+    judul: aman(l.perusahaan), detail: l.isi, tombol: tombol
+  });
 }
 
 function kartuTinjauKontrak(k) {
   var u = k.usulan;
   return kartuAntrian({
-    warna: 'ungu', kategori: (u ? 'Perubahan kontrak' : 'Kontrak baru') + ' · ' + namaPerusahaan(k.partnerId),
+    warna: 'ungu', kategori: (u && u.perpanjanganPartner ? 'Permintaan perpanjangan Partner' : u ? 'Perubahan kontrak' : 'Kontrak baru') + ' · ' + namaPerusahaan(k.partnerId),
     judul: aman(k.id + ' · ' + (u || k).proyek),
     detail: u ? 'Berakhir ' + tglLengkap(k.sampai) + ' jadi ' + tglLengkap(u.sampai) + '. Per hari: ' + teksKebutuhan(u.kebutuhan) + '.' :
       masaKontrak(k.mulai, k.sampai) + '. Per hari: ' + teksKebutuhan(k.kebutuhan) + '.',
@@ -21,7 +33,8 @@ function tinjauKontrak(id, selesai) {
   if (!k || (!u && k.status !== 'diajukan')) { kabari('Pengajuan ini sudah diputuskan.', 'info'); selesai(); return; }
   var versi = u ? u.diajukan : k.diajukan;
   function rincian(x) {
-    return '<dl><dt>Pekerjaan</dt><dd>' + aman(x.proyek) + '</dd><dt>Masa</dt><dd>' + masaKontrak(k.mulai, x.sampai) + '</dd><dt>Per hari</dt><dd>' + aman(teksKebutuhan(x.kebutuhan)) + '</dd></dl>';
+    return '<dl><dt>Pekerjaan</dt><dd>' + aman(x.proyek) + '</dd><dt>Masa</dt><dd>' + masaKontrak(k.mulai, x.sampai) + '</dd><dt>Per hari</dt><dd>' + aman(teksKebutuhan(x.kebutuhan)) + '</dd></dl>' +
+      rincianMetadataKontrak(Object.assign({}, k, x), dataKontrak());
   }
   // unit yang tersisa kalau kontrak ini jalan, biar kelihatan armadanya cukup
   var baru = u || k, d = dataKontrak();
@@ -31,6 +44,8 @@ function tinjauKontrak(id, selesai) {
   });
   bukaModal('Tinjau ' + k.id,
     '<div class="tumpuk"><p><b>' + aman(namaPerusahaan(k.partnerId)) + '</b><br><span class="teksbantu">' + aman(k.lokasi) + '</span></p>' +
+    (u && u.perpanjanganPartner ? '<dl><dt>Diajukan oleh</dt><dd>' + aman(u.perpanjanganPartner.nama) +
+      '</dd><dt>Alasan perpanjangan</dt><dd>' + aman(u.perpanjanganPartner.alasan) + '</dd></dl>' : '') +
     (u ? '<div class="banding2"><div><h3>Sekarang</h3>' + rincian(k) + '</div><div><h3>Diusulkan</h3>' + rincian(u) + '</div></div>' : '<div class="banding2">' + rincian(k) + '</div>') +
     (sisa.length ? '<p class="catatan biru">' + ikon('info', 18) + '<span>Unit yang tersisa untuk kontrak lain: ' + aman(sisa.join(', ')) + '.</span></p>' : '') +
     '<div class="isian"><label for="catatankontrak">Catatan (wajib kalau ditolak)</label><textarea id="catatankontrak" rows="2" aria-describedby="salahcatatankontrak"></textarea><p class="pesansalah" id="salahcatatankontrak" role="alert"></p></div></div>',
@@ -41,7 +56,7 @@ function tinjauKontrak(id, selesai) {
     var hasil = putuskanKontrak(id, setuju, catatan.value, versi);
     if (!hasil.ok) { el('salahcatatankontrak').textContent = hasil.pesan; return; }
     tutupModal(true);
-    kabari(id + (setuju ? ' disetujui.' : ' ditolak. Admin bisa memperbaiki dan mengajukan ulang.'));
+    kabari(id + (setuju ? ' disetujui.' : u && u.perpanjanganPartner ? ' ditolak.' : ' ditolak. Admin bisa memperbaiki dan mengajukan ulang.'));
     selesai();
   }
   el('setujuikontrak').addEventListener('click', function () { putuskan(true); });

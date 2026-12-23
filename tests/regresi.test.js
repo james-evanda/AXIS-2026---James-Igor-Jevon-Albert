@@ -522,6 +522,31 @@ test('kirim absen: posisi terbaru dan pos yang ditugaskan menentukan bukti tersi
   assert.equal(e.state.writes, 1);
 });
 
+test('resolusi internal terpisah dari keputusan Partner, absensi dan gaji', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const absen = { opId: 'OP001', tanggal: '2026-12-15', jam: '07:00', pos: 'Pos uji', status: 'hadir' };
+  const keputusan = { partnerId: 'PTN01', kontrakId: 'KTR-UJI', opId: absen.opId, tanggal: absen.tanggal,
+    jamAbsen: absen.jam, revisi: 2, status: 'ditolak', catatan: 'Catatan partner', oleh: 'PTN01', waktu: 1797292800000 };
+  d.absen.push(absen);
+  d.verifikasiAbsensiPartner = [{ ...keputusan, revisi: 1, status: 'tinjau' }, keputusan];
+  d.gaji = [{ bulan: '2026-11', status: 'dibayar', total: 300000 }];
+  e.state.raw = JSON.stringify(d);
+  const kunci = c.kunciKeputusanAbsensi(keputusan);
+  const simpan = () => c.simpanResolusiAbsensi(kunci, 'absen_dikonfirmasi', 'Supervisor mengonfirmasi absen');
+  assert.throws(simpan, /Sesi Admin atau Manajemen/);
+  e.login('admin');
+  assert.throws(() => c.simpanResolusiAbsensi(c.kunciKeputusanAbsensi(d.verifikasiAbsensiPartner[0]), 'absen_dikonfirmasi', 'Catatan valid'), /sudah berubah/);
+  assert.equal(simpan().oleh, 'ADM01');
+  e.login('manajemen');
+  assert.throws(simpan, /telah diselesaikan/);
+  const simpanan = e.data();
+  assert.deepEqual(simpanan.absen, d.absen);
+  assert.deepEqual(simpanan.gaji, d.gaji);
+  assert.deepEqual(simpanan.verifikasiAbsensiPartner, d.verifikasiAbsensiPartner);
+  assert.match(c.rincianLokasiAbsensi(absen, simpanan), /Catatan partner.*Resolusi internal.*Supervisor mengonfirmasi absen/);
+  assert.match(simpanan.audit[0].teks, /Menyelesaikan selisih absensi/);
+});
+
 test('rincian absensi: bukti tersimpan dan catatan lama dibedakan pada bulan operator yang dipilih', () => {
   const e = lingkungan(), c = e.ctx, d = e.data();
   d.lokasiAbsensi[0].radiusMeter = 999;

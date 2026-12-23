@@ -28,6 +28,10 @@ function isiSel(opId, tgl) {
   if (status === 'alpa') return { kelas: 'alpa', teks: 'A', label: 'alpa' };
   var lembur = jadwalLembur(ambilData(), opId, tgl);
   var label = sel === 'C' ? 'cadangan' : 'kerja dengan ' + sel;
+  var d = ambilData();
+  var tugas = penugasanKontrakPada(d, tgl).find(function (p) { return p.opId === opId; });
+  var kontrak = tugas && d.kontrak.find(function (k) { return k.id === tugas.kontrakId; });
+  if (kontrak) label += ' · ' + kontrak.proyek + ' (' + kontrak.id + ')';
   if (lembur) label += ', shift lembur';
   if (status === 'hadir' || status === 'terlambat') return { kelas: lembur ? 'lembur' : 'hadir', teks: kodeUnit(), label: label + ', ' + labelStatus(status).toLowerCase() };
   if (sel === 'C') return { kelas: lembur ? 'lembur' : 'cadangan', teks: 'CAD', label: label + (kendala ? ' · ' + kendala : '') };

@@ -294,10 +294,11 @@ function pasangFoto(idInput, idPratinjau) {
 function ambilSesi() { try { return JSON.parse(localStorage.getItem('albera:sesi') || 'null'); } catch (e) { return null; } }
 function simpanSesi(s) { if (s) localStorage.setItem('albera:sesi', JSON.stringify(s)); else localStorage.removeItem('albera:sesi'); }
 
-// dipanggil paling atas tiap halaman. kalau belum login / salah peran, lempar ke login
+// Dipanggil sebelum memasang halaman. Sesi akun yang sudah tidak aktif dibersihkan.
 function wajibLogin(peran) {
   var s = ambilSesi();
   if (!s || s.peran !== peran) { location.href = '../index.html'; return null; }
+  if (!akunSesi(ambilData(), s)) { keluar(); return null; }
   return s;
 }
 function keluar() { simpanSesi(null); location.href = '../index.html'; }
@@ -336,11 +337,11 @@ function pasangAtasKantor(peran, aktif) {
     var n = m[2] ? m[2](d, antrian) : 0;
     return '<a href="' + m[0] + '.html" class="menuatas' + (m[0] === aktif ? ' aktif" aria-current="page' : '') + '">' + m[1] + (n ? ' <span class="angkamerah">' + n + '</span>' : '') + '</a>';
   }).join('');
-  var notif = daftarNotif(peran);
+  var notif = daftarNotif(peran, antrian);
   pembaruanAntrian.notif = notif;
   el('atas').innerHTML =
     '<div class="isiatas">' +
-    '<a class="namaapp" href="' + MENU[peran][0][0] + '.html">' + aman(NAMA_APP) + '</a>' +
+    '<a class="namaapp" href="' + berandaPeran(peran) + '">' + aman(NAMA_APP) + '</a>' +
     '<nav class="barismenu" aria-label="Menu ' + peran + '">' + menu + '</nav>' +
     tombolNotif(notif) +
     '<div class="bungkusdrop"><button type="button" class="tombolakun" onclick="bukaDrop(\'dropakun\', this)" aria-expanded="false" aria-controls="dropakun">' + aman(akun.pendek) + '</button>' +
@@ -350,6 +351,11 @@ function pasangAtasKantor(peran, aktif) {
     '<button type="button" onclick="resetDemo()">' + ikon('ulang', 18) + 'Reset data demo</button>' +
     '<button type="button" onclick="keluar()">' + ikon('keluar', 18) + 'Keluar</button>' +
     '</div></div></div>';
+  var menuAtas = el('atas').querySelector('.barismenu');
+  var bagianAktif = menuAtas.querySelector('[aria-current]');
+  if (bagianAktif && menuAtas.scrollWidth > menuAtas.clientWidth) {
+    menuAtas.scrollLeft = bagianAktif.getBoundingClientRect().left - menuAtas.getBoundingClientRect().left;
+  }
 }
 
 // tombol tutorial cuma muncul kalau js/tutorial.js sudah ada (fitur/tutorial)
@@ -365,7 +371,7 @@ function pasangAtasOperator(aktif) {
   var notif = daftarNotif('operator');
   el('atas').innerHTML =
     '<div class="isiatas">' +
-    '<a class="namaapp" href="hariini.html">' + aman(NAMA_APP) + '</a><span class="spasi"></span>' +
+    '<a class="namaapp" href="' + berandaPeran('operator') + '">' + aman(NAMA_APP) + '</a><span class="spasi"></span>' +
     tombolNotif(notif) +
     '<div class="bungkusdrop"><button type="button" class="bulatakun" onclick="bukaDrop(\'dropakun\', this)" aria-expanded="false" aria-controls="dropakun" aria-label="Akun ' + aman(op.nama) + '"><span class="lingkaran">' + inisial(op.nama) + '</span></button>' +
     '<div class="drop" id="dropakun" hidden>' +
@@ -377,7 +383,8 @@ function pasangAtasOperator(aktif) {
   var bawah = el('menubawah');
   if (bawah) {
     bawah.innerHTML = MENU.operator.map(function (m) {
-      return '<a href="' + m[0] + '.html" class="tabbawah' + (m[0] === aktif ? ' aktif" aria-current="page' : '') + '">' + ikon(m[2], 22) + '<span>' + m[1] + '</span></a>';
+      var lokasi = m[0] === aktif ? 'page' : m[0] === 'hariini' && ['absen', 'cekalat'].includes(aktif) ? 'location' : '';
+      return '<a href="' + m[0] + '.html" class="tabbawah' + (lokasi ? ' aktif" aria-current="' + lokasi : '') + '">' + ikon(m[2], 22) + '<span>' + m[1] + '</span></a>';
     }).join('');
   }
 }
@@ -418,7 +425,7 @@ function resetDemo() {
 }
 
 // notifikasi diambil dari data, beda tiap peran
-function daftarNotif(peran) {
+function daftarNotif(peran, antrian) {
   var d = ambilData(), hasil = [];
   if (peran === 'operator') {
     var op = cariOperator(ambilSesi().id);
@@ -436,15 +443,36 @@ function daftarNotif(peran) {
     if (nIzin) hasil.push({ warna: 'kuning', judul: nIzin + ' izin menunggu', teks: 'Setujui atau tolak.', link: 'izin.html' });
     if (nRusak) hasil.push({ warna: 'merah', judul: nRusak + ' kerusakan baru', teks: 'Teruskan ke Manajemen.', link: 'armada.html' });
     if (nSIO) hasil.push({ warna: 'biru', judul: nSIO + ' SIO baru diunggah', teks: 'Perlu diverifikasi.', link: 'sio.html' });
-    (d.laporanHarian || []).filter(function (x) { return x.status === 'ditolak'; }).forEach(function (l) { hasil.push({ warna: 'merah', judul: 'Partner menolak laporan ' + tglPendek(l.tanggal), teks: l.catatan, link: 'kontrak.html' }); });
+    if ((d.laporanHarian || []).length) {
+      (antrian || hitungAntrianAdmin(d)).filter(function (item) { return item.jenis === 'laporan' && item.status === 'ditolak'; }).forEach(function (item) {
+        var l = d.laporanHarian.find(function (x) { return x.kontrakId + '|' + x.tanggal === item.recordId; });
+        hasil.push({ warna: 'merah', judul: 'Partner menolak laporan ' + tglPendek(l.tanggal), teks: l.catatan,
+          link: 'kontrak.html?kirim=' + encodeURIComponent(item.recordId) });
+      });
+    }
   } else {
+    antrian = antrian || hitungAntrianManajemen(d);
     // yang tidak sesuai kontrak paling atas. kode dipakai untuk tahu mana yang baru masuk
-    laporanTidakSesuai(d).forEach(function (l) {
-      hasil.push({ warna: 'merah', judul: l.perusahaan + ' tidak sesuai kontrak', teks: tglPendek(l.tanggal) + '. ' + l.isi, link: 'kontrak.html?laporan=' + l.id, kode: [l.id, l.status, l.revisi].join('|') });
+    antrian.filter(function (item) { return item.jenis === 'selisih-kontrak'; }).sort(function (a, b) {
+      return b.tanggal.localeCompare(a.tanggal) || a.recordId.localeCompare(b.recordId);
+    }).forEach(function (item) {
+      var l = item.laporan;
+      hasil.push({ warna: 'merah', judul: l.perusahaan + ' tidak sesuai kontrak', teks: tglPendek(l.tanggal) + '. ' + l.isi, link: 'kontrak.html?laporan=' + encodeURIComponent(l.id), kode: [l.id, l.status, l.revisi].join('|') });
+    });
+    antrian.filter(function (item) { return item.jenis === 'selisih-absensi'; }).forEach(function (item) {
+      var v = item.keputusan;
+      hasil.push({ warna: 'merah', judul: v.status === 'ditolak' ? 'Absensi ditolak Partner' : 'Absensi perlu ditinjau',
+        teks: item.proyek + ' · ' + v.opId + ' · ' + tglPendek(v.tanggal),
+        link: tautanSelisihAbsensi(item), kode: 'selisih-absensi:' + kunciKeputusanAbsensi(v) });
     });
     d.gaji.filter(function (x) { return x.status === 'diajukan'; }).forEach(function (g) { hasil.push({ warna: 'kuning', judul: 'Gaji ' + namaBulan(g.bulan) + ' diajukan', teks: rupiah(g.total), link: 'persetujuan.html' }); });
     d.kerusakan.filter(function (x) { return x.status === 'diteruskan' || x.status === 'verifikasi'; }).forEach(function (k) { hasil.push({ warna: k.status === 'diteruskan' ? 'merah' : 'ungu', judul: k.unitId + ' · ' + labelStatus(k.status), teks: k.temuan[0].item, link: 'kerusakan.html' }); });
-    (d.kontrak || []).filter(function (x) { return x.status === 'diajukan' || x.usulan; }).forEach(function (k) { hasil.push({ warna: 'kuning', judul: (k.usulan ? 'Perubahan ' : 'Kontrak baru ') + k.id, teks: 'Menunggu persetujuanmu.', link: 'kontrak.html' }); });
+    antrian.filter(function (item) { return item.jenis === 'kontrak'; }).forEach(function (item) {
+      var label = { baru: 'Kontrak baru', perubahan: 'Perubahan kontrak', perpanjangan: 'Perpanjangan Partner' };
+      hasil.push({ warna: 'kuning', judul: label[item.status] + ' · ' + item.recordId,
+        teks: 'Menunggu persetujuanmu.', link: 'persetujuan.html#bagianpersetujuankontrak' });
+    });
+    hasil = hasil.concat(notifMasaKontrak(d, d.kontrak || []));
   }
   return hasil;
 }

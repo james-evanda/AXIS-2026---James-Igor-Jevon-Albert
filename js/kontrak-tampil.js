@@ -2,10 +2,11 @@
 
 var PILL_KONTRAK = {
   diajukan: ['kuning', 'Menunggu Manajemen'], ditolak: ['merah', 'Ditolak Manajemen'], belummulai: ['biru', 'Belum mulai'],
-  aktif: ['hijau', 'Aktif'], segera: ['kuning', 'Segera berakhir'], berakhir: ['abu', 'Berakhir']
+  aktif: ['hijau', 'Aktif'], segera: ['kuning', 'Segera berakhir'], berakhir: ['abu', 'Berakhir'],
+  draf: ['abu', 'Draf'], dihentikan: ['abu', 'Dihentikan']
 };
 function pillKontrak(k) {
-  var p = PILL_KONTRAK[statusKontrak(k)];
+  var p = PILL_KONTRAK[statusKontrak(k)] || ['abu', 'Status belum diketahui'];
   return '<span class="pill ' + p[0] + '">' + p[1] + '</span>';
 }
 
@@ -17,6 +18,39 @@ function pillLaporan(status) {
 
 function masaKontrak(mulai, sampai) {
   return tglLengkap(mulai) + ' s.d. ' + tglLengkap(sampai) + ' (' + (selisihHari(mulai, sampai) + 1) + ' hari)';
+}
+
+function ringkasanOperasionalKontrakHTML(r, tanggal) {
+  if (!r) return '';
+  function rasio(jumlah, total) {
+    return total ? Math.round(jumlah / total * 100) + '% (' + angka(jumlah) + ' dari ' + angka(total) + ')' : 'Belum ada data';
+  }
+  var metrik = [['Durasi efektif kontrak', angka(r.durasi) + ' hari']];
+  if (r.berjalan) {
+    metrik.push(
+      ['Kehadiran dari cakupan absensi', rasio(r.hadir, r.cakupanAbsensi)],
+      ['Kehadiran terverifikasi dari catatan hadir', rasio(r.terverifikasi, r.hadir)],
+      ['Ketidaksesuaian absensi', r.cakupanAbsensi ? angka(r.selisih) + ' belum hadir, ditolak, atau perlu ditinjau' : 'Belum ada data'],
+      ['Operator ditugaskan', angka(r.operator) + ' orang'],
+      ['Unit siap dari unit proyek', angka(r.unitSiap) + ' dari ' + angka(r.unit) + ' unit'],
+      ['Pemeliharaan proyek selesai', angka(r.pemeliharaanSelesai) + ' dari ' + angka(r.pemeliharaan) + ' laporan']
+    );
+  }
+  return '<section><h3>Ringkasan operasional</h3><p class="teksbantu">' + tglLengkap(tanggal) +
+    (r.berjalan ? ' · Cakupan absensi mencakup operator yang dijadwalkan bekerja di proyek dan catatan hadir proyek.' :
+      ' · Kontrak tidak berjalan pada tanggal ini.') + '</p><dl>' + metrik.map(function (m) {
+    return '<dt>' + aman(m[0]) + '</dt><dd>' + aman(m[1]) + '</dd>';
+  }).join('') + '</dl></section>';
+}
+
+function rincianMetadataKontrak(k, data) {
+  var file = k.dokumenKontrak;
+  var tautan = file && typeof file.src === 'string' &&
+    /^data:(application\/pdf|image\/(jpeg|png));base64,[A-Za-z0-9+/]+={0,2}$/.test(file.src)
+    ? '<a download="' + aman(file.nama) + '" href="' + aman(file.src) + '">' + aman(file.nama) + '</a>' : 'Belum tersedia';
+  return '<dl><dt>Lingkup layanan</dt><dd>' + aman(k.lingkupLayanan || 'Belum tercatat') +
+    '</dd><dt>Manajer internal</dt><dd>' + aman(k.manajerId === data.akun.manajemen.id ? data.akun.manajemen.nama : k.manajerId || 'Belum ditetapkan') +
+    '</dd><dt>Dokumen kontrak</dt><dd>' + tautan + '</dd></dl>';
 }
 
 // "3 orang + 3 unit Excavator, 2 orang + 2 unit Dump Truck"

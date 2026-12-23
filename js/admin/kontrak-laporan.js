@@ -18,7 +18,11 @@ function kartuLaporanHari(k) {
 // laporan hari-hari sebelumnya yang masih ditolak
 function tampilPerluPerbaikan() {
   var hari = hariIni();
-  var daftar = dataKontrak().laporanHarian.filter(function (l) { return l.status === 'ditolak' && l.tanggal !== hari; });
+  var d = dataKontrak();
+  var daftar = d.laporanHarian.filter(function (l) {
+    var k = d.kontrak.find(function (x) { return x.id === l.kontrakId; });
+    return l.status === 'ditolak' && l.tanggal !== hari && k && kontrakJalan(k, l.tanggal);
+  });
   el('kartuperbaikan').hidden = !daftar.length;
   el('daftarperbaikan').innerHTML = daftar.map(function (l) {
     var k = cariKontrak(l.kontrakId);

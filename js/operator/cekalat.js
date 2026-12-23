@@ -1,7 +1,7 @@
 // Cek alat (operator): cek awal sebelum kerja, cek akhir sebelum pulang
 var sesi = wajibLogin('operator');
 if (sesi) {
-  pasangAtasOperator('hariini');
+  pasangAtasOperator('cekalat');
   bukaHalamanCek();
 }
 

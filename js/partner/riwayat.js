@@ -7,7 +7,7 @@ var STATUS_RIWAYAT = [['', 'Semua'], ['menunggu', 'Menunggu'], ['disetujui', 'Di
 if (sesi) {
   pasangAtasPartner('riwayat');
   judulHalaman('Riwayat');
-  var diminta = (/[?&]kontrak=([^&]+)/.exec(location.search) || [])[1] || '';
+  var diminta = new URLSearchParams(location.search).get('kontrak');
   var punya = kontrakPartner(sesi.id);
   if (punya.some(function (k) { return k.id === diminta; })) saringRiwayat.kontrak = diminta;
   el('kontrakriwayat').innerHTML = '<option value="">Semua kontrak</option>' + punya.map(function (k) {

@@ -120,17 +120,33 @@ function daftarLokasiAbsensi() {
   return Array.isArray(lokasi) ? lokasi : salinLokasiAbsensiContoh();
 }
 
+function penugasanKontrakPada(data, tanggal) {
+  return (data.penugasanKontrak || []).filter(function (p) {
+    if (tanggal < p.mulai || tanggal > p.sampai) return false;
+    return (data.kontrak || []).some(function (k) {
+      return k.id === p.kontrakId && tanggal >= k.mulai && tanggal <= k.sampai &&
+        (k.status === 'aktif' || (k.status === 'dihentikan' && k.terminasi && tanggal < k.terminasi.tanggal));
+    });
+  });
+}
+
 var CHECKLIST = ['Oli mesin', 'Oli hidrolik', 'Air radiator', 'Ban / track', 'Lampu & sein', 'Kaca & spion', 'Klakson & alarm mundur', 'APAR (pemadam)', 'Bucket / attachment', 'Kebocoran oli / solar'];
 
 var KEBIJAKAN_AWAL = {
   jatahIzin: 5,
   jamMasuk: '07:00',
   peringatanSIO: 30,
+  peringatanKontrak: 30,
   upahHarian: 300000,
   pengaliLembur: 1.5,
   potonganTelat: 25,
   sakitDibayar: false
 };
+
+function hariPeringatanKontrak(data) {
+  var hari = data.kebijakan && data.kebijakan.peringatanKontrak;
+  return Number.isInteger(hari) && hari >= 0 && hari <= 365 ? hari : KEBIJAKAN_AWAL.peringatanKontrak;
+}
 
 var LANGKAH_SIO = [
   'Siapkan KTP, SIO lama, surat keterangan sehat, dan pas foto 3x4.',
@@ -285,14 +301,38 @@ function cekLogin(id, sandi) {
   else if (id === d.akun.manajemen.id) { peran = 'manajemen'; nama = d.akun.manajemen.nama; }
   else { var op = cariOperator(id); if (op) { peran = 'operator'; nama = op.nama; } }
   // akun partner ada di js/kontrak.js
-  var pt = (d.partner || []).find(function (p) { return p.id === id; });
-  if (pt) { peran = 'partner'; nama = pt.nama; }
+  var pt = (d.partner || []).find(function (p) { return p.id === id && p.akunAktif !== false; });
+  if (pt && !peran) { peran = 'partner'; nama = pt.nama; }
   if (!peran) return { ok: false, field: 'id', pesan: 'ID pengguna tidak ditemukan. Cek lagi ID dari Admin.' };
   if (sandi !== SANDI_DEMO) return { ok: false, field: 'sandi', pesan: 'Kata sandi salah.' };
-  return { ok: true, sesi: { id: id, peran: peran, nama: nama } };
+  var sesi = { id: id, peran: peran, nama: nama };
+  if (peran === 'partner') sesi.partnerId = pt.id;
+  return { ok: true, sesi: sesi };
 }
 function halamanAwal(peran) {
-  return { operator: 'operator/hariini.html', admin: 'admin/perlu-diproses.html', manajemen: 'manajemen/persetujuan.html', partner: 'partner/persetujuan.html' }[peran];
+  var halaman = berandaPeran(peran);
+  return halaman ? peran + '/' + halaman : 'index.html';
+}
+
+function berandaPeran(peran) {
+  switch (peran) {
+    case 'operator': return 'hariini.html';
+    case 'admin': return 'perlu-diproses.html';
+    case 'manajemen':
+    case 'partner': return 'persetujuan.html';
+    default: return null;
+  }
+}
+
+function akunSesi(data, sesi) {
+  if (!sesi || !sesi.id) return null;
+  if (sesi.peran === 'operator') return data.operator.find(function (o) { return o.id === sesi.id; }) || null;
+  if (sesi.peran === 'partner') return (data.partner || []).find(function (p) {
+    return p.id === sesi.id && p.akunAktif !== false && (sesi.partnerId === undefined || sesi.partnerId === p.id);
+  }) || null;
+  if (sesi.peran !== 'admin' && sesi.peran !== 'manajemen') return null;
+  var akun = data.akun[sesi.peran];
+  return akun && akun.id === sesi.id ? akun : null;
 }
 
 // ---------- SIO ----------
@@ -425,6 +465,28 @@ function izinPada(opId, tgl) {
 }
 function absenPada(opId, tgl) {
   return ambilData().absen.find(function (a) { return a.opId === opId && a.tanggal === tgl; }) || null;
+}
+
+function identitasKeputusanAbsensi(v) {
+  return [v.partnerId, v.kontrakId, v.opId, v.tanggal, v.jamAbsen];
+}
+
+function kunciKeputusanAbsensi(v) {
+  return JSON.stringify(identitasKeputusanAbsensi(v).concat(v.revisi));
+}
+
+function keputusanAbsensiBelumSelesai(data) {
+  var terbaru = new Map();
+  (data.verifikasiAbsensiPartner || []).forEach(function (v) {
+    terbaru.set(JSON.stringify(identitasKeputusanAbsensi(v)), v);
+  });
+  if (!terbaru.size) return [];
+  var resolusi = new Set((data.resolusiAbsensi || []).map(function (r) { return r.kunci; }));
+  var kehadiran = new Set(data.absen.map(function (a) { return JSON.stringify([a.opId, a.tanggal, a.jam]); }));
+  return Array.from(terbaru.values()).filter(function (v) {
+    return ['ditolak', 'tinjau'].includes(v.status) && !resolusi.has(kunciKeputusanAbsensi(v)) &&
+      kehadiran.has(JSON.stringify([v.opId, v.tanggal, v.jamAbsen]));
+  });
 }
 // status satu operator di satu hari. dipakai absensi, jadwal, gaji
 function statusHari(opId, tgl) {
