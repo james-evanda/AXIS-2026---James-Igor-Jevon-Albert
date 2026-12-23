@@ -61,6 +61,7 @@ function absensiPartnerPada(data, sesi, tanggal) {
 
 function absensiKontrakPada(data, cakupan, tanggal) {
   var hasil = [];
+  var resolusi = new Set((data.resolusiAbsensi || []).map(function (r) { return r.kunci; }));
   var tugasHari = penugasanKontrakPada(data, tanggal);
   var jadwal = data.jadwal[bulanDari(tanggal)] || {};
   cakupan.kontrak.forEach(function (k) {
@@ -98,7 +99,8 @@ function absensiKontrakPada(data, cakupan, tanggal) {
         lokasi: bukti && bukti.status === 'dalam_radius' && Number.isFinite(bukti.jarakMeter) ?
           { pos: absen.pos, jarakMeter: bukti.jarakMeter, akurasiMeter: bukti.akurasiMeter } : null,
         verifikasi: keputusan ? keputusan.status : absen && !orang ? 'menunggu' : verifikasi,
-        keputusan: keputusan || null, dapatDitinjau: !!absen
+        keputusan: keputusan || null, diselesaikanInternal: !!keputusan && resolusi.has(kunciKeputusanAbsensi(keputusan)),
+        dapatDitinjau: !!absen
       });
     });
   });
@@ -259,14 +261,14 @@ function laporanTidakSesuai(d) {
 function absensiPerluTinjauPartner(data, sesi, tanggalAcuan) {
   var scope = cakupanPartner(data, sesi);
   if (!scope.perusahaan) return [];
-  var tanggal = new Set((data.verifikasiAbsensiPartner || []).filter(function (v) {
+  var tanggal = new Set(keputusanAbsensiBelumSelesai(data).filter(function (v) {
     return v.partnerId === scope.perusahaan.id && v.status === 'tinjau' && v.tanggal <= tanggalAcuan;
   }).map(function (v) { return v.tanggal; }));
   var hasil = [];
   Array.from(tanggal).sort().forEach(function (tgl) {
     var jumlah = new Map();
     absensiKontrakPada(data, scope, tgl).forEach(function (r) {
-      if (!r.keputusan || r.keputusan.status !== 'tinjau') return;
+      if (!r.keputusan || r.keputusan.status !== 'tinjau' || r.diselesaikanInternal) return;
       jumlah.set(r.kontrakId, (jumlah.get(r.kontrakId) || 0) + 1);
     });
     scope.kontrak.forEach(function (k) {

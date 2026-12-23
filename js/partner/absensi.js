@@ -62,7 +62,8 @@ function pasangAbsensiPartner(sesi) {
       return [aman(r.nama + ' · ' + r.opId), aman(r.posisi || 'Belum tercatat'), aman(r.proyek), aman(r.shift), aman(r.jam || '—'),
         aman(r.status === 'tercatat' ? 'Tercatat di laporan' : r.status === 'belum' ? 'Belum ada absen' : labelStatus(r.status)),
         buktiAbsensiPartnerHTML(r.lokasi),
-        aman(LABEL_VERIFIKASI_ABSENSI_PARTNER[r.verifikasi]) + (r.keputusan ? '<br><small>Keputusan absensi</small>' : ''),
+        aman(LABEL_VERIFIKASI_ABSENSI_PARTNER[r.verifikasi]) +
+          (r.diselesaikanInternal ? '<br><small>Ditangani internal</small>' : r.keputusan ? '<br><small>Keputusan absensi</small>' : ''),
         r.dapatDitinjau ? '<button type="button" class="tombol tautan" data-verifikasi-absensi="' + i + '">Tinjau<span class="sembunyi"> ' + aman(r.nama) + '</span></button>' : '—'];
     }), 'Tidak ada catatan kehadiran yang cocok.');
     var tabelHasil = wadah.querySelector('table');

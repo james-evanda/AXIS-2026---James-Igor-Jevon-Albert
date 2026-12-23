@@ -83,10 +83,6 @@ function keputusanPartnerUntukAbsen(data, absen) {
   });
 }
 
-function kunciKeputusanAbsensi(v) {
-  return JSON.stringify([v.partnerId, v.kontrakId, v.opId, v.tanggal, v.jamAbsen, v.revisi]);
-}
-
 function simpanResolusiAbsensi(kunci, hasil, catatan) {
   return simpanAtomik(function (data) {
     var sesi = ambilSesi();
@@ -94,18 +90,13 @@ function simpanResolusiAbsensi(kunci, hasil, catatan) {
     if (!akun || akun.id !== sesi.id) throw galatPengguna('Sesi Admin atau Manajemen diperlukan.');
     var v = (data.verifikasiAbsensiPartner || []).find(function (x) { return kunciKeputusanAbsensi(x) === kunci; });
     if (!v || !['ditolak', 'tinjau'].includes(v.status)) throw galatPengguna('Keputusan ini tidak memerlukan penyelesaian.');
-    var absen = data.absen.find(function (a) { return a.opId === v.opId && a.tanggal === v.tanggal && a.jam === v.jamAbsen; });
-    var terbaru = absen && keputusanPartnerUntukAbsen(data, absen).filter(function (x) {
-      return x.kontrakId === v.kontrakId && x.partnerId === v.partnerId;
-    }).at(-1);
-    var daftar = data.resolusiAbsensi || [];
-    if (terbaru !== v || daftar.some(function (r) { return r.kunci === kunci; })) throw galatPengguna('Keputusan sudah berubah atau telah diselesaikan.');
+    if (!keputusanAbsensiBelumSelesai(data).includes(v)) throw galatPengguna('Keputusan sudah berubah atau telah diselesaikan.');
     catatan = typeof catatan === 'string' ? catatan.trim() : '';
     if (!['absen_dikonfirmasi', 'selisih_dikonfirmasi'].includes(hasil) || catatan.length < 5 || catatan.length > 300) {
       throw galatPengguna('Pilih hasil peninjauan dan isi catatan 5–300 karakter.');
     }
     var resolusi = { kunci: kunci, hasil: hasil, catatan: catatan, oleh: akun.id, peran: sesi.peran, waktu: Date.now() };
-    data.resolusiAbsensi = daftar.concat(resolusi);
+    data.resolusiAbsensi = (data.resolusiAbsensi || []).concat(resolusi);
     catat(akun.nama, sesi.peran, 'Menyelesaikan selisih absensi ' + v.opId + ' · ' + v.tanggal + ' (' + v.kontrakId + '): ' + catatan);
     return resolusi;
   });
@@ -129,7 +120,7 @@ function rincianKeputusanPartner(data, absen) {
   }).join('');
 }
 
-function rincianLokasiAbsensi(absen, data) {
+function rincianLokasiAbsensi(absen, data, buka) {
   var bukti = absen.buktiLokasi;
   var lengkap = bukti && bukti.status === 'dalam_radius' && typeof bukti.lokasiId === 'string' && bukti.lokasiId &&
     koordinatAbsensiValid(bukti) && Number.isFinite(bukti.radiusMeter) && bukti.radiusMeter > 0 &&
@@ -146,12 +137,12 @@ function rincianLokasiAbsensi(absen, data) {
       '<dt>Waktu pengambilan lokasi</dt><dd><time datetime="' + new Date(bukti.waktu).toISOString() + '">' +
       aman(waktu(bukti.waktu)) + '</time></dd>';
   }
-  return '<details class="rincianlokasiabsensi"><summary>' + aman(tglLengkap(absen.tanggal) + ' · ' + absen.jam) + ' ' +
+  return '<details class="rincianlokasiabsensi"' + (buka ? ' open' : '') + '><summary>' + aman(tglLengkap(absen.tanggal) + ' · ' + absen.jam) + ' ' +
     (lengkap ? pill('berjalan', 'Bukti lokasi tercatat') : pill('nonaktif', 'Tanpa bukti lokasi')) +
     '</summary><dl>' + rincian + rincianKeputusanPartner(data, absen) + '</dl></details>';
 }
 
-function bukaRincianAbsensi(opId, bulan) {
+function bukaRincianAbsensi(opId, bulan, tanggal) {
   var op = cariOperator(opId);
   if (!op) return;
   var d = ambilData();
@@ -160,15 +151,15 @@ function bukaRincianAbsensi(opId, bulan) {
   }).sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
   var isi = '<p class="petunjuk">' + aman(namaBulan(bulan)) + '</p><p class="teksbantu">' +
     aman(labelPosisiKerja(profilPosisiKerja(op, d))) + '</p>' +
-    (catatan.length ? catatan.map(function (a) { return rincianLokasiAbsensi(a, d); }).join('') : '<p class="kosong">Belum ada catatan absen pada bulan ini.</p>');
+    (catatan.length ? catatan.map(function (a) { return rincianLokasiAbsensi(a, d, a.tanggal === tanggal); }).join('') : '<p class="kosong">Belum ada catatan absen pada bulan ini.</p>');
   bukaModal('Rincian absensi · ' + op.nama, isi);
   if (isi.includes('data-resolusi-absensi=')) el('modal').addEventListener('click', function (e) {
     var tombol = e.target.closest('[data-resolusi-absensi]');
-    if (tombol) bukaResolusiAbsensi(tombol.dataset.resolusiAbsensi, opId, bulan);
+    if (tombol) bukaResolusiAbsensi(tombol.dataset.resolusiAbsensi, opId, bulan, tanggal);
   });
 }
 
-function bukaResolusiAbsensi(kunci, opId, bulan) {
+function bukaResolusiAbsensi(kunci, opId, bulan, tanggal) {
   bukaModal('Catat resolusi internal', '<form id="formresolusiabsensi" class="tumpuk">' +
     '<div class="isian"><label for="hasilresolusiabsensi">Hasil peninjauan</label><select id="hasilresolusiabsensi" name="hasil" required>' +
     '<option value="">Pilih hasil</option><option value="absen_dikonfirmasi">Absensi dikonfirmasi</option>' +
@@ -176,13 +167,15 @@ function bukaResolusiAbsensi(kunci, opId, bulan) {
     '<div class="isian"><label for="catatanresolusiabsensi">Catatan peninjauan</label><textarea id="catatanresolusiabsensi" name="catatan" rows="3" minlength="5" maxlength="300" required></textarea></div></form>',
     '<button class="tombol kedua" type="button" id="kembalikerincianabsensi">Kembali</button>' +
     '<button class="tombol utama" type="submit" form="formresolusiabsensi">Simpan resolusi</button>');
-  el('kembalikerincianabsensi').addEventListener('click', function () { bukaRincianAbsensi(opId, bulan); });
+  el('kembalikerincianabsensi').addEventListener('click', function () { bukaRincianAbsensi(opId, bulan, tanggal); });
   var form = el('formresolusiabsensi');
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    try { simpanResolusiAbsensi(kunci, form.elements.hasil.value, form.elements.catatan.value); }
+    var resolusi;
+    try { resolusi = simpanResolusiAbsensi(kunci, form.elements.hasil.value, form.elements.catatan.value); }
     catch (err) { kabari(err.message, 'gagal'); return; }
-    bukaRincianAbsensi(opId, bulan);
+    pasangAtasKantor(resolusi.peran, 'absensi');
+    bukaRincianAbsensi(opId, bulan, tanggal);
     kabari('Resolusi internal disimpan.');
   });
 }

@@ -53,6 +53,17 @@ function tampilPersetujuan() {
     return kartuSelisihKontrak(item.laporan, '<a class="tombol kedua" href="kontrak.html?laporan=' +
       encodeURIComponent(item.recordId) + '">Lihat laporan</a>');
   }).join('');
+  var absensi = antrian.filter(function (item) { return item.jenis === 'selisih-absensi'; });
+  el('bagianpersetujuanabsensi').hidden = absensi.length === 0;
+  el('daftarpersetujuanabsensi').innerHTML = absensi.map(function (item) {
+    var v = item.keputusan, op = data.operator.find(function (o) { return o.id === v.opId; });
+    return kartuAntrian({
+      warna: 'merah', kategori: v.status === 'ditolak' ? 'Absensi ditolak Partner' : 'Absensi perlu ditinjau',
+      judul: aman(op ? op.nama + ' · ' + op.id : v.opId),
+      detail: item.proyek + ' · ' + tglLengkap(v.tanggal) + ' · ' + v.jamAbsen + (v.catatan ? ' · ' + v.catatan : ''),
+      tombol: '<a class="tombol utama" href="' + tautanSelisihAbsensi(item) + '">Tinjau absensi</a>'
+    });
+  }).join('');
   tampilPersetujuanGaji();
 }
 

@@ -356,6 +356,53 @@ test('tindak lanjut absensi Partner dikelompokkan per proyek dan tanggal, lalu h
   assert.deepEqual(daftar(), []);
 });
 
+test('selisih absensi masuk antrian Manajemen dan resolusi internal menutup tindak lanjut Partner', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/absensi.js'), 'utf8'), c);
+  const pos = d.kontrak.find(k => k.id === T).lokasi;
+  d.laporanHarian = [];
+  d.penugasanKontrak = [{ kontrakId: T, opId: 'OP001', unitId: 'EXC-01', mulai: HARI, sampai: HARI }];
+  d.absen = [{ opId: 'OP001', tanggal: HARI, jam: '07:00', status: 'hadir', pos }];
+  e.state.raw = JSON.stringify(d);
+  const partner = { id: 'PTN01', peran: 'partner' };
+  const kunci = { kontrakId: T, opId: 'OP001', tanggal: HARI, jamAbsen: '07:00' };
+  const tugas = () => c.hitungAntrianManajemen(e.data()).filter(item => item.jenis === 'selisih-absensi');
+  const tindakLanjut = () => c.absensiPerluTinjauPartner(e.data(), partner, HARI);
+  const notifikasi = () => c.daftarNotif('manajemen').filter(n => n.kode && n.kode.startsWith('selisih-absensi:'));
+  e.login(partner.id, partner.peran);
+  const pertama = c.putuskanAbsensiPartner({ ...kunci, revisi: 0 }, 'tinjau', 'Perlu konfirmasi');
+  assert.equal(pertama.ok, true);
+  assert.equal(tugas().length, 1);
+  assert.equal(tindakLanjut().length, 1);
+  const idTugas = tugas()[0].id;
+  const kedua = c.putuskanAbsensiPartner({ ...kunci, revisi: 1 }, 'tinjau', 'Perlu bukti tambahan');
+  assert.equal(kedua.ok, true);
+  assert.deepEqual(Array.from(tugas(), item => [item.id, item.keputusan.revisi]), [[idTugas, 2]]);
+  assert.equal(notifikasi().length, 1);
+  assert.equal(new URL(notifikasi()[0].link, 'https://example.test/').searchParams.get('tinjau'),
+    c.kunciKeputusanAbsensi(kedua.keputusan));
+  assert.equal(c.absensiPerluTinjauPartner(e.data(), { ...partner, id: 'PTN02' }, HARI).length, 0);
+
+  e.login('MGR01', 'manajemen');
+  const sebelum = e.data();
+  assert.throws(() => c.simpanResolusiAbsensi(c.kunciKeputusanAbsensi(pertama.keputusan),
+    'absen_dikonfirmasi', 'Supervisor mengonfirmasi absen'), /sudah berubah/);
+  c.simpanResolusiAbsensi(c.kunciKeputusanAbsensi(kedua.keputusan), 'absen_dikonfirmasi', 'Supervisor mengonfirmasi absen');
+  const selesai = e.data();
+  assert.equal(tugas().length, 0);
+  assert.equal(tindakLanjut().length, 0);
+  assert.equal(notifikasi().length, 0);
+  assert.deepEqual(selesai.absen, sebelum.absen);
+  assert.deepEqual(selesai.verifikasiAbsensiPartner, sebelum.verifikasiAbsensiPartner);
+  assert.deepEqual(selesai.gaji, sebelum.gaji);
+  assert.equal(c.absensiPartnerPada(selesai, partner, HARI)[0].diselesaikanInternal, true);
+
+  e.login(partner.id, partner.peran);
+  assert.equal(c.putuskanAbsensiPartner({ ...kunci, revisi: 2 }, 'ditolak', 'Bukti baru tidak sesuai').ok, true);
+  assert.deepEqual(Array.from(tugas(), item => [item.id, item.status]), [[idTugas, 'ditolak']]);
+  assert.equal(c.absensiPartnerPada(e.data(), partner, HARI)[0].diselesaikanInternal, false);
+});
+
 test('alat Partner menampilkan bukti foto disetujui tanpa dokumen dan biaya internal', () => {
   const e = lingkungan(), c = e.ctx, d = e.data();
   c.wajibPartner = () => null;

@@ -466,6 +466,28 @@ function izinPada(opId, tgl) {
 function absenPada(opId, tgl) {
   return ambilData().absen.find(function (a) { return a.opId === opId && a.tanggal === tgl; }) || null;
 }
+
+function identitasKeputusanAbsensi(v) {
+  return [v.partnerId, v.kontrakId, v.opId, v.tanggal, v.jamAbsen];
+}
+
+function kunciKeputusanAbsensi(v) {
+  return JSON.stringify(identitasKeputusanAbsensi(v).concat(v.revisi));
+}
+
+function keputusanAbsensiBelumSelesai(data) {
+  var terbaru = new Map();
+  (data.verifikasiAbsensiPartner || []).forEach(function (v) {
+    terbaru.set(JSON.stringify(identitasKeputusanAbsensi(v)), v);
+  });
+  if (!terbaru.size) return [];
+  var resolusi = new Set((data.resolusiAbsensi || []).map(function (r) { return r.kunci; }));
+  var kehadiran = new Set(data.absen.map(function (a) { return JSON.stringify([a.opId, a.tanggal, a.jam]); }));
+  return Array.from(terbaru.values()).filter(function (v) {
+    return ['ditolak', 'tinjau'].includes(v.status) && !resolusi.has(kunciKeputusanAbsensi(v)) &&
+      kehadiran.has(JSON.stringify([v.opId, v.tanggal, v.jamAbsen]));
+  });
+}
 // status satu operator di satu hari. dipakai absensi, jadwal, gaji
 function statusHari(opId, tgl) {
   var sel = selJadwal(opId, tgl), iz = izinPada(opId, tgl);

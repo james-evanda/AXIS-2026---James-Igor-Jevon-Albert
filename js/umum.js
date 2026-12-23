@@ -459,6 +459,12 @@ function daftarNotif(peran, antrian) {
       var l = item.laporan;
       hasil.push({ warna: 'merah', judul: l.perusahaan + ' tidak sesuai kontrak', teks: tglPendek(l.tanggal) + '. ' + l.isi, link: 'kontrak.html?laporan=' + encodeURIComponent(l.id), kode: [l.id, l.status, l.revisi].join('|') });
     });
+    antrian.filter(function (item) { return item.jenis === 'selisih-absensi'; }).forEach(function (item) {
+      var v = item.keputusan;
+      hasil.push({ warna: 'merah', judul: v.status === 'ditolak' ? 'Absensi ditolak Partner' : 'Absensi perlu ditinjau',
+        teks: item.proyek + ' · ' + v.opId + ' · ' + tglPendek(v.tanggal),
+        link: tautanSelisihAbsensi(item), kode: 'selisih-absensi:' + kunciKeputusanAbsensi(v) });
+    });
     d.gaji.filter(function (x) { return x.status === 'diajukan'; }).forEach(function (g) { hasil.push({ warna: 'kuning', judul: 'Gaji ' + namaBulan(g.bulan) + ' diajukan', teks: rupiah(g.total), link: 'persetujuan.html' }); });
     d.kerusakan.filter(function (x) { return x.status === 'diteruskan' || x.status === 'verifikasi'; }).forEach(function (k) { hasil.push({ warna: k.status === 'diteruskan' ? 'merah' : 'ungu', judul: k.unitId + ' · ' + labelStatus(k.status), teks: k.temuan[0].item, link: 'kerusakan.html' }); });
     antrian.filter(function (item) { return item.jenis === 'kontrak'; }).forEach(function (item) {

@@ -108,7 +108,19 @@ function hitungAntrianManajemen(data) {
       daftar.push(item);
     });
   }
+  keputusanAbsensiBelumSelesai(data).forEach(function (v) {
+    var k = (data.kontrak || []).find(function (x) { return x.id === v.kontrakId && x.partnerId === v.partnerId; });
+    if (!k || v.tanggal > hariIni() || !kontrakJalan(k, v.tanggal)) return;
+    var item = itemAntrian('selisih-absensi', JSON.stringify(identitasKeputusanAbsensi(v)), v.status, 'tinjau', 4, v.tanggal, v.waktu);
+    item.keputusan = v;
+    item.proyek = k.proyek;
+    daftar.push(item);
+  });
   return urutkanAntrian(daftar);
+}
+
+function tautanSelisihAbsensi(item) {
+  return 'absensi.html?tinjau=' + encodeURIComponent(kunciKeputusanAbsensi(item.keputusan));
 }
 
 // Satu pemasangan per halaman kantor. Halaman fitur hanya memperbarui badge;
