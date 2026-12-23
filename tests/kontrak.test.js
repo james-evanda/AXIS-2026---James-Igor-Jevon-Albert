@@ -276,6 +276,28 @@ test('monitor absensi partner menggabungkan bukti pos, shift, dan keputusan yang
   assert.equal(c.absensiPartnerPada(d, { id: 'PTN01', peran: 'partner' }, HARI)[0].lokasi, null);
 });
 
+test('keputusan absensi Partner disimpan terpisah dan hanya bisa dibuat untuk perusahaannya', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  d.penugasanKontrak = [{ kontrakId: T, opId: 'OP001', mulai: HARI, sampai: HARI, lokasiId: 'POS-B' }];
+  d.absen = [{ opId: 'OP001', tanggal: HARI, jam: '07:30', status: 'terlambat', pos: d.kontrak.find(k => k.id === T).lokasi }];
+  d.laporanHarian = [];
+  e.state.raw = JSON.stringify(d);
+  const kunci = { kontrakId: T, opId: 'OP001', tanggal: HARI, jamAbsen: '07:30', revisi: 0 };
+  e.login('PTN02', 'partner');
+  assert.equal(c.putuskanAbsensiPartner(kunci, 'disetujui', '').ok, false);
+  e.login('PTN01', 'partner');
+  assert.equal(c.putuskanAbsensiPartner(kunci, 'ditolak', '').ok, false);
+  assert.equal(c.putuskanAbsensiPartner(kunci, 'tinjau', 'Perlu konfirmasi').ok, true);
+  assert.equal(c.putuskanAbsensiPartner(kunci, 'disetujui', '').ok, false);
+  assert.equal(c.putuskanAbsensiPartner({ ...kunci, revisi: 1 }, 'ditolak', 'Tidak berada di area kerja').ok, true);
+  const hasil = e.data();
+  assert.deepEqual(hasil.absen, d.absen);
+  assert.deepEqual(hasil.laporanHarian, d.laporanHarian);
+  assert.deepEqual(hasil.verifikasiAbsensiPartner.map(v => v.status), ['tinjau', 'ditolak']);
+  assert.equal(hasil.verifikasiAbsensiPartner[1].oleh, 'PTN01');
+  assert.equal(c.absensiPartnerPada(hasil, e.state.sesi, HARI)[0].verifikasi, 'ditolak');
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];

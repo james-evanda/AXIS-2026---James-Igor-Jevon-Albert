@@ -47,6 +47,81 @@ function cakupanPartner(data, sesi) {
   };
 }
 
+function absensiPartnerPada(data, sesi, tanggal) {
+  var cakupan = cakupanPartner(data, sesi), hasil = [];
+  var tugasHari = penugasanKontrakPada(data, tanggal);
+  var jadwal = data.jadwal[bulanDari(tanggal)] || {};
+  cakupan.kontrak.forEach(function (k) {
+    var tugas = tugasHari.filter(function (p) { return p.kontrakId === k.id; });
+    var laporan = cakupan.laporan.find(function (l) { return l.kontrakId === k.id && l.tanggal === tanggal; });
+    var dilaporkan = laporan ? laporan.orang : [];
+    var id = new Set(tugas.map(function (p) { return p.opId; }));
+    dilaporkan.forEach(function (o) { id.add(o.opId); });
+    id.forEach(function (opId) {
+      var penugasan = tugasHari.find(function (p) { return p.opId === opId; });
+      if (penugasan && penugasan.kontrakId !== k.id) return;
+      var op = data.operator.find(function (o) { return o.id === opId; });
+      if (!op) return;
+      var orang = dilaporkan.find(function (o) { return o.opId === opId; });
+      var lokasi = lokasiKontrak(data, k.lokasi, penugasan ? penugasan.lokasiId : k.lokasiId);
+      var absen = data.absen.find(function (a) {
+        if (a.opId !== opId || a.tanggal !== tanggal || (orang && a.jam !== orang.jam)) return false;
+        if (a.buktiLokasi && a.buktiLokasi.lokasiId) return lokasi && a.buktiLokasi.lokasiId === lokasi.id;
+        var lama = lokasiKontrak(data, a.pos);
+        return a.pos === k.lokasi || (lama && lokasi && lama.id === lokasi.id);
+      });
+      var bukti = absen && absen.buktiLokasi;
+      var sel = (jadwal[opId] || {})[tanggal];
+      var verifikasi = !orang ? 'belum' : laporan.status === 'ditolak' ? (orang.cek === 'tidak' ? 'ditolak' : 'tinjau') : laporan.status;
+      var profil = profilPosisiKerja(op, data);
+      var keputusan = (data.verifikasiAbsensiPartner || []).filter(function (v) {
+        return v.kontrakId === k.id && v.opId === opId && v.tanggal === tanggal && absen && v.jamAbsen === absen.jam &&
+          v.partnerId === cakupan.perusahaan.id;
+      }).at(-1);
+      hasil.push({
+        opId: opId, nama: op.nama, posisi: profil.posisi && profil.posisi.nama,
+        kontrakId: k.id, proyek: k.proyek, shift: sel === 'C' ? 'Cadangan' : sel === 'L' ? 'Libur' : apakahKerja(sel) ? 'Shift kerja' : 'Tidak dijadwalkan',
+        jam: absen ? absen.jam : orang && orang.jam,
+        status: absen ? absen.status : orang ? 'tercatat' : 'belum',
+        lokasi: bukti && bukti.status === 'dalam_radius' && Number.isFinite(bukti.jarakMeter) ?
+          { pos: absen.pos, jarakMeter: bukti.jarakMeter, akurasiMeter: bukti.akurasiMeter } : null,
+        verifikasi: keputusan ? keputusan.status : absen && !orang ? 'menunggu' : verifikasi,
+        keputusan: keputusan || null, dapatDitinjau: !!absen
+      });
+    });
+  });
+  return hasil.sort(function (a, b) { return a.nama.localeCompare(b.nama); });
+}
+
+function putuskanAbsensiPartner(kunci, status, catatan) {
+  return simpanKontrakAtomik(function (data) {
+    var sesi = periksaSesi('partner'), scope = cakupanPartner(data, sesi);
+    if (!scope.perusahaan) throw galatPengguna('Sesi Partner tidak aktif.');
+    if (!['disetujui', 'ditolak', 'tinjau'].includes(status)) throw galatPengguna('Keputusan tidak tersedia.');
+    catatan = typeof catatan === 'string' ? catatan.trim() : '';
+    if (catatan.length > 300 || (status === 'ditolak' && catatan.length < 5)) {
+      throw galatPengguna('Alasan penolakan minimal 5 karakter. Catatan maksimal 300 karakter.');
+    }
+    if (typeof kunci.tanggal !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(kunci.tanggal) || kunci.tanggal > hariIni()) {
+      throw galatPengguna('Tanggal kehadiran tidak valid.');
+    }
+    var baris = absensiPartnerPada(data, sesi, kunci.tanggal).find(function (r) {
+      return r.kontrakId === kunci.kontrakId && r.opId === kunci.opId && r.dapatDitinjau && r.jam === kunci.jamAbsen;
+    });
+    if (!baris) throw galatPengguna('Catatan absensi tidak tersedia untuk perusahaan ini.');
+    var revisi = baris.keputusan ? baris.keputusan.revisi : 0;
+    if (kunci.revisi !== revisi) throw galatPengguna('Keputusan sudah berubah. Buka ulang catatan.');
+    var catatanBaru = {
+      partnerId: scope.perusahaan.id, kontrakId: baris.kontrakId, opId: baris.opId, tanggal: kunci.tanggal, jamAbsen: baris.jam,
+      status: status, catatan: catatan, oleh: sesi.id, waktu: Date.now(), revisi: revisi + 1
+    };
+    data.verifikasiAbsensiPartner = (data.verifikasiAbsensiPartner || []).concat(catatanBaru);
+    catat(scope.perusahaan.nama, 'partner', 'Meninjau absensi ' + baris.opId + ' · ' + kunci.tanggal +
+      ' (' + baris.kontrakId + '): ' + status + (catatan ? ' · ' + catatan : ''));
+    return { ok: true, keputusan: catatanBaru };
+  });
+}
+
 // ---------- status dan progres ----------
 function akhirMasaKontrak(k) {
   return k.status === 'dihentikan' && k.terminasi ? tambahHari(k.terminasi.tanggal, -1) : k.sampai;
