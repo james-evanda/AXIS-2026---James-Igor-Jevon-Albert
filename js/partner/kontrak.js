@@ -51,8 +51,7 @@ function kartuKontrakPartner(k, detail, ringkasan) {
     '<p>' + ikon('kalender', 18) + ' ' + masaKontrak(k.mulai, k.sampai) + ' · Sisa ' + angka(p.sisaHari) + ' hari</p>' +
     perpanjanganKontrakPartnerHTML(k) +
     (ringkasan || '') +
-    '<dl><dt>Lingkup layanan</dt><dd>' + aman(detail.lingkup || 'Belum tercatat') +
-    '</dd><dt>Kontak penanggung jawab</dt><dd>' + aman(detail.manajer || 'Belum ditetapkan') + '</dd></dl>' +
+    rincianHTML([['Lingkup layanan', aman(detail.lingkup || 'Belum tercatat')], ['Kontak penanggung jawab', aman(detail.manajer || 'Belum ditetapkan')]]) +
     '<details><summary>Lihat penugasan sumber daya</summary>' +
     tabel([['Operator'], ['Unit'], ['Periode']], detail.penugasan.map(function (t) {
       return [aman(t.nama), aman(t.unitId), masaKontrak(t.mulai, t.sampai)];
