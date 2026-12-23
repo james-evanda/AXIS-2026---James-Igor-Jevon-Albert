@@ -18,9 +18,10 @@ if (sesi) {
 
 function tampilkanKontrakPartner() {
   var daftar = kontrakPartner(sesi.id);
-  var data = dataKontrak();
+  var data = dataKontrak(), hari = hariIni();
   el('daftarkontrak').innerHTML = daftar.length ? daftar.map(function (k) {
-    return kartuKontrakPartner(k, detailKontrakPartner(data, sesi, k.id));
+    return kartuKontrakPartner(k, detailKontrakPartner(data, sesi, k.id),
+      ringkasanOperasionalKontrakHTML(ringkasanOperasionalKontrak(data, sesi, k.id, hari), hari));
   }).join('') : '<p class="kartu kosong">Belum ada kontrak yang disetujui untuk perusahaanmu.</p>';
 }
 
@@ -40,7 +41,7 @@ function detailKontrakPartner(data, sesi, id) {
   return { nomor: k.nomor || k.id, lingkup: k.lingkupLayanan, manajer: k.manajerId === manajer.id ? manajer.nama : null, penugasan: penugasan };
 }
 
-function kartuKontrakPartner(k, detail) {
+function kartuKontrakPartner(k, detail, ringkasan) {
   var p = progresKontrak(k), st = statusKontrak(k), idJudul = 'judul' + k.id;
   return '<article class="kartu" aria-labelledby="' + idJudul + '">' +
     '<div class="kepalakartu"><div><h2 id="' + idJudul + '" tabindex="-1">' + aman(k.proyek) + '</h2><p class="teksbantu"><span class="mono">' + aman(detail.nomor) + '</span> · ' + aman(k.lokasi) + '</p></div>' + pillKontrak(k) + '</div>' +
@@ -49,6 +50,7 @@ function kartuKontrakPartner(k, detail) {
     (st === 'segera' ? '<div class="catatan kuning">' + ikon('awas', 18) + '<p>Kerja sama berakhir ' + tglLengkap(k.sampai) + ', sisa ' + p.sisaHari + ' hari.</p></div>' : '') +
     '<p>' + ikon('kalender', 18) + ' ' + masaKontrak(k.mulai, k.sampai) + ' · Sisa ' + angka(p.sisaHari) + ' hari</p>' +
     perpanjanganKontrakPartnerHTML(k) +
+    (ringkasan || '') +
     '<dl><dt>Lingkup layanan</dt><dd>' + aman(detail.lingkup || 'Belum tercatat') +
     '</dd><dt>Kontak penanggung jawab</dt><dd>' + aman(detail.manajer || 'Belum ditetapkan') + '</dd></dl>' +
     '<details><summary>Lihat penugasan sumber daya</summary>' +

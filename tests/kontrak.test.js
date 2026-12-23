@@ -251,6 +251,44 @@ test('ringkasan partner hanya memakai kontrak, kehadiran, penugasan dan pemeliha
   assert.deepEqual(Array.from(r.kerusakan, x => ({ ...x })), [{ id: 'R1', unitId: 'EXC-01', tanggal: HARI, status: 'selesai' }]);
 });
 
+test('ringkasan operasional menghitung absensi, unit dan pemeliharaan hanya untuk proyek yang boleh diakses', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const k = d.kontrak.find(x => x.id === T);
+  d.penugasanKontrak = ['OP001', 'OP002', 'OP003', 'OP004', 'OP005'].map((opId, i) => ({
+    kontrakId: i === 4 ? Q : T, opId, unitId: 'EXC-0' + (i + 1), mulai: HARI, sampai: HARI
+  }));
+  for (const p of d.penugasanKontrak) d.jadwal['2026-12'][p.opId][HARI] = 'C';
+  d.jadwal['2026-12'].OP004[HARI] = 'L';
+  d.izin = [{ opId: 'OP003', mulai: HARI, sampai: HARI, status: 'disetujui' }];
+  d.absen = [{ opId: 'OP001', tanggal: HARI, jam: '07:00', pos: k.lokasi, status: 'hadir' }];
+  d.laporanHarian = [{ kontrakId: T, tanggal: HARI, status: 'menunggu',
+    orang: [{ opId: 'OP001', jam: '07:00' }], alat: [{ unitId: 'EXC-01' }] }];
+  d.verifikasiAbsensiPartner = [
+    { kontrakId: T, partnerId: 'PTN01', opId: 'OP001', tanggal: HARI, jamAbsen: '07:00', status: 'disetujui' },
+    { kontrakId: T, partnerId: 'PTN02', opId: 'OP001', tanggal: HARI, jamAbsen: '07:00', status: 'ditolak' }
+  ];
+  d.unit.forEach(u => { u.status = u.id === 'EXC-02' ? 'diperbaiki' : 'siap'; });
+  d.kerusakan = [
+    { unitId: 'EXC-01', tanggal: HARI, status: 'selesai', biaya: 12345 },
+    { unitId: 'EXC-02', tanggal: HARI, status: 'perbaikan' },
+    { unitId: 'EXC-05', tanggal: HARI, status: 'selesai' }
+  ];
+  const partner = { id: 'PTN01', peran: 'partner' }, manajer = { id: d.akun.manajemen.id, peran: 'manajemen' };
+  const hasil = c.ringkasanOperasionalKontrak(d, partner, T, HARI);
+  assert.deepEqual({ ...hasil }, {
+    durasi: c.selisihHari(k.mulai, k.sampai) + 1, berjalan: true, operator: 4, cakupanAbsensi: 2,
+    hadir: 1, terverifikasi: 1, selisih: 1, unit: 4, unitSiap: 3, pemeliharaan: 2, pemeliharaanSelesai: 1
+  });
+  assert.deepEqual(c.ringkasanOperasionalKontrak(d, manajer, T, HARI), hasil);
+  assert.equal(c.ringkasanOperasionalKontrak(d, partner, Q, HARI), null);
+  assert.equal(c.ringkasanOperasionalKontrak(d, { ...manajer, id: 'PTN01' }, T, HARI), null);
+  assert.ok(c.ringkasanOperasionalKontrak(d, manajer, Q, HARI));
+  k.status = 'dihentikan';
+  k.terminasi = { tanggal: HARI };
+  assert.deepEqual({ ...c.ringkasanOperasionalKontrak(d, partner, T, HARI) },
+    { durasi: c.selisihHari(k.mulai, HARI), berjalan: false });
+});
+
 test('monitor absensi partner menggabungkan bukti pos, shift, dan keputusan yang sesuai perusahaan', () => {
   const e = lingkungan(), c = e.ctx, d = e.data();
   c.wajibPartner = () => null;

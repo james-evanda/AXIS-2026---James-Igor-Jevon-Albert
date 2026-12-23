@@ -20,6 +20,29 @@ function masaKontrak(mulai, sampai) {
   return tglLengkap(mulai) + ' s.d. ' + tglLengkap(sampai) + ' (' + (selisihHari(mulai, sampai) + 1) + ' hari)';
 }
 
+function ringkasanOperasionalKontrakHTML(r, tanggal) {
+  if (!r) return '';
+  function rasio(jumlah, total) {
+    return total ? Math.round(jumlah / total * 100) + '% (' + angka(jumlah) + ' dari ' + angka(total) + ')' : 'Belum ada data';
+  }
+  var metrik = [['Durasi efektif kontrak', angka(r.durasi) + ' hari']];
+  if (r.berjalan) {
+    metrik.push(
+      ['Kehadiran dari cakupan absensi', rasio(r.hadir, r.cakupanAbsensi)],
+      ['Kehadiran terverifikasi dari catatan hadir', rasio(r.terverifikasi, r.hadir)],
+      ['Ketidaksesuaian absensi', r.cakupanAbsensi ? angka(r.selisih) + ' belum hadir, ditolak, atau perlu ditinjau' : 'Belum ada data'],
+      ['Operator ditugaskan', angka(r.operator) + ' orang'],
+      ['Unit siap dari unit proyek', angka(r.unitSiap) + ' dari ' + angka(r.unit) + ' unit'],
+      ['Pemeliharaan proyek selesai', angka(r.pemeliharaanSelesai) + ' dari ' + angka(r.pemeliharaan) + ' laporan']
+    );
+  }
+  return '<section><h3>Ringkasan operasional</h3><p class="teksbantu">' + tglLengkap(tanggal) +
+    (r.berjalan ? ' · Cakupan absensi mencakup operator yang dijadwalkan bekerja di proyek dan catatan hadir proyek.' :
+      ' · Kontrak tidak berjalan pada tanggal ini.') + '</p><dl>' + metrik.map(function (m) {
+    return '<dt>' + aman(m[0]) + '</dt><dd>' + aman(m[1]) + '</dd>';
+  }).join('') + '</dl></section>';
+}
+
 function rincianMetadataKontrak(k, data) {
   var file = k.dokumenKontrak;
   var tautan = file && typeof file.src === 'string' &&

@@ -58,7 +58,11 @@ function unitTerkaitPartner(data, cakupan, unitId, tanggal) {
 }
 
 function absensiPartnerPada(data, sesi, tanggal) {
-  var cakupan = cakupanPartner(data, sesi), hasil = [];
+  return absensiKontrakPada(data, cakupanPartner(data, sesi), tanggal);
+}
+
+function absensiKontrakPada(data, cakupan, tanggal) {
+  var hasil = [];
   var tugasHari = penugasanKontrakPada(data, tanggal);
   var jadwal = data.jadwal[bulanDari(tanggal)] || {};
   cakupan.kontrak.forEach(function (k) {
@@ -86,7 +90,7 @@ function absensiPartnerPada(data, sesi, tanggal) {
       var profil = profilPosisiKerja(op, data);
       var keputusan = (data.verifikasiAbsensiPartner || []).filter(function (v) {
         return v.kontrakId === k.id && v.opId === opId && v.tanggal === tanggal && absen && v.jamAbsen === absen.jam &&
-          v.partnerId === cakupan.perusahaan.id;
+          v.partnerId === k.partnerId;
       }).at(-1);
       hasil.push({
         opId: opId, nama: op.nama, posisi: profil.posisi && profil.posisi.nama,
@@ -139,6 +143,50 @@ function akhirMasaKontrak(k) {
 
 function kontrakJalan(k, tgl) {
   return (k.status === 'aktif' || k.status === 'dihentikan') && k.mulai <= tgl && tgl <= akhirMasaKontrak(k);
+}
+
+function ringkasanOperasionalKontrak(data, sesi, id, tanggal) {
+  var cakupan;
+  if (sesi && sesi.peran === 'manajemen' && sesi.id === data.akun.manajemen.id) {
+    cakupan = { kontrak: data.kontrak, laporan: data.laporanHarian };
+  } else {
+    cakupan = cakupanPartner(data, sesi);
+  }
+  var k = cakupan.kontrak.find(function (x) { return x.id === id && ['aktif', 'dihentikan'].includes(x.status); });
+  if (!k) return null;
+  var akhir = akhirMasaKontrak(k);
+  var hasil = { durasi: Math.max(0, selisihHari(k.mulai, akhir) + 1), berjalan: kontrakJalan(k, tanggal) };
+  if (!hasil.berjalan) return hasil;
+
+  var proyek = { kontrak: [k], laporan: cakupan.laporan.filter(function (l) { return l.kontrakId === id; }) };
+  var tugas = penugasanKontrakPada(data, tanggal).filter(function (p) { return p.kontrakId === id; });
+  var alat = new Set(tugas.map(function (p) { return p.unitId; }));
+  proyek.laporan.filter(function (l) { return l.tanggal === tanggal; }).forEach(function (l) {
+    l.alat.forEach(function (u) {
+      if (u.cek !== 'tidak' && unitTerkaitPartner(data, proyek, u.unitId, tanggal)) alat.add(u.unitId);
+    });
+  });
+  var unit = data.unit.filter(function (u) { return alat.has(u.id); });
+  var pemeliharaan = (data.kerusakan || []).filter(function (r) {
+    return r.tanggal <= tanggal && kontrakJalan(k, r.tanggal) && unitTerkaitPartner(data, proyek, r.unitId, r.tanggal);
+  });
+  var absen = absensiKontrakPada(data, proyek, tanggal).filter(function (r) {
+    var hadir = r.status !== 'belum';
+    return hadir || (['Shift kerja', 'Cadangan'].includes(r.shift) && !(data.izin || []).some(function (i) {
+      return i.opId === r.opId && i.status === 'disetujui' && i.mulai <= tanggal && tanggal <= i.sampai;
+    }));
+  });
+  return Object.assign(hasil, {
+    operator: new Set(tugas.map(function (p) { return p.opId; })).size,
+    cakupanAbsensi: absen.length,
+    hadir: absen.filter(function (r) { return r.status !== 'belum'; }).length,
+    terverifikasi: absen.filter(function (r) { return r.status !== 'belum' && r.verifikasi === 'disetujui'; }).length,
+    selisih: absen.filter(function (r) { return r.status === 'belum' || ['ditolak', 'tinjau'].includes(r.verifikasi); }).length,
+    unit: unit.length,
+    unitSiap: unit.filter(function (u) { return u.status === 'siap'; }).length,
+    pemeliharaan: pemeliharaan.length,
+    pemeliharaanSelesai: pemeliharaan.filter(function (r) { return r.status === 'selesai'; }).length
+  });
 }
 
 function bisaHentikanKontrak(k) {

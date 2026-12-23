@@ -16,11 +16,13 @@ if (sesi) {
     if (tombol.dataset.editKontrak) { bukaFormKontrak(tombol.dataset.editKontrak); return; }
     if (tombol.dataset.hentikanKontrak) { bukaPenghentianKontrak(tombol.dataset.hentikanKontrak); return; }
     if (tombol.dataset.tugasKontrak) { bukaPenugasanKontrak(tombol.dataset.tugasKontrak); return; }
-    var k = cariKontrak(tombol.dataset.lihatKontrak);
-    if (k) bukaModal(k.nomor + ' · ' + namaPerusahaan(k.partnerId),
+    var hari = hariIni(), d = dataKontrak();
+    var k = d.kontrak.find(function (x) { return x.id === tombol.dataset.lihatKontrak; });
+    if (k) bukaModal(k.nomor + ' · ' + namaPerusahaan(k.partnerId, d),
       '<div class="tumpuk"><p>' + pillKontrak(k) + ' · ' + aman(k.proyek) + '</p><p>' + aman(k.lokasi) + ' · ' +
       masaKontrak(k.mulai, k.sampai) + ' · Sisa ' + progresKontrak(k).sisaHari + ' hari</p>' +
-      rincianMetadataKontrak(k, dataKontrak()) +
+      rincianMetadataKontrak(k, d) +
+      ringkasanOperasionalKontrakHTML(ringkasanOperasionalKontrak(d, ambilSesi(), k.id, hari), hari) +
       rincianPenugasanKontrak(k.id) +
       (k.terminasi ? '<p>Dihentikan ' + aman(tglLengkap(k.terminasi.tanggal)) + ' · ' + aman(k.terminasi.alasan) + '</p>' : '') + '</div>');
   });
