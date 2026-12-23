@@ -1,6 +1,6 @@
 # Deployment statis Vercel
 
-Persiapan micro-edit 8, **15 Desember 2026**. Konfigurasi tersedia; belum ada deployment Vercel yang dibuat atau diuji. Lima blocker penyimpanan pada [UJI-AKHIR.md](UJI-AKHIR.md#blocker-yang-direproduksi) tetap terbuka. Persiapan hosting tidak menutup regresi aplikasi.
+ALBERA disajikan sebagai situs statis. URL hosting yang tercatat adalah [ALBERA di Vercel](https://albera-app.vercel.app). Pemeriksaan Micro-edit 48 mencakup konfigurasi dan aset dari repository. Status akses publik dan revisi yang sedang disajikan perlu dicek pada deployment yang dituju.
 
 ## Konfigurasi proyek
 
@@ -12,37 +12,34 @@ Root proyek adalah folder repository yang berisi `index.html` dan `vercel.json`.
 | Install Command | Kosong (`installCommand: ""`) |
 | Build Command | Kosong (`buildCommand: ""`) |
 | Output Directory | `.` |
-| Clean URLs | `false`; pertahankan ekstensi `.html` |
+| Clean URLs | `false` (ekstensi `.html` dipertahankan) |
 | Trailing Slash | `false` |
 
 Nilai tersebut ditetapkan dalam [vercel.json](../vercel.json), dengan referensi schema resmi. Proyek HTML/CSS/JavaScript ini disajikan langsung. Konfigurasi tidak memakai rewrite SPA, redirect buatan, framework, atau build dependency. Lihat [pengaturan JSON Vercel](https://vercel.com/docs/project-configuration/vercel-json) dan [pengaturan build situs statis](https://vercel.com/docs/builds/configure-a-build#skip-build-step).
 
-[.vercelignore](../.vercelignore) memakai allowlist: `index.html`, direktori `operator/`, `admin/`, `manajemen/`, `css/`, `js/`, serta `vercel.json` dan `LICENSE`. `tests/`, `docs/`, README, dan file kerja lokal tidak termasuk. Jika runtime kelak memakai direktori aset baru, tambahkan direktori itu beserta isinya ke allowlist dan periksa kembali referensi. Pola ini mengikuti [panduan .vercelignore](https://vercel.com/docs/deployments/vercel-ignore#allowlist).
+[.vercelignore](../.vercelignore) mengizinkan `index.html`, direktori `operator/`, `admin/`, `manajemen/`, `partner/`, `css/`, dan `js/`, serta `vercel.json` dan `LICENSE`. Tes, dokumentasi, README, dan file kerja lokal dikecualikan. [Panduan .vercelignore](https://vercel.com/docs/deployments/vercel-ignore)
 
-## Persiapan preview — micro-edit 9
+## Preview deployment
 
-Sebelum menjalankan deployment, konfirmasikan akun/team pemilik dan project Vercel yang dituju, revisi yang akan diuji, serta persetujuan deployment preview. Data tersebut belum ditentukan pada micro-edit 8. Jangan menganggap preview yang berhasil terbit berarti blocker aplikasi sudah selesai.
-
-Dengan Vercel CLI resmi tersedia dan akun sudah masuk, jalankan dari root repository pada tahap preview yang disetujui:
+Untuk membuat preview melalui CLI, masuk ke akun Vercel yang memiliki akses ke proyek, lalu jalankan dari root repository.
 
 ```sh
 vercel link
-vercel deploy --environment=preview
+vercel deploy
 ```
 
-Saat linking, pilih akun/team dan project yang telah disetujui. Periksa pengaturan proyek pada tabel di atas. Perintah `link` menghubungkan direktori lokal ke project; opsi deployment memilih lingkungan preview. Rujukan: [vercel link](https://vercel.com/docs/cli/link), [vercel deploy — environment](https://vercel.com/docs/cli/deploy#environment). Perintah ini disiapkan sebagai instruksi; CLI belum dijalankan atau dipasang dalam micro-edit 8. File `.vercel/` hasil linking sudah diabaikan oleh Git.
-
-Catat URL preview aktual dan revisi Git di `UJI-AKHIR.md`. Publikasi produksi tetap tahap micro-edit 10 setelah hasil preview ditinjau dan deployment produksi disetujui.
+Pilih tim dan proyek yang sesuai saat linking. Catat URL preview dan revisi Git yang diuji. File `.vercel/` hasil linking diabaikan oleh Git. [Vercel link](https://vercel.com/docs/cli/link) · [Vercel deploy](https://vercel.com/docs/cli/deploy)
 
 ## Pemeriksaan preview yang diperlukan
 
-1. Buka `/` pada sesi baru; data demo dan Coba cepat harus tersedia. Uji halaman awal ketiga peran, logout, dan pembatasan peran.
+1. Buka `/` pada sesi baru. Uji Coba cepat, halaman awal, keluar, dan pembatasan akses untuk Operator, Admin, Manajemen, dan Partner.
 2. Buka langsung halaman bertingkat, misalnya `/admin/gaji.html`, setelah masuk dengan peran yang sesuai; reload harus tetap menampilkan halaman tersebut. Sebelum login, aplikasi boleh mengalihkan ke login sesuai guard yang ada.
 3. Ikuti tautan gaji dari antrian; `?bulan=YYYY-MM` harus memilih bulan yang sama setelah reload. Periksa pula query bulan pada Jadwal.
 4. Dari halaman lain, pilih Akun → Lihat tutorial. Pastikan kembali ke halaman awal peran dengan tutorial terbuka; query pemicu kemudian dibersihkan oleh aplikasi.
 5. Periksa HTML, CSS, dan skrip relatif di semua direktori peran, termasuk `js/tutorial.js` dan `css/tutorial.css`. Uji font, foto/dokumen, dan alur utama. Font Google tetap merupakan sumber eksternal.
 6. URL yang tidak ada harus menghasilkan 404, bukan halaman login berstatus 200 akibat fallback SPA. Pastikan `README.md`, `docs/UJI-AKHIR.md`, dan `tests/regresi.test.js` tidak disajikan dari deployment.
 7. Uji origin baru dan dua tab pada origin yang sama. Data lokal tidak berpindah otomatis antara localhost, preview, dan produksi. Catat hasil nyata; jangan memindahkan status pengujian lokal menjadi hasil hosting.
+8. Untuk absensi, gunakan URL HTTPS pada preview atau produksi dan izinkan akses lokasi. Uji posisi di dalam dan di luar radius. Uji dengan data simulasi karena sesi dan lampiran disimpan pada browser.
 
 ## Bukti lokal micro-edit 8
 
