@@ -331,6 +331,31 @@ test('alat Partner menampilkan bukti foto disetujui tanpa dokumen dan biaya inte
   assert.doesNotMatch(JSON.stringify(alat), /invoice|Internal|biaya|MGR01/);
 });
 
+test('rincian kontrak Partner hanya memuat syarat disetujui dan penugasan milik perusahaan', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  c.wajibPartner = () => null;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/partner/kontrak.js'), 'utf8'), c);
+  const k = d.kontrak.find(x => x.id === T);
+  k.nomor = 'UJI-014';
+  k.lingkupLayanan = 'Lingkup disetujui';
+  k.usulan = { lingkupLayanan: 'Usulan internal' };
+  k.dokumenKontrak = { nama: 'internal.pdf' };
+  k.status = 'dihentikan';
+  k.terminasi = { tanggal: '2026-12-23' };
+  d.penugasanKontrak = [
+    { kontrakId: T, opId: 'OP001', unitId: 'EXC-01', mulai: HARI, sampai: '2026-12-24' },
+    { kontrakId: Q, opId: 'OP002', unitId: 'EXC-02', mulai: HARI, sampai: '2026-12-24' }
+  ];
+  const sesi = { id: 'PTN01', peran: 'partner' };
+  const detail = c.detailKontrakPartner(d, sesi, T);
+  assert.equal(detail.nomor, 'UJI-014');
+  assert.equal(detail.lingkup, 'Lingkup disetujui');
+  assert.equal(detail.manajer, d.akun.manajemen.nama);
+  assert.deepEqual(Array.from(detail.penugasan, p => [p.unitId, p.sampai]), [['EXC-01', HARI]]);
+  assert.equal(c.detailKontrakPartner(d, sesi, Q), null);
+  assert.doesNotMatch(JSON.stringify(detail), /internal\.pdf|Usulan internal/);
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];
