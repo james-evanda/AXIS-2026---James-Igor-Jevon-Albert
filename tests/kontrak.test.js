@@ -15,7 +15,7 @@ function lingkungan() {
       setItem(k, v) { if (state.gagal) throw Error('quota'); state.raw = v; }
     }
   });
-  for (const n of ['umum', 'data', 'gaji', 'antrian', 'kontrak']) {
+  for (const n of ['umum', 'data', 'gaji', 'antrian', 'kontrak', 'kebijakan']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', n + '.js'), 'utf8'), ctx, { filename: n });
   }
   ctx.hariIni = () => HARI;
@@ -354,6 +354,28 @@ test('rincian kontrak Partner hanya memuat syarat disetujui dan penugasan milik 
   assert.deepEqual(Array.from(detail.penugasan, p => [p.unitId, p.sampai]), [['EXC-01', HARI]]);
   assert.equal(c.detailKontrakPartner(d, sesi, Q), null);
   assert.doesNotMatch(JSON.stringify(detail), /internal\.pdf|Usulan internal/);
+});
+
+test('batas pengingat kontrak dapat diubah dan kontrak berakhir menolak penugasan baru', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  delete d.kebijakan.peringatanKontrak;
+  const kontrak = d.kontrak.find(k => k.id === Q);
+  assert.equal(c.hariPeringatanKontrak(d), 30);
+  assert.equal(c.statusKontrak(kontrak, d), 'segera');
+  e.state.raw = JSON.stringify(d);
+  e.login('ADM01', 'admin');
+  assert.throws(() => c.simpanPeringatanKontrak(5, 30), /Sesi Manajemen/);
+  e.login('MGR01', 'manajemen');
+  assert.throws(() => c.simpanPeringatanKontrak(366, 30), /0 dan 365/);
+  assert.equal(c.simpanPeringatanKontrak(5, 30).ok, true);
+  assert.equal(c.statusKontrak(kontrak, e.data()), 'aktif');
+  const terbaru = e.data(), habis = terbaru.kontrak.find(k => k.id === Q);
+  habis.sampai = '2026-12-21';
+  e.state.raw = JSON.stringify(terbaru);
+  assert.equal(c.statusKontrak(habis, terbaru), 'berakhir');
+  assert.match(c.notifMasaKontrak(terbaru, [habis])[0].judul, /sudah berakhir/);
+  assert.equal(c.tambahPenugasanKontrak(Q, { opId: 'OP001', unitId: 'EXC-01', mulai: HARI, sampai: HARI }).ok, false);
+  assert.deepEqual(e.data().laporanHarian, d.laporanHarian);
 });
 
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {

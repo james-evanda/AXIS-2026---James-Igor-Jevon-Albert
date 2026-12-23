@@ -22,10 +22,7 @@ function notifPartner(partnerId) {
   var hasil = laporanMenunggu(partnerId).map(function (l) {
     return { warna: 'kuning', judul: 'Laporan ' + tglPendek(l.tanggal) + ' perlu dicek', teks: l.orang.length + ' orang, ' + l.alat.length + ' unit', link: 'persetujuan.html?laporan=' + l.id };
   });
-  kontrakPartner(partnerId).filter(function (k) { return statusKontrak(k) === 'segera'; }).forEach(function (k) {
-    hasil.push({ warna: 'merah', judul: k.id + ' segera berakhir', teks: 'Sampai ' + tglLengkap(k.sampai) + '.', link: 'kontrak.html' });
-  });
-  return hasil;
+  return hasil.concat(notifMasaKontrak(dataKontrak(), kontrakPartner(partnerId)));
 }
 
 function pasangAtasPartner(aktif) {

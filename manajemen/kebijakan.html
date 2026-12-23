@@ -168,6 +168,17 @@
       </div>
       <div id="daftartarifharian"></div>
     </section>
+    <section class="kartu lokasikebijakan" aria-labelledby="judulperingatankontrak">
+      <div class="kepalakartu"><h2 id="judulperingatankontrak">Peringatan kontrak</h2></div>
+      <form class="isikartu formkebijakan" id="formperingatankontrak">
+        <div class="isian">
+          <label for="peringatankontrak">Jendela pengingat kontrak (hari)</label>
+          <input id="peringatankontrak" type="number" min="0" max="365" step="1" required aria-describedby="petunjukperingatankontrak">
+          <p id="petunjukperingatankontrak" class="petunjuk">Peringatan tampil sebelum dan sesudah tanggal berakhir dalam jendela yang sama. Isi 0 agar hanya tampil pada tanggal berakhir.</p>
+        </div>
+        <div><button type="submit" class="tombol utama">Simpan pengingat</button></div>
+      </form>
+    </section>
   </main>
 
   <script src="../js/umum.js"></script>

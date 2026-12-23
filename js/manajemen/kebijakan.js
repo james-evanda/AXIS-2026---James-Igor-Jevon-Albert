@@ -7,6 +7,22 @@ if (sesi) {
   pasangFormLokasiAbsensi();
   pasangFormPersyaratanSertifikasi();
   pasangFormTarifHarian();
+  pasangFormPeringatanKontrak();
+}
+
+function pasangFormPeringatanKontrak() {
+  var input = el('peringatankontrak'), lama = hariPeringatanKontrak(ambilData());
+  input.value = lama;
+  el('formperingatankontrak').addEventListener('submit', function (e) {
+    e.preventDefault();
+    try {
+      var hasil = simpanPeringatanKontrak(input.valueAsNumber, lama);
+      if (!hasil.ok) { kabari(hasil.pesan); return; }
+      lama = hariPeringatanKontrak(ambilData());
+      pasangAtasKantor('manajemen', 'kebijakan');
+      kabari('Peringatan kontrak disimpan.');
+    } catch (err) { kabari(err.message, 'gagal'); }
+  });
 }
 
 function pasangFormTarifHarian() {

@@ -5,7 +5,6 @@
 //   kalau ditolak, Admin perbaiki lalu kirim ulang
 // cocokkan lokasi absensi dengan lokasi kontrak
 
-var BATAS_SEGERA_KONTRAK = 30; // hari sebelum berakhir, mulai diperingatkan
 
 // ---------- baca data ----------
 // data kontrak ditambahkan belakangan, jadi data lama di browser dilengkapi dulu
@@ -146,12 +145,24 @@ function bisaHentikanKontrak(k) {
   return k && k.status === 'aktif' && k.sampai >= hariIni();
 }
 
-function statusKontrak(k) {
+function statusKontrak(k, data) {
   var hari = hariIni();
   if (k.status !== 'aktif') return k.status; // diajukan atau ditolak
   if (hari < k.mulai) return 'belummulai';
   if (hari > k.sampai) return 'berakhir';
-  return selisihHari(hari, k.sampai) <= BATAS_SEGERA_KONTRAK ? 'segera' : 'aktif';
+  return selisihHari(hari, k.sampai) <= hariPeringatanKontrak(data || ambilData()) ? 'segera' : 'aktif';
+}
+
+function notifMasaKontrak(data, kontrak) {
+  var hari = hariIni(), batas = hariPeringatanKontrak(data);
+  return kontrak.filter(function (k) {
+    var status = statusKontrak(k, data);
+    return status === 'segera' || (status === 'berakhir' && selisihHari(k.sampai, hari) <= batas);
+  }).map(function (k) {
+    var lewat = k.sampai < hari;
+    return { warna: lewat ? 'merah' : 'kuning', judul: (k.nomor || k.id) + (lewat ? ' sudah berakhir' : ' segera berakhir'),
+      teks: k.proyek + ' · ' + tglLengkap(k.sampai), link: 'kontrak.html' };
+  });
 }
 
 // bandingkan yang ada di laporan dengan kebutuhan kontrak, per jenis alat

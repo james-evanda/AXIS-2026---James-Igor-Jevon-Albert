@@ -9,6 +9,19 @@ var BATAS_KEBIJAKAN = {
   potonganTelat: { min: 0, maks: 100 }
 };
 
+function simpanPeringatanKontrak(baru, lama) {
+  return simpanAtomik(function (data) {
+    var sesi = ambilSesi(), akun = data.akun.manajemen;
+    if (!sesi || sesi.peran !== 'manajemen' || sesi.id !== akun.id) throw galatPengguna('Sesi Manajemen tidak aktif.');
+    if (!Number.isInteger(baru) || baru < 0 || baru > 365) throw galatPengguna('Isi jumlah hari antara 0 dan 365.');
+    if (hariPeringatanKontrak(data) !== lama) throw galatPengguna('Kebijakan sudah berubah. Muat ulang halaman.');
+    if (baru === lama) return { ok: false, pesan: 'Belum ada yang diubah.' };
+    data.kebijakan.peringatanKontrak = baru;
+    catat(akun.nama, 'manajemen', 'Mengubah peringatan kontrak: ' + lama + ' → ' + baru + ' hari');
+    return { ok: true };
+  });
+}
+
 function simpanTarifHarian(tarif, sebelumnya, idManajemen) {
   return simpanAtomik(function (data) {
     var sesi = ambilSesi(), akun = data.akun.manajemen;

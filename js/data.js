@@ -136,11 +136,17 @@ var KEBIJAKAN_AWAL = {
   jatahIzin: 5,
   jamMasuk: '07:00',
   peringatanSIO: 30,
+  peringatanKontrak: 30,
   upahHarian: 300000,
   pengaliLembur: 1.5,
   potonganTelat: 25,
   sakitDibayar: false
 };
+
+function hariPeringatanKontrak(data) {
+  var hari = data.kebijakan && data.kebijakan.peringatanKontrak;
+  return Number.isInteger(hari) && hari >= 0 && hari <= 365 ? hari : KEBIJAKAN_AWAL.peringatanKontrak;
+}
 
 var LANGKAH_SIO = [
   'Siapkan KTP, SIO lama, surat keterangan sehat, dan pas foto 3x4.',

@@ -445,6 +445,7 @@ function daftarNotif(peran) {
     d.gaji.filter(function (x) { return x.status === 'diajukan'; }).forEach(function (g) { hasil.push({ warna: 'kuning', judul: 'Gaji ' + namaBulan(g.bulan) + ' diajukan', teks: rupiah(g.total), link: 'persetujuan.html' }); });
     d.kerusakan.filter(function (x) { return x.status === 'diteruskan' || x.status === 'verifikasi'; }).forEach(function (k) { hasil.push({ warna: k.status === 'diteruskan' ? 'merah' : 'ungu', judul: k.unitId + ' · ' + labelStatus(k.status), teks: k.temuan[0].item, link: 'kerusakan.html' }); });
     (d.kontrak || []).filter(function (x) { return x.status === 'diajukan' || x.usulan; }).forEach(function (k) { hasil.push({ warna: 'kuning', judul: (k.usulan ? 'Perubahan ' : 'Kontrak baru ') + k.id, teks: 'Menunggu persetujuanmu.', link: 'kontrak.html' }); });
+    hasil = hasil.concat(notifMasaKontrak(d, d.kontrak || []));
   }
   return hasil;
 }
