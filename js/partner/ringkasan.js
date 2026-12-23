@@ -10,15 +10,7 @@ function ringkasanPartnerPada(data, sesi, tanggal) {
     l.orang.forEach(function (o) { if (o.cek !== 'tidak') hadir.add(o.opId); });
   });
   var kerusakan = (data.kerusakan || []).filter(function (r) {
-    if (r.tanggal > tanggal) return false;
-    var tugasanUnit = penugasanKontrakPada(data, r.tanggal).filter(function (p) { return p.unitId === r.unitId; });
-    if (tugasanUnit.length) return tugasanUnit.every(function (p) {
-      return cakupan.kontrak.some(function (k) { return k.id === p.kontrakId; });
-    });
-    var laporanUnit = (data.laporanHarian || []).filter(function (l) {
-      return l.tanggal === r.tanggal && l.alat.some(function (u) { return u.unitId === r.unitId && u.cek !== 'tidak'; });
-    });
-    return laporanUnit.length && laporanUnit.every(function (l) { return cakupan.laporan.includes(l); });
+    return r.tanggal <= tanggal && unitTerkaitPartner(data, cakupan, r.unitId, r.tanggal);
   }).map(function (r) { return { id: r.id, unitId: r.unitId, tanggal: r.tanggal, status: r.status }; });
   return {
     perusahaan: cakupan.perusahaan, kontrak: kontrak, tugas: tugas, hadir: hadir.size,

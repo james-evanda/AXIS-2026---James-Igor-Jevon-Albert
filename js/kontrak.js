@@ -47,6 +47,17 @@ function cakupanPartner(data, sesi) {
   };
 }
 
+function unitTerkaitPartner(data, cakupan, unitId, tanggal) {
+  var tugas = penugasanKontrakPada(data, tanggal).filter(function (p) { return p.unitId === unitId; });
+  if (tugas.length) return tugas.every(function (p) {
+    return cakupan.kontrak.some(function (k) { return k.id === p.kontrakId; });
+  });
+  var laporan = (data.laporanHarian || []).filter(function (l) {
+    return l.tanggal === tanggal && l.alat.some(function (u) { return u.unitId === unitId && u.cek !== 'tidak'; });
+  });
+  return laporan.length > 0 && laporan.every(function (l) { return cakupan.laporan.includes(l); });
+}
+
 function absensiPartnerPada(data, sesi, tanggal) {
   var cakupan = cakupanPartner(data, sesi), hasil = [];
   var tugasHari = penugasanKontrakPada(data, tanggal);

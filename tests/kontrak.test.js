@@ -298,6 +298,39 @@ test('keputusan absensi Partner disimpan terpisah dan hanya bisa dibuat untuk pe
   assert.equal(c.absensiPartnerPada(hasil, e.state.sesi, HARI)[0].verifikasi, 'ditolak');
 });
 
+test('alat Partner menampilkan bukti foto disetujui tanpa dokumen dan biaya internal', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  c.wajibPartner = () => null;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/partner/alat.js'), 'utf8'), c);
+  d.penugasanKontrak = [
+    { kontrakId: T, opId: 'OP001', unitId: 'EXC-01', mulai: HARI, sampai: HARI },
+    { kontrakId: Q, opId: 'OP002', unitId: 'EXC-02', mulai: HARI, sampai: HARI }
+  ];
+  d.laporanKerja = [{ unitId: 'EXC-01', tanggal: HARI, awal: {} }];
+  d.laporanHarian = [
+    { kontrakId: T, tanggal: HARI, alat: [{ unitId: 'EXC-03' }] },
+    { kontrakId: Q, tanggal: HARI, alat: [{ unitId: 'EXC-04' }] }
+  ];
+  const foto = 'data:image/jpeg;base64,AA==';
+  const bukti = { awal: { foto: [foto] }, perbaikan: [
+    { fotoSesudah: ['data:image/jpeg;base64,AQ=='], invoice: { vendor: 'Internal' }, persetujuan: { oleh: 'MGR01' } },
+    { fotoSesudah: ['data:image/jpeg;base64,Ag=='] }
+  ] };
+  d.kerusakan = [
+    { id: 'R1', unitId: 'EXC-01', tanggal: HARI, status: 'selesai', biaya: 500, bukti },
+    { id: 'R2', unitId: 'EXC-01', tanggal: HARI, status: 'verifikasi', bukti },
+    { id: 'R3', unitId: 'EXC-02', tanggal: HARI, status: 'selesai', bukti }
+  ];
+  const alat = c.alatPartnerPada(d, { id: 'PTN01', peran: 'partner' }, HARI);
+  assert.deepEqual(Array.from(alat, u => u.id), ['EXC-01', 'EXC-03']);
+  assert.equal(alat[0].inspeksi, 'Cek awal tercatat');
+  const [selesai, menunggu] = alat[0].laporan;
+  assert.equal(selesai.sebelum[0].src, foto);
+  assert.equal(selesai.sesudah[0].src, 'data:image/jpeg;base64,AQ==');
+  assert.equal(menunggu.sesudah.length, 0);
+  assert.doesNotMatch(JSON.stringify(alat), /invoice|Internal|biaya|MGR01/);
+});
+
 test('perbandingan: selisih orang dan unit disebut, yang ditandai tidak ada tidak dihitung', () => {
   const c = lingkungan().ctx, butuh = [{ jenis: 'EXC', orang: 2, unit: 1 }];
   const orang = [{ jenis: 'EXC', cek: 'ada' }, { jenis: 'EXC', cek: '' }], alat = [{ jenis: 'EXC', cek: 'ada' }];
