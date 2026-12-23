@@ -138,7 +138,7 @@ function rincianLokasiAbsensi(absen, data, buka) {
       aman(waktu(bukti.waktu)) + '</time></dd>';
   }
   return '<details class="rincianlokasiabsensi"' + (buka ? ' open' : '') + '><summary>' + aman(tglLengkap(absen.tanggal) + ' · ' + absen.jam) + ' ' +
-    (lengkap ? pill('berjalan', 'Bukti lokasi tercatat') : pill('nonaktif', 'Tanpa bukti lokasi')) +
+    (lengkap ? pill('berjalan', bukti.simulasi ? 'Lokasi simulasi' : 'Bukti lokasi tercatat') : pill('nonaktif', 'Tanpa bukti lokasi')) +
     '</summary><dl>' + rincian + rincianKeputusanPartner(data, absen) + '</dl></details>';
 }
 
