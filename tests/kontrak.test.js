@@ -550,6 +550,44 @@ test('perpanjangan: kontrak lama berlaku sampai disetujui, laporan lama memakai 
   assert.match(c.ajukanKontrak({ ...c.cariKontrak(Q), sampai: '2027-03-01' }, Q).pesan, new RegExp(BARU));
 });
 
+test('persetujuan perpanjangan menolak operator atau unit yang ditugaskan ulang setelah kontrak dipersingkat', () => {
+  for (const sumberDaya of [{ opId: 'OP001', unitId: 'EXC-02' }, { opId: 'OP002', unitId: 'EXC-01' }]) {
+    const e = lingkungan(), c = e.ctx;
+    const akhirAwal = c.cariKontrak(T).sampai;
+    const tanggalBentrok = '2026-12-24';
+    e.login('MGR01', 'manajemen');
+    assert.equal(c.tambahPenugasanKontrak(T, {
+      opId: 'OP001', unitId: 'EXC-01', mulai: HARI, sampai: tanggalBentrok
+    }).ok, true);
+    assert.equal(c.ajukanKontrak({ ...c.cariKontrak(T), sampai: HARI }, T).ok, true);
+    assert.equal(c.putuskanKontrak(T, true, '', c.cariKontrak(T).usulan.diajukan).ok, true);
+
+    e.login('PTN01', 'partner');
+    assert.equal(c.ajukanPerpanjanganPartner(T, akhirAwal, 'Pekerjaan masih berlangsung').ok, true);
+    const versi = c.cariKontrak(T).usulan.diajukan;
+    e.login('MGR01', 'manajemen');
+    assert.equal(c.tambahPenugasanKontrak(Q, {
+      ...sumberDaya, mulai: tanggalBentrok, sampai: tanggalBentrok
+    }).ok, true);
+    const sebelum = e.state.raw;
+    const hasil = c.putuskanKontrak(T, true, '', versi);
+    assert.equal(hasil.ok, false);
+    assert.match(hasil.pesan, /bertumpang tindih dengan KTR-2026-015/);
+    assert.equal(e.state.raw, sebelum);
+    assert.equal(c.cariKontrak(T).sampai, HARI);
+    assert.equal(c.cariKontrak(T).usulan.diajukan, versi);
+    assert.deepEqual(Array.from(c.penugasanKontrakPada(e.data(), tanggalBentrok), p => p.kontrakId), [Q]);
+
+    assert.equal(c.putuskanKontrak(T, false, 'Penugasan bertumpang tindih', versi).ok, true);
+    e.login('PTN01', 'partner');
+    const akhirTanpaBentrok = '2026-12-23';
+    assert.equal(c.ajukanPerpanjanganPartner(T, akhirTanpaBentrok, 'Selesaikan pekerjaan sebelum penugasan lain').ok, true);
+    e.login('MGR01', 'manajemen');
+    assert.equal(c.putuskanKontrak(T, true, '', c.cariKontrak(T).usulan.diajukan).ok, true);
+    assert.deepEqual(Array.from(c.penugasanKontrakPada(e.data(), akhirTanpaBentrok), p => p.kontrakId), [T]);
+  }
+});
+
 test('Partner meminta perpanjangan untuk perusahaan sendiri dan Manajemen mencatat setiap keputusan', () => {
   const e = lingkungan(), c = e.ctx, awal = c.cariKontrak(T);
   const alasan = 'Pekerjaan masih berlangsung';
