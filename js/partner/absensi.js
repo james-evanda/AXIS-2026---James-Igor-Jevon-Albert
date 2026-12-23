@@ -18,14 +18,15 @@ function bukaVerifikasiAbsensiPartner(baris, tanggal, selesai) {
     '<div class="isian"><label for="keputusanabsensipartner">Keputusan</label><select id="keputusanabsensipartner" name="status" required>' +
     opsiPosisiKerja(['disetujui', 'ditolak', 'tinjau'].map(function (id) { return { id: id, nama: LABEL_VERIFIKASI_ABSENSI_PARTNER[id] }; }), 'Pilih keputusan') +
     '</select></div><div class="isian"><label for="catatanabsensipartner">Catatan (wajib jika ditolak)</label>' +
-    '<textarea id="catatanabsensipartner" name="catatan" maxlength="300" rows="3"></textarea></div></form>',
+    '<textarea id="catatanabsensipartner" name="catatan" maxlength="300" rows="3" aria-describedby="gagalverifikasiabsensi"></textarea></div>' +
+    '<p id="gagalverifikasiabsensi" class="pesansalah" role="alert"></p></form>',
     '<button type="submit" class="tombol utama" form="formverifikasiabsensipartner">Simpan keputusan</button>');
   var form = el('formverifikasiabsensipartner');
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var hasil = putuskanAbsensiPartner({ kontrakId: baris.kontrakId, opId: baris.opId, tanggal: tanggal,
       jamAbsen: baris.jam, revisi: lama ? lama.revisi : 0 }, form.elements.status.value, form.elements.catatan.value);
-    if (!hasil.ok) { kabari(hasil.pesan, 'gagal'); return; }
+    if (!hasil.ok) { el('gagalverifikasiabsensi').textContent = hasil.pesan; return; }
     tutupModal(true);
     selesai();
     el('tanggalabsensipartner').focus();
@@ -52,20 +53,25 @@ function pasangAbsensiPartner(sesi) {
   function tampil() {
     var aktif = ambilSesi(), kata = cari.value.trim().toLowerCase();
     tanggalTampil = tanggal.value;
-    daftar = tanggalTampil && tanggalTampil <= hariIni() && aktif && aktif.id === sesi.id ?
-      absensiPartnerPada(dataKontrak(), aktif, tanggal.value).filter(function (r) {
-        return (!proyek.value || r.kontrakId === proyek.value) && (!status.value || r.verifikasi === status.value) &&
-          (!kata || (r.nama + ' ' + r.opId).toLowerCase().includes(kata));
-      }) : [];
+    var catatan = tanggalTampil && tanggalTampil <= hariIni() && aktif && aktif.id === sesi.id ?
+      absensiPartnerPada(dataKontrak(), aktif, tanggalTampil) : [];
+    daftar = catatan.filter(function (r) {
+      return (!proyek.value || r.kontrakId === proyek.value) && (!status.value || r.verifikasi === status.value) &&
+        (!kata || (r.nama + ' ' + r.opId).toLowerCase().includes(kata));
+    });
+    var kosong = !tanggalTampil || tanggalTampil > hariIni() ? 'Pilih tanggal hari ini atau sebelumnya.' :
+      catatan.length ? 'Tidak ada catatan yang cocok. Coba ubah filter atau kata pencarian.' :
+        'Belum ada catatan kehadiran proyek pada tanggal ini.';
     var wadah = el('hasilabsensipartner');
     wadah.innerHTML = tabel([['Karyawan'], ['Posisi'], ['Proyek'], ['Shift'], ['Waktu'], ['Kehadiran'], ['Bukti lokasi'], ['Verifikasi'], ['Aksi']], daftar.map(function (r, i) {
       return [aman(r.nama + ' · ' + r.opId), aman(r.posisi || 'Belum tercatat'), aman(r.proyek), aman(r.shift), aman(r.jam || '—'),
         aman(r.status === 'tercatat' ? 'Tercatat di laporan' : r.status === 'belum' ? 'Belum ada absen' : labelStatus(r.status)),
-        buktiAbsensiPartnerHTML(r.lokasi),
-        aman(LABEL_VERIFIKASI_ABSENSI_PARTNER[r.verifikasi]) +
-          (r.diselesaikanInternal ? '<br><small>Ditangani internal</small>' : r.keputusan ? '<br><small>Keputusan absensi</small>' : ''),
-        r.dapatDitinjau ? '<button type="button" class="tombol tautan" data-verifikasi-absensi="' + i + '">Tinjau<span class="sembunyi"> ' + aman(r.nama) + '</span></button>' : '—'];
-    }), 'Tidak ada catatan kehadiran yang cocok.');
+        '<span>' + buktiAbsensiPartnerHTML(r.lokasi) + '</span>',
+        '<span>' + aman(LABEL_VERIFIKASI_ABSENSI_PARTNER[r.verifikasi]) +
+          (r.diselesaikanInternal ? '<br><small>Ditangani internal</small>' : r.keputusan ? '<br><small>Keputusan absensi</small>' : '') + '</span>',
+        r.dapatDitinjau ? '<button type="button" class="tombol tautan" aria-haspopup="dialog" data-verifikasi-absensi="' + i +
+          '">Tinjau<span class="sembunyi"> absensi ' + aman(r.nama + ' · ' + r.proyek) + '</span></button>' : '—'];
+    }), kosong);
     var tabelHasil = wadah.querySelector('table');
     if (tabelHasil) tabelHasil.classList.add('bisatumpuk');
     el('jumlahabsensipartner').textContent = angka(daftar.length) + ' catatan';

@@ -51,8 +51,9 @@ function tampilAlatPartner(sesi) {
       '<div class="isikartu tumpuk"><p>' + aman(u.inspeksi) + '</p><h3>Pemeliharaan</h3>' +
       (u.laporan.length ? '<ul class="daftar">' + u.laporan.map(function (l) {
         return '<li><span>' + aman(l.id + ' · ' + tglLengkap(l.tanggal)) + '</span><span>' + pill(l.status) +
-          (l.sebelum.length || l.sesudah.length || l.penggantian.length ? ' <button type="button" class="tombol tautan" data-bukti-alat="' +
-            aman(l.id) + '">Lihat bukti disetujui</button>' : ' <small>Bukti belum tersedia</small>') + '</span></li>';
+          (l.sebelum.length || l.sesudah.length || l.penggantian.length ? ' <button type="button" class="tombol tautan" aria-haspopup="dialog" data-bukti-alat="' +
+            aman(l.id) + '">Lihat bukti disetujui<span class="sembunyi"> · ' + aman(u.id + ' · ' + l.id) + '</span></button>' :
+            ' <small>Bukti belum tersedia</small>') + '</span></li>';
       }).join('') + '</ul>' : '<p class="petunjuk">Tidak ada laporan pemeliharaan.</p>') + '</div></section>';
   }).join('') : '<p class="kartu kosong">Belum ada unit proyek yang ditugaskan atau dilaporkan hari ini.</p>';
   wadah.addEventListener('click', function (e) {
@@ -63,11 +64,11 @@ function tampilAlatPartner(sesi) {
     if (!laporan) return;
     var isi = [['Sebelum perbaikan', laporan.sebelum], ['Sesudah perbaikan', laporan.sesudah], ['Komponen pengganti', laporan.penggantian]].map(function (item) {
       return '<section><h3>' + item[0] + '</h3>' + (item[1].map(function (f) {
-        return '<figure><img class="gambarpenuh" src="' + aman(f.src) + '" alt="' + aman(f.item || item[0]) + '">' +
+        return '<figure><img class="gambarpenuh" src="' + aman(f.src) + '" alt="' + aman(f.item ? item[0] + ' · ' + f.item : item[0]) + '">' +
           (f.item ? '<figcaption>' + aman(f.item) + '</figcaption>' : '') + '</figure>';
       }).join('') || '<p class="petunjuk">Foto belum tersedia.</p>') + '</section>';
     }).join('');
-    bukaModal('Bukti disetujui · ' + laporan.id, '<div class="tumpuk">' + isi + '</div>', '', true);
+    bukaModal('Bukti disetujui · ' + laporan.id, '<div class="tumpuk buktialatpartner">' + isi + '</div>', '', true);
   });
 }
 

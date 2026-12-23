@@ -81,8 +81,9 @@ function perpanjanganKontrakPartnerHTML(k) {
     }).join('') + '</ul></details>' : '') +
     (usulan ? '<p>Perpanjangan sampai ' + tglLengkap(usulan.sampai) + ' menunggu keputusan Manajemen.</p>' : '') +
     (batal && batal.perpanjanganPartner ? '<p>Permintaan perpanjangan sampai ' + tglLengkap(batal.sampai) + ' dibatalkan saat kontrak dihentikan.</p>' : '') +
-    (bisaAjukanPerpanjangan(k) ? '<details><summary>Ajukan perpanjangan</summary><form class="tumpuk" data-perpanjang="' + id + '">' +
+    (bisaAjukanPerpanjangan(k) ? '<details><summary>Ajukan perpanjangan</summary><form class="tumpuk" data-perpanjang="' + id +
+      '" aria-describedby="gagalperpanjang-' + id + '">' +
       '<div class="isian"><label for="sampai-' + id + '">Tanggal berakhir yang diusulkan</label><input id="sampai-' + id + '" name="sampai" type="date" min="' + tambahHari(k.sampai, 1) + '" required></div>' +
       '<div class="isian"><label for="alasan-' + id + '">Alasan perpanjangan</label><textarea id="alasan-' + id + '" name="alasan" rows="2" minlength="5" maxlength="500" required></textarea></div>' +
-      '<p class="pesansalah" role="alert"></p><div><button class="tombol utama" type="submit">Kirim permintaan</button></div></form></details>' : '');
+      '<p class="pesansalah" role="alert" id="gagalperpanjang-' + id + '"></p><div><button class="tombol utama" type="submit">Kirim permintaan</button></div></form></details>' : '');
 }

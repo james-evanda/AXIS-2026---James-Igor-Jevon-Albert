@@ -126,15 +126,22 @@ function bisaDifokuskan(elemen) {
     getComputedStyle(elemen).visibility !== 'hidden';
 }
 function kontrolModal(m) {
-  return Array.from(m.querySelectorAll('button, input:not([type="hidden"]), select, textarea, a[href], [tabindex]')).filter(function (elemen) {
-    return elemen.tabIndex >= 0 && bisaDifokuskan(elemen);
+  return Array.from(m.querySelectorAll('button, input:not([type="hidden"]), select, textarea, a[href], summary, [tabindex]')).filter(function (elemen) {
+    var ringkasan = elemen.tagName === 'SUMMARY' && !elemen.hasAttribute('tabindex') &&
+      elemen.parentElement.querySelector('summary') === elemen;
+    return (elemen.tabIndex >= 0 || ringkasan) && bisaDifokuskan(elemen);
   });
 }
 function bukaModal(judul, isi, tombol, besar) {
+  var modalLama = el('modal'), aktif = document.activeElement;
+  // Saat satu dialog membuka dialog lain, simpan pemicu di halaman.
+  var gantiModal = modalLama && modalLama.contains(aktif);
+  var asal = gantiModal ? fokusSebelum : aktif;
+  var drop = asal && asal.closest('.bungkusdrop');
+  var cadangan = gantiModal ? fokusCadangan : drop ? drop.querySelector('button[aria-controls]') : null;
   tutupModal(true);
-  fokusSebelum = document.activeElement;
-  var drop = fokusSebelum && fokusSebelum.closest('.bungkusdrop');
-  fokusCadangan = drop ? drop.querySelector('button[aria-controls]') : null;
+  fokusSebelum = asal;
+  fokusCadangan = cadangan;
   var m = document.createElement('div');
   m.id = 'modal';
   m.innerHTML = '<div class="latarmodal" onclick="tutupModal()"></div>' +
