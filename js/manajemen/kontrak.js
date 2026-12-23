@@ -126,19 +126,19 @@ function tampilHalamanKontrak() {
   var d = dataKontrak(), antrian = hitungAntrianManajemen(d), menunggu = kontrakMenunggu(d, antrian);
   var beda = antrian.filter(function (item) { return item.jenis === 'selisih-kontrak'; }).map(function (item) { return item.laporan; });
   el('daftarmitra').innerHTML = tabel([['Perusahaan'], ['Industri'], ['Kontak'], ['Status'], ['Aksi']], d.partner.map(function (p) {
-    return [aman(p.perusahaan), aman(p.industri || '—'), aman(p.kontak || '—'), aman(p.statusKemitraan.replace('_', ' ')),
+    return [aman(p.perusahaan), aman(p.industri || '—'), aman(p.kontak || '—'), pill(p.statusKemitraan === 'aktif' ? 'berjalan' : 'nonaktif', p.statusKemitraan[0].toUpperCase() + p.statusKemitraan.slice(1).replace('_', ' ')),
       '<button type="button" class="tombol tautan" data-profil-mitra="' + aman(p.id) + '">Lihat atau ubah profil</button>'];
-  }), 'Belum ada perusahaan partner.');
+  }), 'Belum ada perusahaan partner.').replace('class="tabel"', 'class="tabel bisatumpuk"');
   el('daftarkontrakmanajemen').innerHTML = tabel([['Kontrak'], ['Proyek'], ['Durasi'], ['Sisa'], ['Status'], ['Aksi']], d.kontrak.map(function (k) {
     var id = aman(k.id);
-    return [aman(k.nomor) + '<br>' + aman(namaPerusahaan(k.partnerId, d)), aman(k.proyek + ' · ' + k.lokasi),
+    return ['<span><b class="mono">' + aman(k.nomor) + '</b><br>' + aman(namaPerusahaan(k.partnerId, d)) + '</span>', aman(k.proyek + ' · ' + k.lokasi),
       masaKontrak(k.mulai, k.sampai), angka(progresKontrak(k).sisaHari) + ' hari', pillKontrak(k),
-      '<button type="button" class="tombol tautan" data-lihat-kontrak="' + id + '">Lihat</button>' +
+      '<div class="aksitabel"><button type="button" class="tombol tautan" data-lihat-kontrak="' + id + '">Lihat</button>' +
       (k.usulan || !['aktif', 'ditolak', 'draf'].includes(k.status) || statusKontrak(k) === 'berakhir' ? '' :
         ' <button type="button" class="tombol tautan" data-edit-kontrak="' + id + '">Ubah</button>') +
       (bisaHentikanKontrak(k) ? ' <button type="button" class="tombol tautan" data-tugas-kontrak="' + id + '">Tugaskan</button>' +
-        ' <button type="button" class="tombol tautan" data-hentikan-kontrak="' + id + '">Hentikan</button>' : '')];
-  }), 'Belum ada kontrak.');
+        ' <button type="button" class="tombol tautan" data-hentikan-kontrak="' + id + '">Hentikan</button>' : '') + '</div>'];
+  }), 'Belum ada kontrak.').replace('class="tabel"', 'class="tabel bisatumpuk"');
   el('kartutidaksesuai').hidden = beda.length === 0;
   el('daftartidaksesuai').innerHTML = beda.map(function (l) {
     return kartuSelisihKontrak(l, '<button type="button" class="tombol kedua" onclick="lihatLaporan(\'' + l.id +

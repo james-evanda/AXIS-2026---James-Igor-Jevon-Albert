@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend; kelima blocker penyimpanan (B01–B05) sudah diperbaiki dan seluruh 77 tes lulus. Website live: https://albera-app.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
+**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 127 tes otomatis lulus. Website live: https://albera-app.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
 
 ## 1. Ringkasan Proyek
 
@@ -28,18 +28,19 @@ Aplikasi memakai data simulasi dalam browser. Batas penyimpanan dan hasil penguj
 | --- | --- | --- | --- |
 | 1 | Navigasi dan antrian tugas | Semua peran | Menu dan notifikasi sesuai peran; Perlu diproses untuk Admin dan Persetujuan untuk Manajemen mengumpulkan tugas yang memerlukan tindakan |
 | 2 | Pencarian dan filter | Admin, Manajemen | Penyaringan sesuai halaman, termasuk operator, absensi, izin, SIO, dan aktivitas audit |
-| 3 | Absensi di pos kumpul | Operator | Absen sebelum berangkat; lewat jam masuk otomatis tercatat terlambat |
+| 3 | Absensi di pos kumpul | Operator | Lokasi dicek lewat GPS terhadap radius pos yang ditugaskan (akurasi maksimal 50 m) dan ditampilkan di peta; lewat jam masuk otomatis tercatat terlambat. Untuk demo tersedia **Pakai lokasi simulasi**, dan absennya ditandai sebagai lokasi simulasi |
 | 4 | Cek awal dan akhir alat | Operator → Admin | Foto meter diperkecil di browser dan checklist 10 item; temuan Rusak/Hilang menjadi laporan kerusakan |
 | 5 | Izin dan sakit | Operator → Admin | Pribadi minimal H-1; pengajuan menunggu mencadangkan jatah tahunan; sakit wajib surat dokter dan tidak memakai jatah pribadi; keputusan tampil di riwayat |
-| 6 | Sertifikat SIO | Operator → Admin | Panduan perpanjangan, unggah dan review dokumen; peringatan mengikuti kebijakan (awal 30 hari); SIO kedaluwarsa membatasi jadwal |
+| 6 | SIO dan sertifikat | Operator → Admin | Mencakup SIO, BNSP, dan K3 untuk orang serta SILO untuk alat; panduan perpanjangan, unggah dan review dokumen; peringatan mengikuti kebijakan (awal 30 hari); SIO kedaluwarsa membatasi jadwal |
 | 7 | Penjadwalan rotasi | Admin | Rotasi 5 hari kerja / 2 libur untuk 50 operator; kelompok libur bergeser tiap minggu; unit siap, cadangan, dan masa berlaku SIO diperhitungkan; tersedia edit sel yang diizinkan |
-| 8 | Penggajian bulanan | Admin → Manajemen → Admin | Upah, shift lembur yang ditandai di jadwal, dan potongan; pengajuan mengunci snapshot; penolakan dengan catatan dapat direvisi; persetujuan diikuti pencatatan dibayar oleh Admin |
-| 9 | Kerusakan dan perbaikan | Operator → Admin → Manajemen | Dilaporkan → diteruskan → perbaikan → verifikasi → selesai; hasil dapat dikembalikan dengan alasan, dengan riwayat tindakan dan biaya |
+| 8 | Penggajian bulanan | Admin → Manajemen → Admin | Upah menurut posisi dan divisi, shift lembur yang ditandai di jadwal, dan potongan; pengajuan mengunci snapshot; penolakan dengan catatan dapat direvisi; persetujuan diikuti pencatatan dibayar oleh Admin |
+| 9 | Kerusakan dan perbaikan | Operator → Admin → Manajemen | Dilaporkan → diteruskan → perbaikan → verifikasi → selesai; hasil dapat dikembalikan dengan alasan, dengan riwayat tindakan, biaya, dan bukti atau invoice |
 | 10 | Kebijakan | Manajemen | Jatah izin, jam masuk, upah harian, pengali lembur, potongan terlambat, peringatan SIO, dan pembayaran hari sakit |
 | 11 | Ringkasan dan Audit | Admin, Manajemen sesuai halaman | Ringkasan operasional untuk Manajemen; Audit berisi aktivitas yang dapat dicari/disaring. **Ekspor CSV tersedia pada halaman Jejak audit**, mengikuti filter |
 | 12 | Kontrak partner | Admin → Manajemen | Masa kerja sama, lokasi, serta jumlah orang dan unit per jenis alat; perubahan atau perpanjangan berlaku setelah disetujui; lokasi bentrok dan kekurangan unit ditolak |
-| 13 | Persetujuan harian partner | Admin → Partner | Laporan berisi orang yang absen di lokasi kontrak dan unit di jadwalnya; Partner menandai Ada/Tidak ada, lalu menyetujui atau menolak dengan alasan; laporan yang ditolak diperbaiki dan dikirim ulang; hanya laporan disetujui yang menambah progres kontrak; bila jumlahnya beda dengan kontrak atau Partner menolak, Manajemen langsung mendapat notifikasi |
-| 14 | Tutorial per peran | Semua peran | Muncul pada halaman awal saat pertama digunakan per peran di origin browser tersebut; dapat dilewati, diselesaikan, dan dibuka ulang dari menu akun |
+| 13 | Pantauan partner | Partner, Manajemen | Partner melihat absensi, alat, dan kontrak miliknya sendiri, serta meninjau tiap absensi; Manajemen dapat menambah perusahaan partner beserta profilnya |
+| 14 | Persetujuan harian partner | Admin → Partner | Laporan berisi orang yang absen di lokasi kontrak dan unit di jadwalnya; Partner menandai Ada/Tidak ada, lalu menyetujui atau menolak dengan alasan; laporan yang ditolak diperbaiki dan dikirim ulang; hanya laporan disetujui yang menambah progres kontrak; bila jumlahnya beda dengan kontrak atau Partner menolak, Manajemen langsung mendapat notifikasi |
+| 15 | Tutorial per peran | Semua peran | Muncul pada halaman awal saat pertama digunakan per peran di origin browser tersebut; dapat dilewati, diselesaikan, dan dibuka ulang dari menu akun |
 
 Fitur di atas tersedia pada prototipe. Penyimpanan yang gagal (misalnya storage browser penuh) tidak pernah dilaporkan sebagai sukses; rinciannya di bagian 7.
 
@@ -58,7 +59,7 @@ index.html              halaman login
 operator/               7 layar Operator dengan layout HP
 admin/                  9 layar Admin
 manajemen/              7 layar Manajemen
-partner/                3 layar Partner
+partner/                6 layar Partner
 css/                    style bersama, peran, fitur, dan tutorial
 js/umum.js              tanggal, rupiah, validasi, dialog, menu, dan foto
 js/data.js              data contoh, penyimpanan, dan aturan dasar
@@ -78,7 +79,7 @@ Halaman Partner menyaring kontrak, laporan, dan penugasan berdasarkan akun perus
 
 ## 5. Alur Pengguna
 
-1. **Operator** melihat tiga langkah hari ini: absen di pos kumpul, cek awal alat, lalu cek akhir. Temuan Rusak/Hilang membuat laporan kerusakan dan menandai unit rusak.
+1. **Operator** melihat tiga langkah hari ini: absen di pos kumpul, cek awal alat, lalu cek akhir. Di layar Absen, pilih **Cek lokasi saya** untuk memakai GPS atau **Pakai lokasi simulasi** jika mencoba dari luar pos. Temuan Rusak/Hilang membuat laporan kerusakan dan menandai unit rusak.
 2. **Operator** mengajukan izin pribadi atau sakit. **Admin** menyetujui atau menolak dengan alasan; Operator melihat keputusan di riwayat dan notifikasi.
 3. **Admin** meneruskan kerusakan. **Manajemen** memberi instruksi dan prioritas. Admin mengajukan hasil beserta tindakan dan biaya. Manajemen menyetujui atau mengembalikannya dengan alasan; unit menjadi siap jika tidak nonaktif dan tidak memiliki laporan lain yang belum selesai.
 4. **Operator** mengunggah SIO baru. **Admin** melihat dokumen, lalu memverifikasi atau menolak dengan alasan. Verifikasi mengganti SIO aktif dan mengisi ulang jadwal mendatang yang sebelumnya terhalang SIO.
@@ -101,7 +102,7 @@ Prasyarat: browser modern dengan JavaScript dan `localStorage` aktif, serta serv
 4. Pada **Coba cepat**, pilih **Operator**, **Admin**, **Manajemen**, atau **Partner**, lalu klik **Masuk**. Ikuti tutorial atau pilih **Lewati** untuk mencoba alur utama.
 5. Untuk mencoba peran lain dengan data yang sama, pilih **Keluar** dari menu akun, lalu masuk sebagai peran berikutnya pada origin yang sama.
 
-Gunakan URL HTTP dari server statis agar perilaku halaman dan penyimpanan konsisten. Google Fonts memerlukan koneksi internet; font sistem dipakai jika font tersebut tidak tersedia.
+Gunakan URL HTTP dari server statis agar perilaku halaman dan penyimpanan konsisten. Google Fonts dan peta memerlukan koneksi internet; tanpa koneksi, font sistem dipakai dan hasil cek lokasi tetap tampil sebagai teks.
 
 Untuk membuka tutorial lagi, pilih **Akun → Lihat tutorial**. Dari halaman lain, aplikasi kembali ke halaman awal peran dan memulai tutorial. Status selesai/lewati disimpan per peran pada origin tersebut.
 
@@ -111,7 +112,7 @@ Versi online: https://albera-app.vercel.app (Vercel, deploy otomatis dari `main`
 
 ## 7. Pengujian Fungsional
 
-Jalankan dari root repository dengan Node.js yang mendukung opsi berikut. Lingkungan verifikasi memakai **Node.js v26.9.0**; contoh server lokal diperiksa dengan **Python 3.14.6**.
+Jalankan dari root repository dengan Node.js yang mendukung opsi berikut. Lingkungan verifikasi sebelumnya memakai **Node.js v26.9.0**; hasil 127 tes di bawah dijalankan di Node.js 22 dengan opsi `--experimental-test-isolation=none`. Contoh server lokal diperiksa dengan **Python 3.14.6**.
 
 ```sh
 node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests/regresi.test.js tests/kontrak.test.js
@@ -119,7 +120,7 @@ node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests
 
 Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa mengubah data browser. Opsi tanpa isolasi dipakai untuk menghindari pembatasan subprocess pada lingkungan verifikasi.
 
-**Hasil tercatat 22 Desember 2026: 77 tes — 77 lulus, 0 gagal, 0 TODO**, termasuk 14 tes kontrak partner di `tests/kontrak.test.js`. Ke-46 tes lama tetap lulus; suite regresi berisi 17 tes, termasuk lima tes B01–B05 yang sebelumnya gagal dan empat tes tambahan (retry, kiriman ganda, cek akhir, dan data dari tab lain). Lihat [rincian verifikasi akhir](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
+**Hasil tercatat 23 Desember 2026: 127 tes, 127 lulus, 0 gagal.** Rinciannya: antrian 8, gaji 40, kontrak partner 34, dan regresi 45. Catatan verifikasi sebelumnya ada di [UJI-AKHIR.md](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
 
 | Skenario | Hasil yang diharapkan | Hasil aktual tercatat | Status |
 | --- | --- | --- | --- |
@@ -129,6 +130,8 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 | Sintaks dan referensi lokal | Skrip valid, file lokal ditemukan | 47 skrip aplikasi dan 215 referensi lokal HTML diperiksa | Lulus |
 | Gagal simpan dan data usang | Tidak ada sukses palsu atau hilangnya perubahan tab lain | B01–B05 lulus di tes otomatis; di browser, write ditolak pada cek awal, unggah SIO, sel jadwal, dan Kebijakan menampilkan pesan gagal, form tetap terisi, dan retry tersimpan satu kali | Lulus |
 | Kontrak partner | Partner hanya melihat dan memutuskan kontraknya sendiri; laporan ditolak dapat diperbaiki; progres dihitung dari laporan disetujui | Browser: Partner menolak, Admin memperbaiki, Partner menyetujui; Admin mengajukan kontrak dan perpanjangan, Manajemen menyetujui; diperiksa pada lebar 360, 390, dan 1440 px | Lulus |
+| Absen dengan GPS dan simulasi | Di luar radius, akurasi buruk, atau izin ditolak tidak bisa absen; simulasi bisa dan ditandai | 23 Des 2026, browser: posisi 42 km dari pos, akurasi 800 m, dan izin ditolak semuanya mencegah absen; lokasi simulasi berhasil dan tercatat sebagai simulasi | Lulus |
+| Semua layar pada dua lebar | Tidak ada error skrip atau halaman yang bergeser ke samping | 23 Des 2026: 29 layar dibuka di 1280 dan 360 px | Lulus |
 | Hosting Vercel | Halaman, aset, dan alur login dapat dibuka dari URL publik | 17 Des 2026: halaman awal dan halaman dalam ketiga peran memberi 200 dan tampil tanpa error skrip; login Operator lewat Coba cepat membuka Hari ini beserta tutorial; URL tidak ada, README, docs, tests, dan figma memberi 404 | Lulus |
 | Ponsel fisik dan browser kedua | Alur kritis bekerja pada lingkungan tersebut | Belum diverifikasi; emulasi viewport tidak mewakili perangkat fisik | Belum diuji |
 
@@ -141,7 +144,7 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 - **Video demo (maksimal 3 menit):** Tautan belum diberikan.
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** Tautan atau file belum diberikan.
 
-[Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md) masih perlu diselaraskan pada tahap final, termasuk verifikasi akses tautan. Acuan hasil teknis terbaru adalah [UJI-AKHIR.md](docs/UJI-AKHIR.md).
+[Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md) memuat hal yang masih perlu dilengkapi, termasuk verifikasi akses tautan. Acuan hasil teknis terbaru adalah [UJI-AKHIR.md](docs/UJI-AKHIR.md).
 
 ## 9. Akun Demonstrasi untuk Juri
 
@@ -152,6 +155,7 @@ Halaman login menyediakan **Coba cepat**, yang mengisi formulir secara otomatis.
 | Operator | Budi Santoso — `OP001` | Hari ini |
 | Admin Operasional | Rina Kusumawati — `ADM01` | Perlu diproses |
 | Manajemen | Hendra Wijaya — `MGR01` | Persetujuan |
+| Partner | Dewi Lestari, PT Tol Cipta Nusantara — `PTN01` | Persetujuan |
 
 Gunakan browser dan origin yang sama saat berpindah peran agar pengajuan dan keputusan memakai data demo yang sama. Kata sandi tidak dicantumkan di README; Coba cepat sudah menyediakan pengisian untuk demonstrasi. Mekanisme ini merupakan login demo di sisi klien sebagaimana dijelaskan pada bagian 4.
 
@@ -164,7 +168,8 @@ Nama tim dan daftar anggota yang disetujui untuk publikasi belum dikonfirmasi. I
 - Kode sumber: MIT License (lihat [LICENSE](LICENSE)).
 - Ikon: [Lucide](https://lucide.dev), ISC License, disalin sebagai SVG inline.
 - Font: [IBM Plex Sans dan IBM Plex Mono](https://github.com/IBM/plex), SIL Open Font License 1.1, dimuat dari Google Fonts.
-- Seluruh nama operator, nomor SIO, unit alat berat, dan angka lain di aplikasi adalah data simulasi.
+- Peta: [Leaflet](https://leafletjs.com) 1.9.4, BSD-2-Clause, dimuat dari unpkg; data peta © [kontributor OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL.
+- Seluruh nama operator, perusahaan, nomor SIO, unit alat berat, dan angka lain di aplikasi adalah data simulasi.
 
 ---
 
