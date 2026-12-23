@@ -1,5 +1,5 @@
 // topbar dan notifikasi partner
-var MENU_PARTNER = [['persetujuan', 'Persetujuan'], ['kontrak', 'Kontrak'], ['riwayat', 'Riwayat']];
+var MENU_PARTNER = [['ringkasan', 'Ringkasan'], ['persetujuan', 'Persetujuan'], ['kontrak', 'Kontrak'], ['riwayat', 'Riwayat']];
 
 // cuma kontrak yang sudah disetujui Manajemen yang boleh dilihat partner
 function kontrakPartner(partnerId) {
@@ -34,7 +34,7 @@ function pasangAtasPartner(aktif) {
   var menunggu = laporanMenunggu(p.id).length;
   el('atas').innerHTML =
     '<div class="isiatas">' +
-    '<a class="namaapp" href="persetujuan.html">' + aman(NAMA_APP) + '</a>' +
+    '<a class="namaapp" href="ringkasan.html">' + aman(NAMA_APP) + '</a>' +
     '<nav class="barismenu menupartner" aria-label="Menu partner">' + MENU_PARTNER.map(function (m) {
       return '<a href="' + m[0] + '.html" class="menuatas' + (m[0] === aktif ? ' aktif" aria-current="page' : '') + '">' + m[1] +
         (m[0] === 'persetujuan' && menunggu ? ' <span class="angkamerah">' + menunggu + '</span>' : '') + '</a>';
