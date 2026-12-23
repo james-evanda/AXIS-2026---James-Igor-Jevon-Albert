@@ -67,7 +67,8 @@ function hitungAntrianAdmin(data, tanggalAcuan) {
   var laporan = data.laporanHarian || [];
   laporan.forEach(function (l) {
     var k = (data.kontrak || []).find(function (kontrak) { return kontrak.id === l.kontrakId; });
-    if (k && k.terminasi && l.tanggal >= k.terminasi.tanggal) return;
+    if (!k || !['aktif', 'dihentikan'].includes(k.status) || l.tanggal > tanggalAcuan || l.tanggal < k.mulai ||
+        l.tanggal > k.sampai || (k.terminasi && l.tanggal >= k.terminasi.tanggal)) return;
     if (l.status === 'ditolak') daftar.push(itemAntrian('laporan', l.kontrakId + '|' + l.tanggal, 'ditolak', 'perbaiki', 1, l.tanggal, l.diputus));
   });
   (data.kontrak || []).forEach(function (k) {
@@ -95,9 +96,18 @@ function hitungAntrianManajemen(data) {
   });
   // kontrak partner: baru, atau perubahan kontrak yang sudah aktif
   (data.kontrak || []).forEach(function (k) {
-    if (k.status !== 'diajukan' && !k.usulan) return;
-    daftar.push(itemAntrian('kontrak', k.id, k.usulan ? 'perubahan' : 'baru', 'tinjau', 3, '', k.usulan ? k.usulan.diajukan : k.diajukan));
+    var usulan = k.status === 'aktif' && k.usulan;
+    if (k.status !== 'diajukan' && !usulan) return;
+    var status = !usulan ? 'baru' : usulan.perpanjanganPartner ? 'perpanjangan' : 'perubahan';
+    daftar.push(itemAntrian('kontrak', k.id, status, 'tinjau', 3, '', usulan ? usulan.diajukan : k.diajukan));
   });
+  if ((data.laporanHarian || []).length) {
+    laporanTidakSesuai(data).forEach(function (l) {
+      var item = itemAntrian('selisih-kontrak', l.id, l.status, 'lihat', 4, l.tanggal);
+      item.laporan = l;
+      daftar.push(item);
+    });
+  }
   return urutkanAntrian(daftar);
 }
 
@@ -180,15 +190,15 @@ function perbaruiAntrianKantor() {
     if (!badge) { badge = document.createElement('span'); badge.className = 'angkamerah'; link.appendChild(badge); }
     badge.textContent = jumlah;
   });
-  perbaruiLonceng(p, notifLama);
+  perbaruiLonceng(p, notifLama, antrian);
 }
 
 // Isi lonceng ikut diperbarui. Laporan yang tidak sesuai kontrak langsung dikabarkan.
-function perbaruiLonceng(p, lama) {
+function perbaruiLonceng(p, lama, antrian) {
   var wadah = el('bungkusnotif');
   if (!wadah) return;
   var fokus = wadah.contains(document.activeElement);
-  p.notif = daftarNotif(p.peran);
+  p.notif = daftarNotif(p.peran, antrian);
   wadah.outerHTML = tombolNotif(p.notif);
   if (fokus) document.querySelector('.lonceng').focus();
   p.notif.forEach(function (n) {

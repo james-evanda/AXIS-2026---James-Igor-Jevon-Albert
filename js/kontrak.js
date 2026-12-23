@@ -250,12 +250,34 @@ function laporanTidakSesuai(d) {
     if (l.status === 'disetujui' && l.tanggal !== hari) return;
     var k = d.kontrak.find(function (x) { return x.id === l.kontrakId; });
     var selisih = teksSelisih(bandingkanLaporan(l.orang, l.alat, l.kebutuhan));
-    if (!k || (l.status !== 'ditolak' && !selisih)) return;
+    if (!k || !kontrakJalan(k, l.tanggal) || l.tanggal > hari || (l.status !== 'ditolak' && !selisih)) return;
     var isi = selisih ? selisih[0].toUpperCase() + selisih.slice(1) + '.' : '';
     if (l.status === 'ditolak') isi = 'Ditolak partner: ' + l.catatan + (isi ? ' ' + isi : '');
     hasil.push({ id: l.id, tanggal: l.tanggal, status: l.status, revisi: l.revisi, perusahaan: namaPerusahaan(k.partnerId, d), isi: isi });
   });
   return hasil.sort(function (a, b) { return a.tanggal < b.tanggal ? 1 : a.tanggal > b.tanggal ? -1 : a.id < b.id ? -1 : 1; });
+}
+
+function absensiPerluTinjauPartner(data, sesi, tanggalAcuan) {
+  var scope = cakupanPartner(data, sesi);
+  if (!scope.perusahaan) return [];
+  var tanggal = new Set((data.verifikasiAbsensiPartner || []).filter(function (v) {
+    return v.partnerId === scope.perusahaan.id && v.status === 'tinjau' && v.tanggal <= tanggalAcuan;
+  }).map(function (v) { return v.tanggal; }));
+  var hasil = [];
+  Array.from(tanggal).sort().forEach(function (tgl) {
+    var jumlah = new Map();
+    absensiKontrakPada(data, scope, tgl).forEach(function (r) {
+      if (!r.keputusan || r.keputusan.status !== 'tinjau') return;
+      jumlah.set(r.kontrakId, (jumlah.get(r.kontrakId) || 0) + 1);
+    });
+    scope.kontrak.forEach(function (k) {
+      if (jumlah.has(k.id) && kontrakJalan(k, tgl)) {
+        hasil.push({ kontrakId: k.id, proyek: k.proyek, tanggal: tgl, jumlah: jumlah.get(k.id) });
+      }
+    });
+  });
+  return hasil;
 }
 
 // progres waktu dan pemenuhan. satuannya orang-hari dan unit-hari,
@@ -430,7 +452,9 @@ function putuskanLaporan(id, setuju, cek, catatan, revisi) {
     var lap = cakupan.laporan.find(function (l) { return l.id === id; });
     if (!lap) return { ok: false, pesan: 'Laporan ini bukan milik kontrakmu.' };
     var k = cakupan.kontrak.find(function (x) { return x.id === lap.kontrakId; });
-    if (lap.status !== 'menunggu' || lap.revisi !== revisi) return { ok: false, pesan: 'Laporan ini sudah berubah. Muat ulang halaman.' };
+    if (lap.status !== 'menunggu' || lap.revisi !== revisi || lap.tanggal > hariIni() || !kontrakJalan(k, lap.tanggal)) {
+      return { ok: false, pesan: 'Laporan ini sudah berubah. Muat ulang halaman.' };
+    }
     lap.orang.forEach(function (o) { o.cek = cek.orang[o.opId] || ''; });
     lap.alat.forEach(function (a) { a.cek = cek.alat[a.unitId] || ''; });
     var semua = lap.orang.concat(lap.alat);

@@ -123,7 +123,8 @@ function bukaProfilMitra(id) {
 
 function tampilHalamanKontrak() {
   pasangAtasKantor('manajemen', 'kontrak');
-  var d = dataKontrak(), menunggu = kontrakMenunggu(d), beda = laporanTidakSesuai(d);
+  var d = dataKontrak(), antrian = hitungAntrianManajemen(d), menunggu = kontrakMenunggu(d, antrian);
+  var beda = antrian.filter(function (item) { return item.jenis === 'selisih-kontrak'; }).map(function (item) { return item.laporan; });
   el('daftarmitra').innerHTML = tabel([['Perusahaan'], ['Industri'], ['Kontak'], ['Status'], ['Aksi']], d.partner.map(function (p) {
     return [aman(p.perusahaan), aman(p.industri || '—'), aman(p.kontak || '—'), aman(p.statusKemitraan.replace('_', ' ')),
       '<button type="button" class="tombol tautan" data-profil-mitra="' + aman(p.id) + '">Lihat atau ubah profil</button>'];
@@ -140,11 +141,8 @@ function tampilHalamanKontrak() {
   }), 'Belum ada kontrak.');
   el('kartutidaksesuai').hidden = beda.length === 0;
   el('daftartidaksesuai').innerHTML = beda.map(function (l) {
-    var tahap = { menunggu: 'Menunggu partner', ditolak: 'Menunggu perbaikan Admin', disetujui: 'Tetap disetujui partner' };
-    return kartuAntrian({
-      warna: 'merah', kategori: tahap[l.status] + ' · ' + tglLengkap(l.tanggal), judul: aman(l.perusahaan), detail: l.isi,
-      tombol: '<button type="button" class="tombol kedua" onclick="lihatLaporan(\'' + l.id + '\')" aria-haspopup="dialog" aria-label="Lihat laporan ' + aman(l.perusahaan + ' ' + tglLengkap(l.tanggal)) + '">Lihat laporan</button>'
-    });
+    return kartuSelisihKontrak(l, '<button type="button" class="tombol kedua" onclick="lihatLaporan(\'' + l.id +
+      '\')" aria-haspopup="dialog" aria-label="Lihat laporan ' + aman(l.perusahaan + ' ' + tglLengkap(l.tanggal)) + '">Lihat laporan</button>');
   }).join('');
   el('kosongtinjau').hidden = menunggu.length > 0;
   el('daftartinjau').innerHTML = menunggu.map(kartuTinjauKontrak).join('');

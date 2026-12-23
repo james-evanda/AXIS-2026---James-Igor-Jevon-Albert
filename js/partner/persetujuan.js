@@ -32,11 +32,7 @@ function bukaLaporan(id) {
   el('isilaporan').hidden = !laporanAktif;
   el('bawahlaporan').hidden = !laporanAktif;
   el('kosonglaporan').hidden = !!laporanAktif;
-  el('pilihlaporan').hidden = menunggu.length < 2;
-  el('pilihlaporan').innerHTML = menunggu.map(function (l) {
-    var ini = l === laporanAktif;
-    return '<button type="button" data-laporan="' + l.id + '" aria-pressed="' + ini + '"' + (ini ? ' class="aktif"' : '') + '>' + aman(tglPendek(l.tanggal) + ' · ' + l.kontrakId) + '</button>';
-  }).join('');
+  tampilPilihanLaporanPartner(menunggu);
   if (!laporanAktif) {
     el('judullaporan').textContent = 'Semua laporan sudah dicek';
     el('ketlaporan').textContent = 'Laporan baru masuk setelah Admin mengirim data hari itu.';
@@ -58,6 +54,27 @@ function bukaLaporan(id) {
       return { id: a.unitId, nama: a.unitId, ket: namaJenis(a.jenis) + (u ? ' · ' + u.model : ''), mono: true };
     }));
   tampilHasilCek();
+}
+
+function tampilPilihanLaporanPartner(menunggu) {
+  el('pilihlaporan').hidden = menunggu.length < 2;
+  el('pilihlaporan').innerHTML = menunggu.map(function (l) {
+    var ini = laporanAktif && l.id === laporanAktif.id;
+    return '<button type="button" data-laporan="' + aman(l.id) + '" aria-pressed="' + Boolean(ini) + '"' +
+      (ini ? ' class="aktif"' : '') + '>' + aman(tglPendek(l.tanggal) + ' · ' + l.kontrakId) + '</button>';
+  }).join('');
+}
+
+function perbaruiPersetujuanPartner() {
+  var menunggu = laporanMenunggu(sesi.id), sebelumnya = laporanAktif;
+  if (sebelumnya && menunggu.some(function (l) { return l.id === sebelumnya.id && l.revisi === sebelumnya.revisi; })) {
+    tampilPilihanLaporanPartner(menunggu);
+    pasangAtasPartner('persetujuan');
+  } else {
+    var fokusLaporan = document.activeElement.closest('#pilihlaporan, #isilaporan, #bawahlaporan');
+    bukaLaporan(sebelumnya && sebelumnya.id);
+    if (fokusLaporan) el('judullaporan').focus();
+  }
 }
 
 function kartuCek(jenis, judul, daftar) {
@@ -118,24 +135,25 @@ function mintaSetuju() {
     return;
   }
   if (n.tidak) { kabari('Ada ' + n.tidak + ' yang ditandai tidak ada. Tolak laporan supaya Admin memperbaiki.', 'gagal'); el('tolaklaporan').focus(); return; }
-  var l = laporanAktif, selisih = teksSelisih(bandingkanLaporan(l.orang, l.alat, l.kebutuhan));
+  var l = laporanAktif, cek = tandaCek, selisih = teksSelisih(bandingkanLaporan(l.orang, l.alat, l.kebutuhan));
   konfirmasi('Setujui laporan ' + tglPendek(l.tanggal) + '?',
     l.orang.length + ' orang dan ' + l.alat.length + ' unit dihitung ke progres kontrak.' +
     (selisih ? ' <b>Jumlahnya belum sama dengan kontrak: ' + aman(selisih) + '.</b> Selisih ini ikut tercatat.' : ''),
-    'Setujui', function () { kirimKeputusan(true, ''); });
+    'Setujui', function () { kirimKeputusan(l, cek, true, ''); });
 }
 
 function mintaTolak() {
-  var tidak = laporanAktif.orang.filter(function (o) { return tandaCek.orang[o.opId] === 'tidak'; }).map(function (o) { return cariOperator(o.opId).nama; })
-    .concat(laporanAktif.alat.filter(function (a) { return tandaCek.alat[a.unitId] === 'tidak'; }).map(function (a) { return a.unitId; }));
-  konfirmasi('Tolak laporan ' + tglPendek(laporanAktif.tanggal) + '?',
+  var l = laporanAktif, cek = tandaCek;
+  var tidak = l.orang.filter(function (o) { return cek.orang[o.opId] === 'tidak'; }).map(function (o) { return cariOperator(o.opId).nama; })
+    .concat(l.alat.filter(function (a) { return cek.alat[a.unitId] === 'tidak'; }).map(function (a) { return a.unitId; }));
+  konfirmasi('Tolak laporan ' + tglPendek(l.tanggal) + '?',
     (tidak.length ? 'Ditandai tidak ada: <b>' + aman(tidak.join(', ')) + '</b>. ' : '') + 'Admin akan memperbaiki lalu mengirim ulang.',
-    'Tolak laporan', function (alasan) { kirimKeputusan(false, alasan); },
+    'Tolak laporan', function (alasan) { kirimKeputusan(l, cek, false, alasan); },
     { alasan: 'Alasan penolakan', contoh: 'Contoh: DT-04 belum sampai di lokasi.', bahaya: true });
 }
 
-function kirimKeputusan(setuju, catatan) {
-  var hasil = putuskanLaporan(laporanAktif.id, setuju, tandaCek, catatan, laporanAktif.revisi);
+function kirimKeputusan(laporan, cek, setuju, catatan) {
+  var hasil = putuskanLaporan(laporan.id, setuju, cek, catatan, laporan.revisi);
   if (!hasil.ok) { kabari(hasil.pesan, 'gagal'); return; }
   kabari(setuju ? 'Laporan disetujui.' : 'Laporan ditolak. Admin akan mengirim perbaikan.');
   bukaLaporan();

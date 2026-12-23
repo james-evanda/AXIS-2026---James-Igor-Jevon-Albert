@@ -336,7 +336,7 @@ function pasangAtasKantor(peran, aktif) {
     var n = m[2] ? m[2](d, antrian) : 0;
     return '<a href="' + m[0] + '.html" class="menuatas' + (m[0] === aktif ? ' aktif" aria-current="page' : '') + '">' + m[1] + (n ? ' <span class="angkamerah">' + n + '</span>' : '') + '</a>';
   }).join('');
-  var notif = daftarNotif(peran);
+  var notif = daftarNotif(peran, antrian);
   pembaruanAntrian.notif = notif;
   el('atas').innerHTML =
     '<div class="isiatas">' +
@@ -418,7 +418,7 @@ function resetDemo() {
 }
 
 // notifikasi diambil dari data, beda tiap peran
-function daftarNotif(peran) {
+function daftarNotif(peran, antrian) {
   var d = ambilData(), hasil = [];
   if (peran === 'operator') {
     var op = cariOperator(ambilSesi().id);
@@ -436,15 +436,29 @@ function daftarNotif(peran) {
     if (nIzin) hasil.push({ warna: 'kuning', judul: nIzin + ' izin menunggu', teks: 'Setujui atau tolak.', link: 'izin.html' });
     if (nRusak) hasil.push({ warna: 'merah', judul: nRusak + ' kerusakan baru', teks: 'Teruskan ke Manajemen.', link: 'armada.html' });
     if (nSIO) hasil.push({ warna: 'biru', judul: nSIO + ' SIO baru diunggah', teks: 'Perlu diverifikasi.', link: 'sio.html' });
-    (d.laporanHarian || []).filter(function (x) { return x.status === 'ditolak'; }).forEach(function (l) { hasil.push({ warna: 'merah', judul: 'Partner menolak laporan ' + tglPendek(l.tanggal), teks: l.catatan, link: 'kontrak.html' }); });
+    if ((d.laporanHarian || []).length) {
+      (antrian || hitungAntrianAdmin(d)).filter(function (item) { return item.jenis === 'laporan' && item.status === 'ditolak'; }).forEach(function (item) {
+        var l = d.laporanHarian.find(function (x) { return x.kontrakId + '|' + x.tanggal === item.recordId; });
+        hasil.push({ warna: 'merah', judul: 'Partner menolak laporan ' + tglPendek(l.tanggal), teks: l.catatan,
+          link: 'kontrak.html?kirim=' + encodeURIComponent(item.recordId) });
+      });
+    }
   } else {
+    antrian = antrian || hitungAntrianManajemen(d);
     // yang tidak sesuai kontrak paling atas. kode dipakai untuk tahu mana yang baru masuk
-    laporanTidakSesuai(d).forEach(function (l) {
+    antrian.filter(function (item) { return item.jenis === 'selisih-kontrak'; }).sort(function (a, b) {
+      return b.tanggal.localeCompare(a.tanggal) || a.recordId.localeCompare(b.recordId);
+    }).forEach(function (item) {
+      var l = item.laporan;
       hasil.push({ warna: 'merah', judul: l.perusahaan + ' tidak sesuai kontrak', teks: tglPendek(l.tanggal) + '. ' + l.isi, link: 'kontrak.html?laporan=' + l.id, kode: [l.id, l.status, l.revisi].join('|') });
     });
     d.gaji.filter(function (x) { return x.status === 'diajukan'; }).forEach(function (g) { hasil.push({ warna: 'kuning', judul: 'Gaji ' + namaBulan(g.bulan) + ' diajukan', teks: rupiah(g.total), link: 'persetujuan.html' }); });
     d.kerusakan.filter(function (x) { return x.status === 'diteruskan' || x.status === 'verifikasi'; }).forEach(function (k) { hasil.push({ warna: k.status === 'diteruskan' ? 'merah' : 'ungu', judul: k.unitId + ' · ' + labelStatus(k.status), teks: k.temuan[0].item, link: 'kerusakan.html' }); });
-    (d.kontrak || []).filter(function (x) { return x.status === 'diajukan' || x.usulan; }).forEach(function (k) { hasil.push({ warna: 'kuning', judul: (k.usulan ? 'Perubahan ' : 'Kontrak baru ') + k.id, teks: 'Menunggu persetujuanmu.', link: 'kontrak.html' }); });
+    antrian.filter(function (item) { return item.jenis === 'kontrak'; }).forEach(function (item) {
+      var label = { baru: 'Kontrak baru', perubahan: 'Perubahan kontrak', perpanjangan: 'Perpanjangan Partner' };
+      hasil.push({ warna: 'kuning', judul: label[item.status] + ' · ' + item.recordId,
+        teks: 'Menunggu persetujuanmu.', link: 'persetujuan.html#bagianpersetujuankontrak' });
+    });
     hasil = hasil.concat(notifMasaKontrak(d, d.kontrak || []));
   }
   return hasil;

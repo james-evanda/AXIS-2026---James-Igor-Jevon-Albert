@@ -336,6 +336,25 @@ test('keputusan absensi Partner disimpan terpisah dan hanya bisa dibuat untuk pe
   assert.equal(c.absensiPartnerPada(hasil, e.state.sesi, HARI)[0].verifikasi, 'ditolak');
 });
 
+test('tindak lanjut absensi Partner dikelompokkan per proyek dan tanggal, lalu hilang setelah diputuskan', () => {
+  const e = lingkungan(), c = e.ctx, d = e.data();
+  const partner = { id: 'PTN01', peran: 'partner' };
+  const pos = d.kontrak.find(k => k.id === T).lokasi;
+  d.laporanHarian = [];
+  d.penugasanKontrak = ['OP001', 'OP002'].map(opId => ({ kontrakId: T, opId, mulai: HARI, sampai: HARI }));
+  d.absen = ['OP001', 'OP002'].map(opId => ({ opId, tanggal: HARI, jam: '07:00', status: 'hadir', pos }));
+  d.verifikasiAbsensiPartner = ['OP001', 'OP002'].map(opId => ({
+    kontrakId: T, partnerId: 'PTN01', opId, tanggal: HARI, jamAbsen: '07:00', status: 'tinjau'
+  }));
+  const daftar = () => Array.from(c.absensiPerluTinjauPartner(d, partner, HARI), item => [item.kontrakId, item.tanggal, item.jumlah]);
+  assert.deepEqual(daftar(), [[T, HARI, 2]]);
+  assert.equal(c.absensiPerluTinjauPartner(d, { ...partner, id: 'PTN02' }, HARI).length, 0);
+  d.verifikasiAbsensiPartner.push({ ...d.verifikasiAbsensiPartner[0], status: 'disetujui' });
+  assert.deepEqual(daftar(), [[T, HARI, 1]]);
+  d.absen[1].jam = '07:01';
+  assert.deepEqual(daftar(), []);
+});
+
 test('alat Partner menampilkan bukti foto disetujui tanpa dokumen dan biaya internal', () => {
   const e = lingkungan(), c = e.ctx, d = e.data();
   c.wajibPartner = () => null;
@@ -543,9 +562,13 @@ test('Partner meminta perpanjangan untuk perusahaan sendiri dan Manajemen mencat
   assert.equal(c.cariKontrak(T).sampai, awal.sampai);
   assert.equal(c.ajukanPerpanjanganPartner(T, '2027-05-31', alasan).ok, false);
   assert.ok(c.hitungAntrianManajemen(e.data()).some(i => i.id === 'kontrak:' + T));
+  const tugas = () => c.hitungAntrianManajemen(e.data()).filter(i => i.id === 'kontrak:' + T);
+  assert.deepEqual(Array.from(tugas(), i => i.status), ['perpanjangan']);
+  assert.equal(c.daftarNotif('manajemen').filter(n => n.judul === 'Perpanjangan Partner · ' + T).length, 1);
   assert.equal(c.putuskanKontrak(T, true, '', pertama).ok, false);
   e.login('MGR01', 'manajemen');
   assert.equal(c.putuskanKontrak(T, false, 'Perlu penjadwalan ulang', pertama).ok, true);
+  assert.equal(tugas().length, 0);
   assert.equal(c.cariKontrak(T).sampai, awal.sampai);
   e.login('PTN01', 'partner');
   assert.equal(c.ajukanPerpanjanganPartner(T, '2027-05-31', alasan).ok, true);
@@ -595,6 +618,8 @@ test('notif Manajemen: muncul saat tidak sesuai kontrak, hilang setelah diperbai
   e.login('PTN01', 'partner');
   assert.equal(c.putuskanLaporan(id, false, cek, 'Unit belum sampai.', 0).ok, true);
   assert.equal(muncul().length, 1);
+  assert.equal(c.hitungAntrianManajemen(e.data()).filter(i => i.id === 'selisih-kontrak:' + id).length, 1);
+  assert.equal(c.daftarNotif('admin').filter(n => n.link === 'kontrak.html?kirim=' + encodeURIComponent(T + '|' + HARI)).length, 1);
   assert.match(muncul()[0].teks, /Ditolak partner: Unit belum sampai\. Kurang 1 unit/);
   assert.equal(c.daftarNotif('manajemen')[0].kode.startsWith(id), true);
   // Admin kirim ulang sesuai kebutuhan laporan
@@ -602,6 +627,8 @@ test('notif Manajemen: muncul saat tidak sesuai kontrak, hilang setelah diperbai
   e.login('ADM01', 'admin');
   assert.equal(c.kirimLaporan(T, HARI, pilihan(c.rancangLaporan(c.cariKontrak(T), HARI)), 'Unit sudah di lokasi.').ok, true);
   assert.equal(muncul().length, 0);
+  assert.equal(c.hitungAntrianManajemen(e.data()).some(i => i.id === 'selisih-kontrak:' + id), false);
+  assert.equal(c.daftarNotif('admin').some(n => n.link === 'kontrak.html?kirim=' + encodeURIComponent(T + '|' + HARI)), false);
 });
 
 test('halaman Manajemen memuat aturan kontrak untuk notifikasi', () => {

@@ -36,16 +36,23 @@ function selesaiTinjauKerusakanPersetujuan(id) {
 function tampilPersetujuan() {
   var data = ambilData(), antrian = hitungAntrianManajemen(data);
   el('tanggalpersetujuan').textContent = tglPanjang(hariIni());
-  el('judulpersetujuan').textContent = antrian.length + ' keputusan menunggumu';
+  var selisih = antrian.filter(function (item) { return item.jenis === 'selisih-kontrak'; });
+  el('judulpersetujuan').textContent = (antrian.length - selisih.length) + ' keputusan menunggumu' +
+    (selisih.length ? ' · ' + selisih.length + ' laporan tidak sesuai' : '');
   el('kosongpersetujuan').hidden = antrian.length > 0;
   var kerusakan = antrian.filter(function (item) { return item.jenis === 'kerusakan'; });
   el('bagianpersetujuankerusakan').hidden = kerusakan.length === 0;
   el('daftarpersetujuankerusakan').innerHTML = kerusakan.map(function (item) {
     return kartuPersetujuanKerusakan(item, data);
   }).join('');
-  var kontrak = kontrakMenunggu(data);
+  var kontrak = kontrakMenunggu(data, antrian);
   el('bagianpersetujuankontrak').hidden = kontrak.length === 0;
   el('daftarpersetujuankontrak').innerHTML = kontrak.map(kartuTinjauKontrak).join('');
+  el('bagianpersetujuanselisih').hidden = selisih.length === 0;
+  el('daftarpersetujuanselisih').innerHTML = selisih.map(function (item) {
+    return kartuSelisihKontrak(item.laporan, '<a class="tombol kedua" href="kontrak.html?laporan=' +
+      encodeURIComponent(item.recordId) + '">Lihat laporan</a>');
+  }).join('');
   tampilPersetujuanGaji();
 }
 

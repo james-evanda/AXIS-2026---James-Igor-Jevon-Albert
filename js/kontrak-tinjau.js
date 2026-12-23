@@ -1,7 +1,19 @@
 // tinjau kontrak (manajemen). dipakai halaman Kontrak dan Persetujuan
 
-function kontrakMenunggu(d) {
-  return (d.kontrak || []).filter(function (k) { return k.status === 'diajukan' || k.usulan; });
+function kontrakMenunggu(d, antrian) {
+  return (antrian || hitungAntrianManajemen(d)).filter(function (item) {
+    return item.jenis === 'kontrak';
+  }).map(function (item) {
+    return d.kontrak.find(function (k) { return k.id === item.recordId; });
+  });
+}
+
+function kartuSelisihKontrak(l, tombol) {
+  var tahap = { menunggu: 'Menunggu partner', ditolak: 'Menunggu perbaikan Admin', disetujui: 'Tetap disetujui partner' };
+  return kartuAntrian({
+    warna: 'merah', kategori: tahap[l.status] + ' · ' + tglLengkap(l.tanggal),
+    judul: aman(l.perusahaan), detail: l.isi, tombol: tombol
+  });
 }
 
 function kartuTinjauKontrak(k) {

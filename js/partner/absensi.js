@@ -45,6 +45,10 @@ function pasangAbsensiPartner(sesi) {
   status.innerHTML = opsiPosisiKerja(Object.keys(LABEL_VERIFIKASI_ABSENSI_PARTNER).map(function (id) {
     return { id: id, nama: LABEL_VERIFIKASI_ABSENSI_PARTNER[id] };
   }), 'Semua status');
+  var parameter = new URLSearchParams(location.search), hari = parameter.get('tanggal');
+  if (hari && /^\d{4}-\d{2}-\d{2}$/.test(hari) && hari <= tanggal.max && keISO(dariISO(hari)) === hari) tanggal.value = hari;
+  if (scope.kontrak.some(function (k) { return k.id === parameter.get('proyek'); })) proyek.value = parameter.get('proyek');
+  if (Object.hasOwn(LABEL_VERIFIKASI_ABSENSI_PARTNER, parameter.get('status'))) status.value = parameter.get('status');
   function tampil() {
     var aktif = ambilSesi(), kata = cari.value.trim().toLowerCase();
     tanggalTampil = tanggal.value;
@@ -70,7 +74,10 @@ function pasangAbsensiPartner(sesi) {
   cari.addEventListener('input', tampil);
   el('hasilabsensipartner').addEventListener('click', function (e) {
     var tombol = e.target.closest('[data-verifikasi-absensi]');
-    if (tombol) bukaVerifikasiAbsensiPartner(daftar[Number(tombol.dataset.verifikasiAbsensi)], tanggalTampil, tampil);
+    if (tombol) bukaVerifikasiAbsensiPartner(daftar[Number(tombol.dataset.verifikasiAbsensi)], tanggalTampil, function () {
+      tampil();
+      pasangAtasPartner('absensi');
+    });
   });
   tampil();
 }
