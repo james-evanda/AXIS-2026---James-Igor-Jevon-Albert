@@ -464,6 +464,43 @@ test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa
   assert.match(elemen.statuspetalokasi.textContent, /Peta tidak dapat dimuat/);
 });
 
+test('lokasi simulasi: absen demo tersimpan tanpa GPS dan ditandai, tapi ditolak untuk pos asli', async () => {
+  const e = lingkungan(), c = e.ctx, d = e.data(), lokasi = d.lokasiAbsensi[0];
+  c.Date = class extends Date { constructor() { super(2026, 11, 15, 8); } };
+  const elemen = { kirimabsen: {}, ceklokasiabsen: {}, hasillokasiabsen: {}, statusabsen: { focus() {} }, posabsen: {} };
+  c.wajibLogin = () => null;
+  c.el = id => elemen[id];
+  c.cekForm = () => true;
+  c.pasangAtasOperator = () => {};
+  c.tampilPetaAbsen = () => {};
+  c.window = { isSecureContext: true };
+  c.navigator = { geolocation: { getCurrentPosition() { assert.fail('GPS tidak boleh diminta saat simulasi'); } } };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/operator/absen.js'), 'utf8'), c);
+  c.sesi = e.state.sesi;
+  c.tanggalFormAbsen = '2026-12-15';
+  c.tampilFormAbsen = () => { c.lokasiAbsenLayak = false; };
+  c.pakaiSimulasi = true;
+
+  // pos yang bukan contoh tidak boleh disimulasikan
+  d.lokasiAbsensi[0].simulasi = false;
+  e.state.raw = JSON.stringify(d);
+  c.dataSekarang = d;
+  await c.cekLokasiAbsen();
+  assert.match(elemen.hasillokasiabsen.textContent, /hanya tersedia untuk pos contoh/);
+  assert.equal(elemen.kirimabsen.disabled, true);
+
+  d.lokasiAbsensi[0].simulasi = true;
+  e.state.raw = JSON.stringify(d);
+  await c.cekLokasiAbsen();
+  assert.match(elemen.hasillokasiabsen.textContent, /^Lokasi simulasi\. Kamu berada dalam jangkauan/);
+  await c.kirimAbsen({ preventDefault() {} });
+  const absen = e.data().absen.find(a => a.opId === 'OP001' && a.tanggal === '2026-12-15');
+  assert.equal(absen.buktiLokasi.simulasi, true);
+  assert.equal(absen.buktiLokasi.lokasiId, lokasi.id);
+  assert.match(e.data().audit[0].teks, /lokasi simulasi/);
+  assert.match(c.rincianLokasiAbsensi(absen, e.data()), /Lokasi simulasi/);
+});
+
 test('kirim absen: posisi terbaru dan pos yang ditugaskan menentukan bukti tersimpan', async () => {
   const e = lingkungan(), c = e.ctx, d = e.data();
   const lokasi = d.lokasiAbsensi[1];
