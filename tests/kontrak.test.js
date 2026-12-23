@@ -492,6 +492,46 @@ test('perpanjangan: kontrak lama berlaku sampai disetujui, laporan lama memakai 
   assert.match(c.ajukanKontrak({ ...c.cariKontrak(Q), sampai: '2027-03-01' }, Q).pesan, new RegExp(BARU));
 });
 
+test('Partner meminta perpanjangan untuk perusahaan sendiri dan Manajemen mencatat setiap keputusan', () => {
+  const e = lingkungan(), c = e.ctx, awal = c.cariKontrak(T);
+  const alasan = 'Pekerjaan masih berlangsung';
+  e.login('PTN01', 'partner');
+  assert.equal(c.ajukanPerpanjanganPartner(Q, '2027-06-30', alasan).ok, false);
+  assert.equal(c.ajukanPerpanjanganPartner(T, awal.sampai, alasan).ok, false);
+  assert.equal(c.ajukanPerpanjanganPartner(T, '2027-04-31', alasan).ok, false);
+  assert.equal(c.ajukanPerpanjanganPartner(T, '2027-04-30', '').ok, false);
+  assert.equal(c.ajukanPerpanjanganPartner(T, '2027-04-30', alasan).ok, true);
+  const pertama = c.cariKontrak(T).usulan.diajukan;
+  assert.equal(c.cariKontrak(T).sampai, awal.sampai);
+  assert.equal(c.ajukanPerpanjanganPartner(T, '2027-05-31', alasan).ok, false);
+  assert.ok(c.hitungAntrianManajemen(e.data()).some(i => i.id === 'kontrak:' + T));
+  assert.equal(c.putuskanKontrak(T, true, '', pertama).ok, false);
+  e.login('MGR01', 'manajemen');
+  assert.equal(c.putuskanKontrak(T, false, 'Perlu penjadwalan ulang', pertama).ok, true);
+  assert.equal(c.cariKontrak(T).sampai, awal.sampai);
+  e.login('PTN01', 'partner');
+  assert.equal(c.ajukanPerpanjanganPartner(T, '2027-05-31', alasan).ok, true);
+  e.login('MGR01', 'manajemen');
+  assert.equal(c.putuskanKontrak(T, true, '', pertama).ok, false);
+  assert.equal(c.putuskanKontrak(T, true, '', c.cariKontrak(T).usulan.diajukan).ok, true);
+  e.login('PTN01', 'partner');
+  assert.equal(c.ajukanPerpanjanganPartner(T, '2027-06-30', alasan).ok, true);
+  e.login('MGR01', 'manajemen');
+  assert.equal(c.putuskanKontrak(T, true, '', c.cariKontrak(T).usulan.diajukan).ok, true);
+  const akhir = e.data().kontrak.find(k => k.id === T);
+  assert.equal(akhir.sampai, '2027-06-30');
+  assert.equal(akhir.usulan, null);
+  assert.deepEqual(akhir.masaAsli, { mulai: awal.mulai, sampai: awal.sampai });
+  assert.deepEqual(akhir.riwayatPerpanjangan.map(r => [r.status, r.periodeSebelumnya.sampai, r.sampaiDiusulkan]), [
+    ['ditolak', awal.sampai, '2027-04-30'],
+    ['disetujui', awal.sampai, '2027-05-31'],
+    ['disetujui', '2027-05-31', '2027-06-30']
+  ]);
+  assert.equal(akhir.riwayatPerpanjangan[0].catatan, 'Perlu penjadwalan ulang');
+  assert.equal(akhir.riwayatPerpanjangan[2].permintaanPartner.alasan, alasan);
+  assert.deepEqual(akhir.kebutuhan, JSON.parse(JSON.stringify(awal.kebutuhan)));
+});
+
 test('halaman partner: file ada, tidak memuat antrian kantor, dan ikut terbit di Vercel', () => {
   const root = path.join(__dirname, '..');
   for (const n of ['persetujuan', 'kontrak', 'riwayat']) {

@@ -567,6 +567,34 @@ function simpanProfilPartner(id, isian, lama) {
 }
 
 // keputusan Manajemen. versi = waktu pengajuan yang dilihat, supaya tidak menyetujui isi yang sudah diganti
+function bisaAjukanPerpanjangan(k) {
+  return k && k.status === 'aktif' && k.sampai >= hariIni() && !k.usulan;
+}
+
+function ajukanPerpanjanganPartner(id, sampai, alasan) {
+  return simpanKontrakAtomik(function (d) {
+    var scope = cakupanPartner(d, periksaSesi('partner'));
+    var k = scope.kontrak.find(function (x) { return x.id === id; });
+    if (!bisaAjukanPerpanjangan(k)) return { ok: false, pesan: 'Kontrak ini tidak dapat diperpanjang atau masih menunggu keputusan Manajemen.' };
+    if (typeof sampai !== 'string' || sampai <= k.sampai) return { ok: false, pesan: 'Pilih tanggal setelah akhir kontrak saat ini.' };
+    alasan = typeof alasan === 'string' ? alasan.trim() : '';
+    if (alasan.length < 5 || alasan.length > 500) return { ok: false, pesan: 'Tulis alasan perpanjangan, 5–500 karakter.' };
+    var salah = periksaIsianKontrak(Object.assign({}, k, { sampai: sampai }), d, k);
+    if (Object.keys(salah).length) return { ok: false, pesan: salah[Object.keys(salah)[0]] };
+    var terakhir = (k.riwayatPerpanjangan || []).at(-1);
+    var waktu = Math.max(Date.now(), terakhir ? terakhir.diajukan + 1 : 0);
+    var partner = scope.perusahaan;
+    k.usulan = {
+      proyek: k.proyek, sampai: sampai, kebutuhan: k.kebutuhan, diajukan: waktu,
+      perpanjanganPartner: { partnerId: partner.id, nama: partner.nama, alasan: alasan }
+    };
+    var teks = 'Mengajukan perpanjangan kontrak sampai ' + tglLengkap(sampai);
+    k.riwayat.push({ waktu: waktu, oleh: partner.nama, teks: teks });
+    catat(partner.nama, 'partner', teks + ' · ' + k.id);
+    return { ok: true };
+  });
+}
+
 function putuskanKontrak(id, setuju, catatan, versi) {
   return simpanKontrakAtomik(function (d) {
     var sesi = periksaSesi('manajemen');
@@ -576,12 +604,14 @@ function putuskanKontrak(id, setuju, catatan, versi) {
     if (!ajuan || ajuan !== versi) return { ok: false, pesan: 'Pengajuan ini sudah berubah atau sudah diputuskan. Muat ulang halaman.' };
     catatan = (catatan || '').trim();
     if (!setuju && catatan.length < 5) return { ok: false, pesan: 'Tulis alasan penolakan, minimal 5 huruf.' };
+    var periode = { mulai: k.mulai, sampai: k.sampai };
     if (setuju) {
       // kontrak lain bisa saja disetujui duluan, jadi dicek lagi
       var isi = Object.assign({}, k, usul || {});
       var salah = periksaIsianKontrak(isi, d, k);
       if (Object.keys(salah).length) return { ok: false, pesan: 'Belum bisa disetujui. ' + salah[Object.keys(salah)[0]] };
       if (usul) {
+        if (usul.sampai !== k.sampai && !k.masaAsli) k.masaAsli = periode;
         k.proyek = usul.proyek; k.sampai = usul.sampai; k.kebutuhan = usul.kebutuhan;
         Object.assign(k, metadataKontrak(isi));
       }
@@ -590,8 +620,20 @@ function putuskanKontrak(id, setuju, catatan, versi) {
     k.usulan = null;
     k.catatan = setuju ? '' : catatan;
     var nama = d.akun.manajemen.nama;
-    var teks = (setuju ? 'Menyetujui ' : 'Menolak ') + (usul ? 'perubahan kontrak' : 'kontrak');
-    k.riwayat.push({ waktu: Date.now(), oleh: nama, teks: teks + (setuju ? '' : '. ' + catatan) });
+    var waktu = Date.now();
+    var perpanjangan = usul && usul.sampai > periode.sampai;
+    if (perpanjangan) {
+      if (!k.riwayatPerpanjangan) k.riwayatPerpanjangan = [];
+      k.riwayatPerpanjangan.push({
+        periodeSebelumnya: periode, sampaiDiusulkan: usul.sampai, diajukan: usul.diajukan,
+        permintaanPartner: usul.perpanjanganPartner || null,
+        status: setuju ? 'disetujui' : 'ditolak', diputus: waktu, oleh: nama, catatan: catatan
+      });
+    }
+    var jenis = perpanjangan ? 'perpanjangan kontrak dari ' + tglLengkap(periode.sampai) + ' sampai ' + tglLengkap(usul.sampai) :
+      usul ? 'perubahan kontrak' : 'kontrak';
+    var teks = (setuju ? 'Menyetujui ' : 'Menolak ') + jenis;
+    k.riwayat.push({ waktu: waktu, oleh: nama, teks: teks + (setuju ? '' : '. ' + catatan) });
     catat(nama, 'manajemen', teks + ' ' + k.id + (setuju ? '' : ': ' + catatan));
     return { ok: true, kontrak: k };
   });
