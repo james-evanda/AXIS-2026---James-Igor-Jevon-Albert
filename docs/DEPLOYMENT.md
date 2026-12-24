@@ -1,6 +1,6 @@
 # Deployment statis Vercel
 
-Gatra disajikan sebagai situs statis. Catatan tim menyebutkan bahwa produksi dideploy otomatis dari branch `main` ke [Gatra di Vercel](https://albera-app.vercel.app). Verifikasi integrasi ini memeriksa aset dan konfigurasi secara lokal. Akses publik serta revisi yang sedang disajikan perlu diperiksa pada deployment yang dituju.
+Gatra disajikan sebagai situs statis. Catatan tim menyebutkan bahwa produksi dideploy otomatis dari branch `main` ke [Gatra di Vercel](https://gatra-app.vercel.app). Verifikasi integrasi ini memeriksa aset dan konfigurasi secara lokal. Akses publik serta revisi yang sedang disajikan perlu diperiksa pada deployment yang dituju.
 
 ## Konfigurasi proyek
 
