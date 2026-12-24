@@ -1,4 +1,4 @@
-# ALBERA — Sistem Manajemen Operator Alat Berat
+# Gatra — Sistem Manajemen Operator Alat Berat
 
 > AXIS 2026 | Frontend Development Competition | GALAKSI 2026
 
@@ -14,7 +14,7 @@
 
 Perusahaan penyedia jasa alat berat masih banyak mencatat absensi operator, kondisi unit, izin, masa berlaku SIO (Surat Izin Operator), dan gaji lewat kertas, chat, atau spreadsheet terpisah. Akibatnya kerusakan atau komponen yang hilang sulit dilacak ke operator dan tanggalnya, operator dengan SIO kedaluwarsa masih bisa terjadwal, dan hitungan gaji rawan salah.
 
-ALBERA memodelkan kerja sama B2B antara penyedia jasa alat berat dan perusahaan yang menyewa operator serta unit untuk proyek. Penyedia mengelola tenaga kerja, unit, kepatuhan, perbaikan, dan gaji. Perusahaan mitra memeriksa pemenuhan layanan menurut kebutuhan kontrak, laporan harian, dan bukti kehadiran di proyeknya.
+Gatra memodelkan kerja sama B2B antara penyedia jasa alat berat dan perusahaan yang menyewa operator serta unit untuk proyek. Penyedia mengelola tenaga kerja, unit, kepatuhan, perbaikan, dan gaji. Perusahaan mitra memeriksa pemenuhan layanan menurut kebutuhan kontrak, laporan harian, dan bukti kehadiran di proyeknya.
 
 | Peran | Tanggung jawab |
 | --- | --- |
