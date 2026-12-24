@@ -464,6 +464,30 @@ test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa
   assert.match(elemen.statuspetalokasi.textContent, /Peta tidak dapat dimuat/);
 });
 
+test('peta absen: titik tengah diatur sebelum batas dihitung, dan gagal peta tidak menghentikan absen', () => {
+  const e = lingkungan(), c = e.ctx, lokasi = e.data().lokasiAbsensi[0], elemen = {};
+  let tengah = null, rusak = false;
+  c.el = id => elemen[id] || (elemen[id] = {});
+  c.console = { error() {} };
+  c.getComputedStyle = () => ({ getPropertyValue: () => '#000' });
+  const batas = { extend() {}, pad: () => batas };
+  const lapisan = { addTo: () => lapisan, bindTooltip: () => lapisan, on: () => lapisan, remove() {}, clearLayers() {},
+    getBounds() { if (!tengah) throw new Error('Set map center and zoom first'); return batas; } };
+  const peta = { setView(titik) { tengah = titik; return peta; }, invalidateSize() { if (rusak) throw new Error('peta rusak'); }, fitBounds() {} };
+  c.L = { map: () => peta, layerGroup: () => lapisan, circle: () => lapisan, circleMarker: () => lapisan, tileLayer: () => lapisan };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/operator/absen-peta.js'), 'utf8'), c);
+
+  c.tampilPetaAbsen(lokasi);
+  assert.equal(elemen.petalokasiabsen.hidden, false);
+  assert.equal(elemen.statuspetalokasi.textContent, '');
+  assert.equal(tengah[0], lokasi.lintang);
+
+  rusak = true;
+  assert.doesNotThrow(() => c.tampilPetaAbsen(lokasi));
+  assert.equal(elemen.petalokasiabsen.hidden, true);
+  assert.match(elemen.statuspetalokasi.textContent, /Peta tidak dapat dimuat/);
+});
+
 test('lokasi simulasi: absen demo tersimpan tanpa GPS dan ditandai, tapi ditolak untuk pos asli', async () => {
   const e = lingkungan(), c = e.ctx, d = e.data(), lokasi = d.lokasiAbsensi[0];
   c.Date = class extends Date { constructor() { super(2026, 11, 15, 8); } };
