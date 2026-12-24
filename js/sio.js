@@ -13,7 +13,7 @@ function pemilikPengajuanDokumen(data, sesi, jenis) {
   if (jenis.tipePemilik.indexOf('alat') >= 0) {
     pemilik = data.unit.map(function (u) { return { tipe: 'alat', id: u.id, nama: u.id + ' · ' + u.model }; });
   }
-  if (jenis.tipePemilik.indexOf('perusahaan') >= 0) pemilik.push({ tipe: 'perusahaan', id: 'ALBERA', nama: 'ALBERA' });
+  if (jenis.tipePemilik.indexOf('perusahaan') >= 0) pemilik.push({ tipe: 'perusahaan', id: 'Gatra', nama: 'Gatra' });
   return pemilik;
 }
 
