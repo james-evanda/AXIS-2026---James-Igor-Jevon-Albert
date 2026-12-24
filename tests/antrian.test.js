@@ -17,10 +17,10 @@ function lingkungan(document = { addEventListener() {} }) {
     window: { addEventListener(name, fn) { (events[name] ||= []).push(fn); } },
     setTimeout(fn) { timers.push(fn); },
     localStorage: {
-      getItem(key) { return key === 'albera:sesi' ? JSON.stringify(state.sesi) : state.raw; },
+      getItem(key) { return key === 'gatra:sesi' ? JSON.stringify(state.sesi) : state.raw; },
       setItem(key, value) {
         if (state.gagalSimpan) throw new Error('storage full');
-        assert.equal(key, 'albera:data');
+        assert.equal(key, 'gatra:data');
         state.raw = value; state.writes++;
       }
     }
@@ -169,7 +169,7 @@ test('refresh tertunda melindungi dialog, memulihkan fokus, dan tidak mereset da
   });
   modal = true;
   ctx.setujuiPengajuanIzin('IZ008', 'ADM01');
-  e.events.storage[0]({ key: 'albera:data' });
+  e.events.storage[0]({ key: 'gatra:data' });
   assert.equal(renders, 0);
   assert.equal(ctx.pembaruanAntrian.tertunda, true);
   modal = false;

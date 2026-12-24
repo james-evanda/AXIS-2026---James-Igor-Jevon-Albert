@@ -1,6 +1,6 @@
 // fungsi-fungsi yang dipakai semua halaman
 
-var NAMA_APP = 'ALBERA'; // ganti nama aplikasi di sini aja
+var NAMA_APP = 'Gatra'; // ganti nama aplikasi di sini aja
 
 // ---------- tanggal ----------
 function duaDigit(n) { return String(n).padStart(2, '0'); }
@@ -298,8 +298,8 @@ function pasangFoto(idInput, idPratinjau) {
 }
 
 // ---------- login & kerangka halaman ----------
-function ambilSesi() { try { return JSON.parse(localStorage.getItem('albera:sesi') || 'null'); } catch (e) { return null; } }
-function simpanSesi(s) { if (s) localStorage.setItem('albera:sesi', JSON.stringify(s)); else localStorage.removeItem('albera:sesi'); }
+function ambilSesi() { try { return JSON.parse(localStorage.getItem('gatra:sesi') || 'null'); } catch (e) { return null; } }
+function simpanSesi(s) { if (s) localStorage.setItem('gatra:sesi', JSON.stringify(s)); else localStorage.removeItem('gatra:sesi'); }
 
 // Dipanggil sebelum memasang halaman. Sesi akun yang sudah tidak aktif dibersihkan.
 function wajibLogin(peran) {

@@ -62,7 +62,7 @@ function pasangAtasPartner(aktif) {
 }
 
 function perbaruiAntrianPartner(e) {
-  if (e.key === 'albera:sesi' || e.key === null) {
+  if (e.key === 'gatra:sesi' || e.key === null) {
     var aktif = ambilSesi();
     if (!aktif || aktif.peran !== 'partner' || aktif.id !== pemilikAntrianPartner || !akunSesi(ambilData(), aktif)) {
       location.href = '../index.html';

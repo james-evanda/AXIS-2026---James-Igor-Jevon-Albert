@@ -135,7 +135,7 @@ function pasangPembaruanAntrian(peran, tampil) {
   try { mentah = localStorage.getItem(KUNCI_DATA); } catch (err) { /* coba lagi saat fokus kembali */ }
   pembaruanAntrian = { peran: peran, id: ambilSesi().id, tampil: tampil, mentah: mentah, hari: hariIni(), tertunda: false };
   window.addEventListener('storage', function (e) {
-    if (e.key === KUNCI_DATA || e.key === 'albera:sesi' || e.key === null) perbaruiAntrianKantor();
+    if (e.key === KUNCI_DATA || e.key === 'gatra:sesi' || e.key === null) perbaruiAntrianKantor();
   });
   window.addEventListener('focus', perbaruiAntrianKantor);
   document.addEventListener('visibilitychange', function () {

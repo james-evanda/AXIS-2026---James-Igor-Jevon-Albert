@@ -1,7 +1,7 @@
 // data aplikasi: disimpan di localStorage browser
 // data contoh dibuat otomatis waktu pertama kali dibuka
 
-var KUNCI_DATA = 'albera:data';
+var KUNCI_DATA = 'gatra:data';
 
 var JENIS_ALAT = [
   { kode: 'EXC', nama: 'Excavator', model: 'Komatsu PC200-8', unit: 12, operator: 17 },
@@ -251,7 +251,7 @@ function simpanAtomik(ubah) {
 
 function resetData() {
   localStorage.removeItem(KUNCI_DATA);
-  Object.keys(localStorage).filter(function (k) { return k.indexOf('albera:tutorial') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
+  Object.keys(localStorage).filter(function (k) { return k.indexOf('gatra:tutorial') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
   dataSekarang = null;
   ambilData();
 }

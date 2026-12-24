@@ -11,9 +11,9 @@ function lingkungan() {
   const ctx = vm.createContext({
     document: { addEventListener() {} },
     localStorage: {
-      getItem: k => k === 'albera:sesi' ? JSON.stringify(state.sesi) : state.raw,
+      getItem: k => k === 'gatra:sesi' ? JSON.stringify(state.sesi) : state.raw,
       setItem(k, v) { if (state.gagal) throw Error('quota'); state.raw = v; },
-      removeItem(k) { if (k === 'albera:sesi') state.sesi = null; }
+      removeItem(k) { if (k === 'gatra:sesi') state.sesi = null; }
     }
   });
   for (const n of ['umum', 'data', 'gaji', 'antrian', 'kontrak', 'kebijakan']) {
@@ -774,7 +774,7 @@ test('alur B2B dari pendaftaran mitra sampai perpanjangan menjaga isolasi dan ri
   assert.equal(partner.akunAktif, false);
   e.login('ADM01', 'admin');
   const kontrak = simpanOK(c.ajukanKontrak(isian({
-    partnerId: partner.id, proyek: 'Pekerjaan integrasi ALBERA', sampai: akhir,
+    partnerId: partner.id, proyek: 'Pekerjaan integrasi Gatra', sampai: akhir,
     kebutuhan: [{ jenis: 'EXC', orang: 1, unit: 1 }]
   }))).kontrak;
   assert.equal(c.kontrakJalan(kontrak, HARI), false);

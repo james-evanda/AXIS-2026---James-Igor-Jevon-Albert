@@ -1,6 +1,6 @@
-# Verifikasi Akhir ALBERA
+# Verifikasi Akhir Gatra
 
-Dokumen ini mencatat hasil verifikasi ALBERA. Bagian setelah hasil terbaru menyimpan bukti pemeriksaan historis dan konteks revisi yang diuji.
+Dokumen ini mencatat hasil verifikasi Gatra. Bagian setelah hasil terbaru menyimpan bukti pemeriksaan historis dan konteks revisi yang diuji.
 
 ## Verifikasi integrasi main
 
@@ -156,7 +156,7 @@ Verifikasi ulang otomatis setelah perubahan CSS: **46 tes lulus** (38 penggajian
 
 Pemeriksaan **15 Desember 2026 (WIB)** pada `df8af77` dan perubahan `css/operator.css` di working tree. Browser: Codex in-app browser; nomor versi tidak tersedia dari antarmuka pengujian. Ini emulasi viewport, bukan perangkat fisik. Ukuran: **320×740, 375×812, 390×844, 430×932, 768×1024, 1440×1000, dan 844×390** CSS px.
 
-Data contoh dibuat pada origin pengujian terpisah `http://127.0.0.1:8783` dan `http://localhost:8783`. Verifikasi CSS setelah perbaikan memakai origin baru `http://127.0.0.1:8784`: reload pada origin lama masih menunjukkan `overflow-wrap: normal`, sedangkan origin baru menunjukkan `anywhere`. Origin lama `:8776` mengalami dependensi login tidak termuat (`ambilSesi` tidak tersedia); hal ini tidak terulang pada origin baru. Tidak ada perubahan kode login berdasarkan hasil cache tersebut. Foto uji adalah JPG sintetis 640×480 bertuliskan ALBERA TEST, bukan dokumen pribadi atau foto lapangan.
+Data contoh dibuat pada origin pengujian terpisah `http://127.0.0.1:8783` dan `http://localhost:8783`. Verifikasi CSS setelah perbaikan memakai origin baru `http://127.0.0.1:8784`: reload pada origin lama masih menunjukkan `overflow-wrap: normal`, sedangkan origin baru menunjukkan `anywhere`. Origin lama `:8776` mengalami dependensi login tidak termuat (`ambilSesi` tidak tersedia); hal ini tidak terulang pada origin baru. Tidak ada perubahan kode login berdasarkan hasil cache tersebut. Foto uji adalah JPG sintetis 640×480 bertuliskan Gatra TEST, bukan dokumen pribadi atau foto lapangan.
 
 | ID skenario | Langkah dan hasil aktual | Status / batas cakupan |
 | --- | --- | --- |
