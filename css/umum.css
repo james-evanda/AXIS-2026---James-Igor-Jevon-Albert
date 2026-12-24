@@ -211,7 +211,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--biru); width: 18px
   .barisstat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wadahtoast { left: 12px; right: 12px; }
   .toast { max-width: none; }
-  .kotakmodal { top: auto; bottom: 0; left: 0; transform: none; width: 100%; border-radius: 12px 12px 0 0; }
+  .kotakmodal, .kotakmodal.besar { top: auto; bottom: 0; left: 0; transform: none; width: 100%; max-height: calc(100dvh - 16px); border-radius: 12px 12px 0 0; }
   /* tabel jadi kartu di hp */
   .tabel.bisatumpuk thead { display: none; }
   .tabel.bisatumpuk, .tabel.bisatumpuk tbody, .tabel.bisatumpuk tr, .tabel.bisatumpuk td { display: block; width: 100%; }

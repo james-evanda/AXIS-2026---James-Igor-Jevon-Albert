@@ -8,13 +8,20 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 127 tes otomatis lulus. Website live: https://albera-app.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
+**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 134 tes otomatis lulus. Website live: https://albera-app.vercel.app. [Catatan verifikasi](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
 
 ## 1. Ringkasan Proyek
 
 Perusahaan penyedia jasa alat berat masih banyak mencatat absensi operator, kondisi unit, izin, masa berlaku SIO (Surat Izin Operator), dan gaji lewat kertas, chat, atau spreadsheet terpisah. Akibatnya kerusakan atau komponen yang hilang sulit dilacak ke operator dan tanggalnya, operator dengan SIO kedaluwarsa masih bisa terjadwal, dan hitungan gaji rawan salah.
 
-ALBERA menyatukan alur tersebut untuk empat peran. **Operator** absen di pos kumpul, memotret kilometer/hour meter dan mengisi checklist kondisi alat sebelum dan sesudah kerja, mengajukan izin, dan mengunggah SIO baru. **Admin** menyusun jadwal rotasi, memproses izin dan SIO, merekap absensi, mengajukan gaji, dan mencatat hasil perbaikan. **Manajemen** meninjau gaji, memerintahkan serta memverifikasi perbaikan, menetapkan kebijakan, dan menyetujui kontrak. **Partner**, yaitu perusahaan yang menyewa jasa alat berat, mencocokkan orang dan alat di lokasinya dengan kontrak setiap hari. Status, riwayat proses, dan jejak audit membantu menelusuri aktivitas pada data demo.
+ALBERA memodelkan kerja sama B2B antara penyedia jasa alat berat dan perusahaan yang menyewa operator serta unit untuk proyek. Penyedia mengelola tenaga kerja, unit, kepatuhan, perbaikan, dan gaji. Perusahaan mitra memeriksa pemenuhan layanan menurut kebutuhan kontrak, laporan harian, dan bukti kehadiran di proyeknya.
+
+| Peran | Tanggung jawab |
+| --- | --- |
+| Operator | Absen di pos yang ditetapkan, cek alat sebelum dan sesudah bekerja, ajukan izin, serta unggah dokumen sertifikasi. |
+| Admin | Atur jadwal, tinjau izin dan sertifikasi, teruskan kerusakan, ajukan hasil perbaikan dan gaji, serta kirim laporan harian ke Partner. |
+| Manajemen | Kelola profil perusahaan, kontrak, penugasan, dan kebijakan. Tinjau perbaikan, penggajian, perpanjangan kontrak, serta selisih absensi. |
+| Partner | Pantau kontrak, absensi, unit, dan pemeliharaan proyek perusahaan sendiri. Verifikasi kehadiran, putuskan laporan harian, dan ajukan perpanjangan. |
 
 Aplikasi memakai data simulasi dalam browser. Batas penyimpanan dan hasil pengujian dijelaskan pada bagian 4 dan 7.
 
@@ -28,21 +35,23 @@ Aplikasi memakai data simulasi dalam browser. Batas penyimpanan dan hasil penguj
 | --- | --- | --- | --- |
 | 1 | Navigasi dan antrian tugas | Semua peran | Menu dan notifikasi sesuai peran; Perlu diproses untuk Admin dan Persetujuan untuk Manajemen mengumpulkan tugas yang memerlukan tindakan |
 | 2 | Pencarian dan filter | Admin, Manajemen | Penyaringan sesuai halaman, termasuk operator, absensi, izin, SIO, dan aktivitas audit |
-| 3 | Absensi di pos kumpul | Operator | Lokasi dicek lewat GPS terhadap radius pos yang ditugaskan (akurasi maksimal 50 m) dan ditampilkan di peta; lewat jam masuk otomatis tercatat terlambat. Untuk demo tersedia **Pakai lokasi simulasi**, dan absennya ditandai sebagai lokasi simulasi |
+| 3 | Absensi berbasis lokasi | Operator | Browser meminta izin geolokasi dan memeriksa radius pos serta akurasi. Batas akurasi 50 m. Pos proyek berlaku saat ada penugasan. **Pakai lokasi simulasi** tersedia untuk pos contoh aktif, dan bukti tersebut diberi label simulasi. |
 | 4 | Cek awal dan akhir alat | Operator → Admin | Foto meter diperkecil di browser dan checklist 10 item; temuan Rusak/Hilang menjadi laporan kerusakan |
 | 5 | Izin dan sakit | Operator → Admin | Pribadi minimal H-1; pengajuan menunggu mencadangkan jatah tahunan; sakit wajib surat dokter dan tidak memakai jatah pribadi; keputusan tampil di riwayat |
-| 6 | SIO dan sertifikat | Operator → Admin | Mencakup SIO, BNSP, dan K3 untuk orang serta SILO untuk alat; panduan perpanjangan, unggah dan review dokumen; peringatan mengikuti kebijakan (awal 30 hari); SIO kedaluwarsa membatasi jadwal |
+| 6 | Sertifikasi dan kepatuhan | Operator, Admin, Manajemen | SIO serta dokumen BNSP, K3, SILO, dan jenis lainnya. Manajemen menetapkan persyaratan menurut posisi atau jenis alat. Jadwal memeriksa masa berlaku dokumen yang dipersyaratkan. |
 | 7 | Penjadwalan rotasi | Admin | Rotasi 5 hari kerja / 2 libur untuk 50 operator; kelompok libur bergeser tiap minggu; unit siap, cadangan, dan masa berlaku SIO diperhitungkan; tersedia edit sel yang diizinkan |
-| 8 | Penggajian bulanan | Admin → Manajemen → Admin | Upah menurut posisi dan divisi, shift lembur yang ditandai di jadwal, dan potongan; pengajuan mengunci snapshot; penolakan dengan catatan dapat direvisi; persetujuan diikuti pencatatan dibayar oleh Admin |
-| 9 | Kerusakan dan perbaikan | Operator → Admin → Manajemen | Dilaporkan → diteruskan → perbaikan → verifikasi → selesai; hasil dapat dikembalikan dengan alasan, dengan riwayat tindakan, biaya, dan bukti atau invoice |
+| 8 | Penggajian menurut posisi | Admin → Manajemen → Admin | Perhitungan memilih tarif harian posisi berdasarkan tanggal kerja, dengan tarif umum sebagai cadangan. Slip merinci lembur dan potongan. Pengajuan mengunci rekap yang ditinjau. |
+| 9 | Kerusakan dan perbaikan | Operator → Admin → Manajemen | Foto temuan, bukti sebelum dan sesudah, foto komponen yang dipasang bila diperlukan, serta invoice atau alasan pengecualian. Manajemen dapat menyetujui atau mengembalikan hasil. |
 | 10 | Kebijakan | Manajemen | Jatah izin, jam masuk, upah harian, pengali lembur, potongan terlambat, peringatan SIO, dan pembayaran hari sakit |
 | 11 | Ringkasan dan Audit | Admin, Manajemen sesuai halaman | Ringkasan operasional untuk Manajemen; Audit berisi aktivitas yang dapat dicari/disaring. **Ekspor CSV tersedia pada halaman Jejak audit**, mengikuti filter |
-| 12 | Kontrak partner | Admin → Manajemen | Masa kerja sama, lokasi, serta jumlah orang dan unit per jenis alat; perubahan atau perpanjangan berlaku setelah disetujui; lokasi bentrok dan kekurangan unit ditolak |
-| 13 | Pantauan partner | Partner, Manajemen | Partner melihat absensi, alat, dan kontrak miliknya sendiri, serta meninjau tiap absensi; Manajemen dapat menambah perusahaan partner beserta profilnya |
-| 14 | Persetujuan harian partner | Admin → Partner | Laporan berisi orang yang absen di lokasi kontrak dan unit di jadwalnya; Partner menandai Ada/Tidak ada, lalu menyetujui atau menolak dengan alasan; laporan yang ditolak diperbaiki dan dikirim ulang; hanya laporan disetujui yang menambah progres kontrak; bila jumlahnya beda dengan kontrak atau Partner menolak, Manajemen langsung mendapat notifikasi |
-| 15 | Tutorial per peran | Semua peran | Muncul pada halaman awal saat pertama digunakan per peran di origin browser tersebut; dapat dilewati, diselesaikan, dan dibuka ulang dari menu akun |
+| 12 | Kontrak dan penugasan | Admin, Manajemen, Partner | Simpan lingkup, lokasi, periode, dan kebutuhan proyek. Manajemen menyetujui kontrak dan menugaskan operator serta unit. Perpanjangan Partner berlaku setelah disetujui dan menyimpan periode awal serta riwayat keputusan. |
+| 13 | Persetujuan harian partner | Admin → Partner | Laporan berisi orang yang absen di lokasi kontrak dan unit di jadwalnya; Partner menandai Ada/Tidak ada, lalu menyetujui atau menolak dengan alasan; laporan yang ditolak diperbaiki dan dikirim ulang; hanya laporan disetujui yang menambah progres kontrak; bila jumlahnya beda dengan kontrak atau Partner menolak, Manajemen langsung mendapat notifikasi |
+| 14 | Tutorial per peran | Semua peran | Muncul pada halaman awal saat pertama digunakan per peran di origin browser tersebut; dapat dilewati, diselesaikan, dan dibuka ulang dari menu akun |
+| 15 | SDM dan posisi kerja | Admin, Manajemen | Profil memakai katalog divisi Operasional, Manajemen Site, Pengeboran, dan Pemeliharaan. Contoh posisi meliputi Operator Excavator, Supervisor Site, Operator Pengeboran, dan Mekanik Alat Berat. |
+| 16 | Verifikasi absensi Partner | Partner, Admin, Manajemen | Partner meninjau bukti kehadiran individu, menyetujui, menolak dengan alasan, atau menandai untuk ditinjau. Kantor dapat mencatat resolusi secara terpisah. Keputusan Partner tidak langsung mengubah catatan absen atau upah. |
+| 17 | Pemantauan proyek | Partner, Manajemen | Ringkasan per kontrak mencakup kebutuhan, kehadiran dan verifikasi, penugasan, ketersediaan alat, dan pemeliharaan. Partner melihat proyek perusahaannya dan bukti perbaikan yang disetujui. |
 
-Fitur di atas tersedia pada prototipe. Penyimpanan yang gagal (misalnya storage browser penuh) tidak pernah dilaporkan sebagai sukses; rinciannya di bagian 7.
+Pengujian mencakup penolakan penulisan saat kuota penuh, perlindungan data yang tidak dapat dibaca, dan migrasi yang mempertahankan riwayat.
 
 ## 4. Teknologi yang Digunakan
 
@@ -50,7 +59,7 @@ Fitur di atas tersedia pada prototipe. Penyimpanan yang gagal (misalnya storage 
 - Sumber data: simulasi **50 operator dan 36 unit alat berat**, dibuat otomatis berdasarkan tanggal perangkat, dengan jadwal/riwayat bulan berjalan dan bulan sebelumnya.
 - Penyimpanan: `localStorage` untuk data demo, sesi, dan status tutorial. Tidak ada API, database server, atau sinkronisasi antarperangkat.
 - Tipografi: IBM Plex Sans dan IBM Plex Mono dari Google Fonts, dengan font sistem sebagai fallback. Styling mengikuti implementasi Figma v3 yang telah disepakati.
-- Hosting: Vercel (situs statis, tanpa build), dideploy otomatis dari branch `main` ke https://albera-app.vercel.app. Lihat [panduan deployment](docs/DEPLOYMENT.md).
+- Hosting statis: Vercel dengan root repository, tanpa install atau build, dan semua rute mempertahankan ekstensi `.html`. [Panduan deployment](docs/DEPLOYMENT.md)
 
 Struktur folder:
 
@@ -73,19 +82,21 @@ docs/                   panduan penggunaan template dan pengumpulan
 
 Data dibagi oleh tab pada **origin yang sama** (protokol, host, dan port yang sama). `localhost`, `127.0.0.1`, port lain, dan URL hosting memiliki penyimpanan berbeda. Menghapus data situs atau memakai profil baru memulai data demo baru. Tanggal/jam mengikuti perangkat/browser; total demo dapat berubah menurut waktu dan aktivitas yang dicoba.
 
-Login dan pembatasan peran berjalan di sisi klien untuk demonstrasi. Tidak ada autentikasi atau otorisasi server; data dan sesi lokal dapat diubah melalui browser. Foto diperkecil di browser lalu disimpan bersama data, sehingga tetap memakai kuota `localStorage`. Gunakan data contoh, bukan dokumen pribadi atau data operasional.
+Login dan pembatasan peran berjalan di sisi klien untuk demonstrasi. Aplikasi tidak memiliki autentikasi atau otorisasi server. Data dan sesi lokal dapat dibaca dan diubah melalui alat pengembang browser. Gunakan hanya data simulasi.
 
-Halaman Partner menyaring kontrak, laporan, dan penugasan berdasarkan akun perusahaan yang sedang masuk. Halaman Admin dan Manajemen memeriksa perannya masing-masing sebelum menampilkan data. Pembatasan ini hanya berlaku di antarmuka demo karena data lokal masih dapat dibaca melalui alat pengembang browser.
+Halaman Partner menyaring kontrak, laporan, dan penugasan berdasarkan perusahaan yang terhubung dengan akun demo. Pembuatan profil perusahaan tidak membuat akun masuk baru. Foto diperkecil di browser dan disimpan bersama data. Invoice perbaikan serta dokumen kontrak dibatasi masing-masing hingga 1 MiB per lampiran dan memakai kuota `localStorage` yang sama.
 
 ## 5. Alur Pengguna
 
-1. **Operator** melihat tiga langkah hari ini: absen di pos kumpul, cek awal alat, lalu cek akhir. Di layar Absen, pilih **Cek lokasi saya** untuk memakai GPS atau **Pakai lokasi simulasi** jika mencoba dari luar pos. Temuan Rusak/Hilang membuat laporan kerusakan dan menandai unit rusak.
+1. **Operator** melihat tiga langkah hari ini: absen di pos kumpul, cek awal alat, lalu cek akhir. Di layar Absen, pilih **Cek lokasi saya** untuk memakai GPS atau **Pakai lokasi simulasi** saat mencoba demo dengan pos contoh aktif. Mode simulasi ditandai pada bukti absensi dan jejak audit. Temuan Rusak/Hilang membuat laporan kerusakan dan menandai unit rusak.
 2. **Operator** mengajukan izin pribadi atau sakit. **Admin** menyetujui atau menolak dengan alasan; Operator melihat keputusan di riwayat dan notifikasi.
 3. **Admin** meneruskan kerusakan. **Manajemen** memberi instruksi dan prioritas. Admin mengajukan hasil beserta tindakan dan biaya. Manajemen menyetujui atau mengembalikannya dengan alasan; unit menjadi siap jika tidak nonaktif dan tidak memiliki laporan lain yang belum selesai.
 4. **Operator** mengunggah SIO baru. **Admin** melihat dokumen, lalu memverifikasi atau menolak dengan alasan. Verifikasi mengganti SIO aktif dan mengisi ulang jadwal mendatang yang sebelumnya terhalang SIO.
 5. Untuk bulan yang sudah berakhir, **Admin** memeriksa Penggajian dan mengajukannya. **Manajemen** menyetujui atau menolak dengan catatan. Admin dapat menghitung pratinjau revisi dan mengajukan ulang; riwayat revisi tetap disimpan. Setelah disetujui, Admin mencatat status dibayar. Aplikasi mencatat status pembayaran, tanpa mentransfer uang.
 6. **Manajemen** melihat Ringkasan dan mengatur Kebijakan. Kedua peran kantor dapat meninjau Jejak audit dan mengunduh hasil filter sebagai CSV.
-7. **Admin** membuat kontrak partner dan **Manajemen** menyetujuinya. Tiap hari Admin mengirim laporan orang dan alat di lokasi. **Partner** mengeceknya terhadap kontrak: setuju menambah progres, tolak mengembalikan laporan ke Admin untuk diperbaiki.
+7. **Manajemen** mendaftarkan perusahaan mitra. Admin atau Manajemen dapat mengajukan kontrak. Setelah kontrak disetujui, Manajemen menugaskan operator dan unit ke lokasi proyek.
+8. **Partner** meninjau kehadiran individu di Absensi dan memutuskan laporan orang serta alat di Persetujuan. Laporan yang ditolak kembali ke Admin untuk diperbaiki. Persetujuan laporan menambah progres kontrak. Selisih absensi individu dapat ditangani kantor melalui resolusi internal.
+9. **Partner** memantau proyek dan mengajukan perpanjangan dari Kontrak. Manajemen meninjau permintaan di Persetujuan. Setelah disetujui, tanggal akhir baru berlaku dan periode lama tetap tersedia dalam riwayat.
 
 ## 6. Menjalankan Karya
 
@@ -102,17 +113,19 @@ Prasyarat: browser modern dengan JavaScript dan `localStorage` aktif, serta serv
 4. Pada **Coba cepat**, pilih **Operator**, **Admin**, **Manajemen**, atau **Partner**, lalu klik **Masuk**. Ikuti tutorial atau pilih **Lewati** untuk mencoba alur utama.
 5. Untuk mencoba peran lain dengan data yang sama, pilih **Keluar** dari menu akun, lalu masuk sebagai peran berikutnya pada origin yang sama.
 
-Gunakan URL HTTP dari server statis agar perilaku halaman dan penyimpanan konsisten. Google Fonts dan peta memerlukan koneksi internet; tanpa koneksi, font sistem dipakai dan hasil cek lokasi tetap tampil sebagai teks.
+Gunakan loopback untuk uji lokal. Geolokasi absensi membutuhkan konteks aman dan izin lokasi. Gunakan HTTPS untuk akses dari perangkat lain melalui jaringan atau pada hosting. [Persyaratan geolokasi browser](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition)
+
+Google Fonts dan peta memerlukan koneksi internet. Font sistem dan ringkasan jarak berbentuk teks tetap tersedia saat sumber eksternal tidak termuat.
 
 Untuk membuka tutorial lagi, pilih **Akun → Lihat tutorial**. Dari halaman lain, aplikasi kembali ke halaman awal peran dan memulai tutorial. Status selesai/lewati disimpan per peran pada origin tersebut.
 
 **Reset data demo** pada menu akun menghapus perubahan data dan status tutorial di origin aktif, lalu membuat contoh baru. Gunakan saat ingin mengulang demonstrasi dari awal. Hentikan server dengan `Ctrl+C` setelah selesai.
 
-Versi online: https://albera-app.vercel.app (Vercel, deploy otomatis dari `main`). [Konfigurasi deployment](docs/DEPLOYMENT.md) menjelaskan pengaturan proyek.
+URL hosting tercatat di bagian 8. [Konfigurasi deployment](docs/DEPLOYMENT.md)
 
 ## 7. Pengujian Fungsional
 
-Jalankan dari root repository dengan Node.js yang mendukung opsi berikut. Lingkungan verifikasi sebelumnya memakai **Node.js v26.9.0**; hasil 127 tes di bawah dijalankan di Node.js 22 dengan opsi `--experimental-test-isolation=none`. Contoh server lokal diperiksa dengan **Python 3.14.6**.
+Jalankan dari root repository dengan Node.js yang mendukung opsi berikut. Lingkungan verifikasi memakai **Node.js v26.9.0** dan **Python 3.14.6** untuk pemeriksaan server lokal. Pada Node.js 22 yang menggunakan nama opsi eksperimental, ganti `--test-isolation=none` dengan `--experimental-test-isolation=none`.
 
 ```sh
 node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests/regresi.test.js tests/kontrak.test.js
@@ -120,7 +133,7 @@ node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests
 
 Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa mengubah data browser. Opsi tanpa isolasi dipakai untuk menghindari pembatasan subprocess pada lingkungan verifikasi.
 
-**Hasil tercatat 23 Desember 2026: 127 tes, 127 lulus, 0 gagal.** Rinciannya: antrian 8, gaji 40, kontrak partner 34, dan regresi 45. Catatan verifikasi sebelumnya ada di [UJI-AKHIR.md](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
+**Hasil tercatat 24 Desember 2026:** 134 tes lulus, 0 gagal, 0 dilewati. Cakupan mencakup alur B2B dari pendaftaran perusahaan sampai perpanjangan, isolasi data antar-Partner pada antarmuka, dan pelestarian riwayat setelah perubahan kontrak. Tes alur memakai geolokasi dan aktivasi akun mitra yang disimulasikan. [Cakupan terbaru dan bukti pengujian historis](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
 
 | Skenario | Hasil yang diharapkan | Hasil aktual tercatat | Status |
 | --- | --- | --- | --- |
@@ -131,16 +144,15 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 | Gagal simpan dan data usang | Tidak ada sukses palsu atau hilangnya perubahan tab lain | B01–B05 lulus di tes otomatis; di browser, write ditolak pada cek awal, unggah SIO, sel jadwal, dan Kebijakan menampilkan pesan gagal, form tetap terisi, dan retry tersimpan satu kali | Lulus |
 | Kontrak partner | Partner hanya melihat dan memutuskan kontraknya sendiri; laporan ditolak dapat diperbaiki; progres dihitung dari laporan disetujui | Browser: Partner menolak, Admin memperbaiki, Partner menyetujui; Admin mengajukan kontrak dan perpanjangan, Manajemen menyetujui; diperiksa pada lebar 360, 390, dan 1440 px | Lulus |
 | Absen dengan GPS dan simulasi | Di luar radius, akurasi buruk, atau izin ditolak tidak bisa absen; simulasi bisa dan ditandai | 23 Des 2026, browser: posisi 42 km dari pos, akurasi 800 m, dan izin ditolak semuanya mencegah absen; lokasi simulasi berhasil dan tercatat sebagai simulasi | Lulus |
-| Semua layar pada dua lebar | Tidak ada error skrip atau halaman yang bergeser ke samping | 23 Des 2026: 29 layar dibuka di 1280 dan 360 px | Lulus |
+| Peta absen gagal dimuat | Absen dan mode simulasi tetap berjalan | 24 Des 2026, browser: dengan pustaka peta dan tanpa pustaka peta, absen simulasi berhasil pada 390 px; dengan peta juga pada 1280 px | Lulus |
+| Semua layar pada dua lebar | Tidak ada error skrip atau halaman yang bergeser ke samping | 24 Des 2026: 29 layar dibuka di 1280 dan 360 px | Lulus |
 | Hosting Vercel | Halaman, aset, dan alur login dapat dibuka dari URL publik | 17 Des 2026: halaman awal dan halaman dalam ketiga peran memberi 200 dan tampil tanpa error skrip; login Operator lewat Coba cepat membuka Hari ini beserta tutorial; URL tidak ada, README, docs, tests, dan figma memberi 404 | Lulus |
 | Ponsel fisik dan browser kedua | Alur kritis bekerja pada lingkungan tersebut | Belum diverifikasi; emulasi viewport tidak mewakili perangkat fisik | Belum diuji |
-
-**Blocker penyimpanan ditutup:** cek awal/akhir alat, unggah SIO, edit sel dan buat ulang jadwal, serta Kebijakan kini membaca data terbaru, menyimpan perubahan bersama audit dalam satu write, dan mengembalikan cache bila write gagal (helper `simpanAtomik` di `js/data.js`). Rincian ada di [micro-edit 6a/6b](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
 
 ## 8. Tautan Karya
 
 - **Website yang sudah di-deploy:** https://albera-app.vercel.app
-- **Repository source code:** [AXIS-2026---James-Igor-Jevon-Albert](https://github.com/james-evanda/AXIS-2026---James-Igor-Jevon-Albert). Akses publik untuk juri belum diverifikasi.
+- **Repository source code:** [AXIS-2026---James-Igor-Jevon-Albert](https://github.com/james-evanda/AXIS-2026---James-Igor-Jevon-Albert).
 - **Video demo (maksimal 3 menit):** Tautan belum diberikan.
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** Tautan atau file belum diberikan.
 

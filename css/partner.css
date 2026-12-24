@@ -7,6 +7,8 @@
 
 .halamanpartner { max-width: 860px; }
 .halamanpartner.halamanlebar { max-width: 1120px; }
+.halamanpartner .kartu, .buktialatpartner { overflow-wrap: anywhere; }
+.buktialatpartner figure { margin: 8px 0; }
 .halamanpartner.adabawah { padding-bottom: 110px; }
 #judullaporan { outline: none; }
 #pilihlaporan { margin-bottom: 16px; }
@@ -106,6 +108,8 @@
   .isiatas:has(.menupartner) .namaapp { flex: 1; }
   .menupartner { order: 9; flex: 1 0 100%; }
   .menupartner .menuatas { flex: 1; justify-content: center; min-height: 44px; }
+  #hasilabsensipartner td > span { min-width: 0; }
+  #hasilabsensipartner td > .tombol { min-height: 44px; }
   .gridprogres, .duadaftar, .formkontrak, .banding2 { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .daftarcek fieldset { padding: 10px 14px; }
   .pilihcek span { padding: 0 11px; }

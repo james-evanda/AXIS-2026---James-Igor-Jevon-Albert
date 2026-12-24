@@ -1,6 +1,17 @@
 var petaAbsen, cakupanPetaAbsen, ubinPetaAbsen;
 
+// peta cuma pelengkap. kalau gagal, absen dan tombol simulasi harus tetap jalan
 function tampilPetaAbsen(lokasi, posisi) {
+  try {
+    gambarPetaAbsen(lokasi, posisi);
+  } catch (err) {
+    console.error(err);
+    el('petalokasiabsen').hidden = el('legendapetalokasi').hidden = true;
+    el('statuspetalokasi').textContent = 'Peta tidak dapat dimuat. Hasil pemeriksaan tetap tersedia sebagai teks.';
+  }
+}
+
+function gambarPetaAbsen(lokasi, posisi) {
   var wadah = el('petalokasiabsen'), status = el('statuspetalokasi');
   var legenda = el('legendapetalokasi'), ringkasan = el('ringkasanpetalokasi');
   var tersedia = lokasi && validasiGeofenceAbsensi(lokasi, lokasi).layak;
@@ -14,7 +25,9 @@ function tampilPetaAbsen(lokasi, posisi) {
   }
 
   if (!petaAbsen) {
-    petaAbsen = L.map(wadah, { scrollWheelZoom: false, maxZoom: 19 });
+    // titik tengah wajib ada dulu, kalau tidak batas lingkaran belum bisa dihitung
+    petaAbsen = L.map(wadah, { scrollWheelZoom: false, maxZoom: 19 })
+      .setView([lokasi.lintang, lokasi.bujur], 16);
     cakupanPetaAbsen = L.layerGroup().addTo(petaAbsen);
   }
   petaAbsen.invalidateSize({ pan: false });

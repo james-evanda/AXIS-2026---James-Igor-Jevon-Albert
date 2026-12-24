@@ -1,14 +1,43 @@
 # Verifikasi Akhir ALBERA
 
-Dokumen kerja Bagian 11 — Rapikan. Acuan: `tasks.txt` dan `colors.txt` yang diberikan di luar repository, [Figma v3](https://www.figma.com/design/hp4pcruw5XXspXWvAmF8NW/ALBERA?node-id=47-10533), serta struktur README dan panduan pengumpulan yang sudah ada. Dokumen acuan lokal tersebut tidak disalin ke repository.
+Dokumen ini mencatat hasil verifikasi ALBERA. Bagian setelah hasil terbaru menyimpan bukti pemeriksaan historis dan konteks revisi yang diuji.
 
-## 1. Status dan baseline
+## Verifikasi integrasi main
+
+Integrasi menggabungkan Micro-edit 48 (`2b0d723`) dengan PR demo (`3e86290`). Suite lengkap pada Node.js v26.9.0 lulus **133 tes**, dengan 0 gagal, 0 dilewati, dan 0 TODO. Cakupan meliputi migrasi riwayat dan lampiran, kegagalan penyimpanan, alur B2B hingga perpanjangan, serta absensi GPS dan mode simulasi.
+
+Mode simulasi tetap terbatas pada pos contoh aktif. Tes mencakup perubahan pos melalui tab lain sebelum absen disimpan. Bukti GPS dan bukti simulasi memakai pemeriksaan radius yang sama dan disimpan dengan penanda sumber yang berbeda.
+
+### Catatan pengujian browser pada PR demo
+
+Tim melaporkan bahwa pada pemeriksaan 23 Desember 2026, browser menolak absen saat posisi sekitar 42 km dari pos, akurasi sekitar 800 m, atau izin lokasi ditolak. Absen mode simulasi berhasil dan diberi penanda. Tim juga melaporkan pemeriksaan 29 layar peran pada lebar 360 dan 1280 px. Catatan tersebut berasal dari PR demo. Pemeriksaan integrasi saat ini memakai tes otomatis dan pemeriksaan statis.
+
+## Verifikasi Micro-edit 48
+
+Revisi aplikasi `2eb9b11` pada `feature/b2b-expand-final`. Verifikasi memakai Node.js v26.9.0 dan Python 3.14.6.
+
+```sh
+node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests/regresi.test.js tests/kontrak.test.js
+```
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Suite regresi lengkap | 132 lulus, 0 gagal, 0 dilewati, 0 TODO. |
+| Alur B2B otomatis | Pendaftaran mitra, kontrak dan penugasan, SIO, geofence, verifikasi Partner, perbaikan dan invoice, tarif posisi, laporan proyek, perpanjangan, isolasi antar-Partner, serta pelestarian riwayat. Geolokasi dan aktivasi akun mitra menggunakan fixture pengujian. |
+| Migrasi dan penyimpanan | Data lama dan riwayat tetap terbaca. Tes mensimulasikan data rusak, batas lampiran, kuota penuh, dan percobaan ulang. |
+| Sintaks dan referensi | 71 file JavaScript aplikasi dan tes lulus pemeriksaan sintaks. Pada 30 halaman HTML, 410 referensi lokal diselesaikan dan label formulir statis menunjuk ke ID yang tersedia. |
+| Deploy statis lokal | Konfigurasi JSON dan pola izin file diperiksa. Server HTTP loopback menyajikan 110 file yang diizinkan dengan isi yang sama. Tiga file yang dikecualikan dan satu rute yang tidak ada mengembalikan 404. |
+| Hosting dan perangkat | URL Vercel publik tidak dapat dijangkau dari lingkungan pemeriksaan ini. Pemeriksaan ini tidak mengulang pengujian visual browser, ponsel fisik, atau perangkat pembaca layar. |
+
+Tes otomatis memakai skrip aplikasi asli dan fixture terisolasi. Hasil HTTP lokal memeriksa file dan rute statis. Pemeriksaan akses publik tetap mengikuti [panduan deployment](DEPLOYMENT.md#pemeriksaan-preview-yang-diperlukan).
+
+## 1. Status dan baseline historis
 
 - Tanggal baseline: **15 Desember 2026 (WIB)**.
 - Branch saat pemeriksaan: `feature/tidy`.
 - Tutorial sudah ditarik; pengujian browser pada versi sebelum tutorial tidak otomatis dianggap lulus untuk versi ini.
 - Status: **Belum diuji**, **Lulus**, **Gagal**, atau **Terhalang**. Hanya hasil yang benar-benar diperiksa yang boleh ditandai Lulus.
-- **Regresi micro-edit 6: Lulus setelah 6a/6b.** Suite lengkap kini 63 tes: 63 lulus, 0 gagal, 0 TODO. Lima blocker B01–B05 ditutup oleh micro-edit 6a/6b (bagian 7).
+- **Regresi micro-edit 6: Lulus setelah 6a/6b.** Pada tahap tersebut 63 tes lulus, 0 gagal, 0 TODO. Lima blocker B01–B05 ditutup oleh micro-edit 6a/6b (bagian 7).
 - Hasil parsial pemeriksaan komponen responsif bersama dicatat di bagian 7. Skenario luas R01–R05 tetap **Belum diuji** sampai seluruh cakupannya selesai. Tidak ada klaim pengujian ponsel fisik atau deployment dari hasil tes Node.
 
 | ID | Pemeriksaan otomatis | Hasil aktual | Status |
@@ -18,7 +47,7 @@ Dokumen kerja Bagian 11 — Rapikan. Acuan: `tasks.txt` dan `colors.txt` yang di
 | A03 | Sintaks seluruh skrip aplikasi dan referensi aset/halaman | 47 skrip aplikasi dan 215 referensi lokal HTML diperiksa pada `c96f644`; tidak ada sintaks salah atau file hilang | Lulus |
 | A04 | Suite tambahan `tests/regresi.test.js` | 17 tes lulus, termasuk B01–B05 tanpa penanda TODO (micro-edit 6a/6b) | Lulus |
 
-Jalankan dari root repository:
+Perintah yang digunakan pada baseline historis:
 
 ```sh
 node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests/regresi.test.js

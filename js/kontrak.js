@@ -5,12 +5,17 @@
 //   kalau ditolak, Admin perbaiki lalu kirim ulang
 // cocokkan lokasi absensi dengan lokasi kontrak
 
+var BATAS_DOKUMEN_KONTRAK = 1024 * 1024;
 
 // ---------- baca data ----------
 // data kontrak ditambahkan belakangan, jadi data lama di browser dilengkapi dulu
 function dataKontrak() {
   var d = ambilData();
-  if (lengkapiDataKontrak(d)) simpanData();
+  if (lengkapiDataKontrak(d)) {
+    var hasil = simpanKontrakAtomik(function (terbaru) { return { ok: true, data: terbaru }; });
+    if (hasil.ok) return hasil.data;
+    kabari(hasil.pesan, 'gagal');
+  }
   return d;
 }
 function simpanKontrakAtomik(ubah) {
@@ -582,9 +587,14 @@ function ajukanKontrak(isi, idLama) {
     if (isi.lingkupLayanan != null && typeof isi.lingkupLayanan !== 'string') return { ok: false, pesan: 'Lingkup layanan harus berupa teks.' };
     if (isi.manajerId && isi.manajerId !== d.akun.manajemen.id) return { ok: false, pesan: 'Pilih manajer internal yang tersedia.' };
     var dokumen = isi.dokumenKontrak;
-    if (dokumen != null && (typeof dokumen.nama !== 'string' || !dokumen.nama.trim() || typeof dokumen.src !== 'string' ||
-        !/^data:(application\/pdf|image\/(jpeg|png));base64,[A-Za-z0-9+/]+={0,2}$/.test(dokumen.src))) {
-      return { ok: false, pesan: 'Dokumen kontrak harus berupa PDF, JPG, atau PNG.' };
+    if (dokumen != null) {
+      var format = typeof dokumen.src === 'string' && /^data:(?:application\/pdf|image\/(?:jpeg|png));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dokumen.src);
+      if (typeof dokumen.nama !== 'string' || !dokumen.nama.trim() || !format || format[1].length % 4) {
+        return { ok: false, pesan: 'Dokumen kontrak harus berupa PDF, JPG, atau PNG.' };
+      }
+      var isiBase64 = format[1];
+      var ukuran = isiBase64.length / 4 * 3 - (isiBase64.endsWith('==') ? 2 : isiBase64.endsWith('=') ? 1 : 0);
+      if (ukuran > BATAS_DOKUMEN_KONTRAK) return { ok: false, pesan: 'Dokumen kontrak maksimal 1 MB.' };
     }
     var metadata = metadataKontrak(lama || {}, d.akun.manajemen.id);
     if (Object.hasOwn(isi, 'lingkupLayanan')) metadata.lingkupLayanan = isi.lingkupLayanan && isi.lingkupLayanan.trim() || null;
@@ -760,6 +770,11 @@ var PARTNER_CONTOH = [
 
 // balikin true kalau ada yang ditambahkan
 function lengkapiDataKontrak(d) {
+  ['partner', 'kontrak', 'laporanHarian'].forEach(function (bidang) {
+    if (Object.hasOwn(d, bidang) && (!Array.isArray(d[bidang]) || d[bidang].some(function (record) {
+      return !record || typeof record !== 'object' || Array.isArray(record);
+    }))) throw galatPengguna('Data ' + bidang + ' tersimpan tidak dapat dibaca.');
+  });
   var baru = !Array.isArray(d.partner);
   if (baru) {
     d.partner = PARTNER_CONTOH.map(function (p) { return Object.assign({}, p, { dibuat: hariIni() }); });

@@ -30,6 +30,12 @@ function lingkungan() {
 const pribadi = { jenis: 'pribadi', mulai: '2026-12-16', sampai: '2026-12-16', alasan: 'Acara keluarga untuk pengujian.', surat: null };
 const foto = 'data:image/jpeg;base64,AA==';
 
+test('foto di atas 10 MiB ditolak sebelum dibaca', async () => {
+  const e = lingkungan();
+  e.ctx.FileReader = function () { assert.fail('Foto yang terlalu besar tidak boleh dibaca'); };
+  await assert.rejects(e.ctx.kecilkanFoto({ type: 'image/jpeg', size: 10 * 1024 * 1024 + 1 }), /maksimal 10 MB/);
+});
+
 test('lokasi absensi contoh terstruktur dan data lama tetap terbaca tanpa penulisan', () => {
   const e = lingkungan(), c = e.ctx, lama = e.data();
   const lokasi = lama.lokasiAbsensi;
@@ -464,6 +470,30 @@ test('cek lokasi operator: status izin, akurasi, dan jangkauan ditampilkan tanpa
   assert.match(elemen.statuspetalokasi.textContent, /Peta tidak dapat dimuat/);
 });
 
+test('peta absen: titik tengah diatur sebelum batas dihitung, dan gagal peta tidak menghentikan absen', () => {
+  const e = lingkungan(), c = e.ctx, lokasi = e.data().lokasiAbsensi[0], elemen = {};
+  let tengah = null, rusak = false;
+  c.el = id => elemen[id] || (elemen[id] = {});
+  c.console = { error() {} };
+  c.getComputedStyle = () => ({ getPropertyValue: () => '#000' });
+  const batas = { extend() {}, pad: () => batas };
+  const lapisan = { addTo: () => lapisan, bindTooltip: () => lapisan, on: () => lapisan, remove() {}, clearLayers() {},
+    getBounds() { if (!tengah) throw new Error('Set map center and zoom first'); return batas; } };
+  const peta = { setView(titik) { tengah = titik; return peta; }, invalidateSize() { if (rusak) throw new Error('peta rusak'); }, fitBounds() {} };
+  c.L = { map: () => peta, layerGroup: () => lapisan, circle: () => lapisan, circleMarker: () => lapisan, tileLayer: () => lapisan };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/operator/absen-peta.js'), 'utf8'), c);
+
+  c.tampilPetaAbsen(lokasi);
+  assert.equal(elemen.petalokasiabsen.hidden, false);
+  assert.equal(elemen.statuspetalokasi.textContent, '');
+  assert.equal(tengah[0], lokasi.lintang);
+
+  rusak = true;
+  assert.doesNotThrow(() => c.tampilPetaAbsen(lokasi));
+  assert.equal(elemen.petalokasiabsen.hidden, true);
+  assert.match(elemen.statuspetalokasi.textContent, /Peta tidak dapat dimuat/);
+});
+
 test('lokasi simulasi: absen demo tersimpan tanpa GPS dan ditandai, tapi ditolak untuk pos asli', async () => {
   const e = lingkungan(), c = e.ctx, d = e.data(), lokasi = d.lokasiAbsensi[0];
   c.Date = class extends Date { constructor() { super(2026, 11, 15, 8); } };
@@ -479,20 +509,32 @@ test('lokasi simulasi: absen demo tersimpan tanpa GPS dan ditandai, tapi ditolak
   c.sesi = e.state.sesi;
   c.tanggalFormAbsen = '2026-12-15';
   c.tampilFormAbsen = () => { c.lokasiAbsenLayak = false; };
-  c.pakaiSimulasi = true;
-
   // pos yang bukan contoh tidak boleh disimulasikan
   d.lokasiAbsensi[0].simulasi = false;
   e.state.raw = JSON.stringify(d);
   c.dataSekarang = d;
-  await c.cekLokasiAbsen();
+  await c.cekLokasiAbsen(true);
   assert.match(elemen.hasillokasiabsen.textContent, /hanya tersedia untuk pos contoh/);
   assert.equal(elemen.kirimabsen.disabled, true);
 
   d.lokasiAbsensi[0].simulasi = true;
   e.state.raw = JSON.stringify(d);
-  await c.cekLokasiAbsen();
+  await c.cekLokasiAbsen(true);
   assert.match(elemen.hasillokasiabsen.textContent, /^Lokasi simulasi\. Kamu berada dalam jangkauan/);
+
+  // Perubahan dari tab lain harus diperiksa lagi sebelum menulis absensi.
+  const dikonfigurasi = e.data();
+  dikonfigurasi.lokasiAbsensi[0].nama = 'Pos operasional';
+  e.state.raw = JSON.stringify(dikonfigurasi);
+  await c.kirimAbsen({ preventDefault() {} });
+  assert.match(elemen.hasillokasiabsen.textContent, /Pos absensi berubah/);
+  assert.equal(e.state.writes, 0);
+  await c.cekLokasiAbsen(true);
+  assert.match(elemen.hasillokasiabsen.textContent, /hanya tersedia untuk pos contoh/);
+  e.state.raw = JSON.stringify(d);
+  c.dataSekarang = d;
+  await c.cekLokasiAbsen(true);
+  assert.match(elemen.hasillokasiabsen.textContent, /^Lokasi simulasi\./);
   await c.kirimAbsen({ preventDefault() {} });
   const absen = e.data().absen.find(a => a.opId === 'OP001' && a.tanggal === '2026-12-15');
   assert.equal(absen.buktiLokasi.simulasi, true);
