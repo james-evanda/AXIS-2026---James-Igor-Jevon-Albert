@@ -2,7 +2,7 @@
 // muncul sekali per peran di halaman awal; bisa dibuka lagi dari menu akun ("Lihat tutorial")
 // file ini harus dimuat sebelum script halaman, supaya tombolnya ikut muncul di menu akun
 
-var KUNCI_TUTORIAL = 'albera:tutorial';
+var KUNCI_TUTORIAL = 'gatra:tutorial';
 
 // tiap langkah: sasaran (selector, boleh kosong = kartu di tengah), judul, isi
 // langkah yang sasarannya tidak ada / tersembunyi dilewati otomatis

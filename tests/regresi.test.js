@@ -12,8 +12,8 @@ function lingkungan() {
     document: { addEventListener() {}, createElement() { return anchor; }, body: { appendChild() {} } },
     Blob, URL: { createObjectURL(blob) { state.csv = blob; return 'blob:test'; } },
     localStorage: {
-      getItem(k) { return k === 'albera:sesi' ? JSON.stringify(state.sesi) : state.raw; },
-      setItem(k, value) { assert.equal(k, 'albera:data'); if (state.gagal) throw Error('quota'); state.raw = value; state.writes++; }
+      getItem(k) { return k === 'gatra:sesi' ? JSON.stringify(state.sesi) : state.raw; },
+      setItem(k, value) { assert.equal(k, 'gatra:data'); if (state.gagal) throw Error('quota'); state.raw = value; state.writes++; }
     }
   });
   for (const name of ['umum', 'data', 'absensi', 'lokasi-absensi', 'izin', 'cekalat', 'laporanrusak', 'sio', 'persyaratan-sertifikasi', 'jadwal', 'kerusakan', 'kebijakan', 'audit']) {
@@ -264,7 +264,7 @@ test('pengajuan dan verifikasi sertifikasi mengikuti jenis pemilik dan peran', (
 
   e.login('admin');
   const alat = c.kirimDokumenKepatuhan(admin, { ...isian, jenisId: 'SILO', pemilikId: 'EXC-01' });
-  const perusahaan = c.kirimDokumenKepatuhan(admin, { ...isian, jenisId: 'K3', pemilikId: 'ALBERA' });
+  const perusahaan = c.kirimDokumenKepatuhan(admin, { ...isian, jenisId: 'K3', pemilikId: 'Gatra' });
   assert.equal(alat.pemilik.tipe, 'alat');
   assert.equal(alat.jenisAlat, 'EXC');
   assert.equal(perusahaan.pemilik.tipe, 'perusahaan');

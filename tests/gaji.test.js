@@ -160,7 +160,7 @@ function pengajuan() {
   Object.assign(d, { gaji: [], audit: [], akun: { admin: { id: 'ADM01', nama: 'Rina' }, manajemen: { id: 'MGR01', nama: 'Hendra' } } });
   const state = { raw: JSON.stringify(d), gagal: false, writes: 0, sesi: { id: 'ADM01', peran: 'admin' } };
   const ctx = vm.createContext({ document: { addEventListener() {} }, localStorage: {
-    getItem(key) { return key === 'albera:sesi' ? JSON.stringify(state.sesi) : state.raw; },
+    getItem(key) { return key === 'gatra:sesi' ? JSON.stringify(state.sesi) : state.raw; },
     setItem(key, value) { if (state.gagal) throw new Error('full'); state.raw = value; state.writes++; }
   } });
   for (const file of ['js/umum.js', 'js/data.js', 'js/gaji.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), ctx);
