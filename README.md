@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 134 tes otomatis lulus. Website live: https://albera-app.vercel.app. [Catatan verifikasi](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
+**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 134 tes otomatis lulus. Website live: https://gatra-app.vercel.app. [Catatan verifikasi](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
 
 ## 1. Ringkasan Proyek
 
@@ -151,7 +151,7 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 
 ## 8. Tautan Karya
 
-- **Website yang sudah di-deploy:** https://albera-app.vercel.app
+- **Website yang sudah di-deploy:** https://gatra-app.vercel.app
 - **Repository source code:** [AXIS-2026---James-Igor-Jevon-Albert](https://github.com/james-evanda/AXIS-2026---James-Igor-Jevon-Albert).
 - **Video demo (maksimal 3 menit):** Tautan belum diberikan.
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** Tautan atau file belum diberikan.
