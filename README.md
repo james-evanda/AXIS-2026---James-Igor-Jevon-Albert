@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 127 tes otomatis lulus. Website live: https://albera-app.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
+**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 128 tes otomatis lulus. Website live: https://albera-app.vercel.app. Lihat [catatan verifikasi](docs/UJI-AKHIR.md#micro-edit-6--regresi-fungsional).
 
 ## 1. Ringkasan Proyek
 
@@ -112,7 +112,7 @@ Versi online: https://albera-app.vercel.app (Vercel, deploy otomatis dari `main`
 
 ## 7. Pengujian Fungsional
 
-Jalankan dari root repository dengan Node.js yang mendukung opsi berikut. Lingkungan verifikasi sebelumnya memakai **Node.js v26.9.0**; hasil 127 tes di bawah dijalankan di Node.js 22 dengan opsi `--experimental-test-isolation=none`. Contoh server lokal diperiksa dengan **Python 3.14.6**.
+Jalankan dari root repository dengan Node.js yang mendukung opsi berikut. Lingkungan verifikasi sebelumnya memakai **Node.js v26.9.0**; hasil 128 tes di bawah dijalankan di Node.js 22 dengan opsi `--experimental-test-isolation=none`. Contoh server lokal diperiksa dengan **Python 3.14.6**.
 
 ```sh
 node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests/regresi.test.js tests/kontrak.test.js
@@ -120,7 +120,7 @@ node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests
 
 Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa mengubah data browser. Opsi tanpa isolasi dipakai untuk menghindari pembatasan subprocess pada lingkungan verifikasi.
 
-**Hasil tercatat 23 Desember 2026: 127 tes, 127 lulus, 0 gagal.** Rinciannya: antrian 8, gaji 40, kontrak partner 34, dan regresi 45. Catatan verifikasi sebelumnya ada di [UJI-AKHIR.md](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
+**Hasil tercatat 24 Desember 2026: 128 tes, 128 lulus, 0 gagal.** Rinciannya: antrian 8, gaji 40, kontrak partner 34, dan regresi 46. Catatan verifikasi sebelumnya ada di [UJI-AKHIR.md](docs/UJI-AKHIR.md#micro-edit-6a6b--penyimpanan-atomik).
 
 | Skenario | Hasil yang diharapkan | Hasil aktual tercatat | Status |
 | --- | --- | --- | --- |
