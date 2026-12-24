@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran dan 133 tes regresi lulus. [Catatan verifikasi](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
+**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 134 tes otomatis lulus. Website live: https://albera-app.vercel.app. [Catatan verifikasi](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
 
 ## 1. Ringkasan Proyek
 
@@ -133,12 +133,26 @@ node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests
 
 Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa mengubah data browser. Opsi tanpa isolasi dipakai untuk menghindari pembatasan subprocess pada lingkungan verifikasi.
 
-**Hasil verifikasi integrasi:** 133 tes lulus, 0 gagal, 0 dilewati. Cakupan mencakup alur B2B dari pendaftaran perusahaan sampai perpanjangan, isolasi data antar-Partner pada antarmuka, dan pelestarian riwayat setelah perubahan kontrak. Tes alur memakai geolokasi dan aktivasi akun mitra yang disimulasikan. [Cakupan terbaru dan bukti pengujian historis](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
+**Hasil tercatat 24 Desember 2026:** 134 tes lulus, 0 gagal, 0 dilewati. Cakupan mencakup alur B2B dari pendaftaran perusahaan sampai perpanjangan, isolasi data antar-Partner pada antarmuka, dan pelestarian riwayat setelah perubahan kontrak. Tes alur memakai geolokasi dan aktivasi akun mitra yang disimulasikan. [Cakupan terbaru dan bukti pengujian historis](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
+
+| Skenario | Hasil yang diharapkan | Hasil aktual tercatat | Status |
+| --- | --- | --- | --- |
+| Alur lintas peran | Pengajuan, keputusan, revisi, dan riwayat sesuai data | Browser: izin, keputusan SIO, pembuatan jadwal, siklus perbaikan, serta gaji sampai dibayar; angka dan riwayat diperiksa setelah reload | Lulus pada cakupan yang dicatat |
+| Form dan keyboard | Pesan terkait field; fokus dapat dioperasikan dan dikembalikan | Contoh form, menu, dialog, skip link, dan area scroll pada tiga peran diperiksa; fokus dialog diperbaiki pada micro-edit 4 | Lulus pada cakupan yang dicatat |
+| Responsif dan tutorial | Kontrol terlihat pada viewport yang diuji | Tujuh layar Operator diperiksa pada tujuh ukuran; tutorial tiga peran mencakup 175 kombinasi langkah/viewport | Lulus pada konten/ukuran yang dicatat |
+| Sintaks dan referensi lokal | Skrip valid, file lokal ditemukan | 47 skrip aplikasi dan 215 referensi lokal HTML diperiksa | Lulus |
+| Gagal simpan dan data usang | Tidak ada sukses palsu atau hilangnya perubahan tab lain | B01–B05 lulus di tes otomatis; di browser, write ditolak pada cek awal, unggah SIO, sel jadwal, dan Kebijakan menampilkan pesan gagal, form tetap terisi, dan retry tersimpan satu kali | Lulus |
+| Kontrak partner | Partner hanya melihat dan memutuskan kontraknya sendiri; laporan ditolak dapat diperbaiki; progres dihitung dari laporan disetujui | Browser: Partner menolak, Admin memperbaiki, Partner menyetujui; Admin mengajukan kontrak dan perpanjangan, Manajemen menyetujui; diperiksa pada lebar 360, 390, dan 1440 px | Lulus |
+| Absen dengan GPS dan simulasi | Di luar radius, akurasi buruk, atau izin ditolak tidak bisa absen; simulasi bisa dan ditandai | 23 Des 2026, browser: posisi 42 km dari pos, akurasi 800 m, dan izin ditolak semuanya mencegah absen; lokasi simulasi berhasil dan tercatat sebagai simulasi | Lulus |
+| Peta absen gagal dimuat | Absen dan mode simulasi tetap berjalan | 24 Des 2026, browser: dengan pustaka peta dan tanpa pustaka peta, absen simulasi berhasil pada 390 px; dengan peta juga pada 1280 px | Lulus |
+| Semua layar pada dua lebar | Tidak ada error skrip atau halaman yang bergeser ke samping | 24 Des 2026: 29 layar dibuka di 1280 dan 360 px | Lulus |
+| Hosting Vercel | Halaman, aset, dan alur login dapat dibuka dari URL publik | 17 Des 2026: halaman awal dan halaman dalam ketiga peran memberi 200 dan tampil tanpa error skrip; login Operator lewat Coba cepat membuka Hari ini beserta tutorial; URL tidak ada, README, docs, tests, dan figma memberi 404 | Lulus |
+| Ponsel fisik dan browser kedua | Alur kritis bekerja pada lingkungan tersebut | Belum diverifikasi; emulasi viewport tidak mewakili perangkat fisik | Belum diuji |
 
 ## 8. Tautan Karya
 
-- **URL hosting tercatat:** [ALBERA di Vercel](https://albera-app.vercel.app). Verifikasi akses publik revisi ini masih terbuka.
-- **Repository source code:** [AXIS-2026---James-Igor-Jevon-Albert](https://github.com/james-evanda/AXIS-2026---James-Igor-Jevon-Albert). Akses publik untuk juri belum diverifikasi.
+- **Website yang sudah di-deploy:** https://albera-app.vercel.app
+- **Repository source code:** [AXIS-2026---James-Igor-Jevon-Albert](https://github.com/james-evanda/AXIS-2026---James-Igor-Jevon-Albert).
 - **Video demo (maksimal 3 menit):** Tautan belum diberikan.
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** Tautan atau file belum diberikan.
 
