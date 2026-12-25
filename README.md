@@ -6,13 +6,31 @@
 
 **Tim:** InThisTown
 
-**Perguruan Tinggi:** BINUS University
+**Perguruan Tinggi:** Universitas Bina Nusantara
 
 **Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 134 tes otomatis lulus. Website live: https://gatra-app.vercel.app. [Hasil pengujian](#7-pengujian-fungsional)
 
 ## 1. Ringkasan Proyek
 
-Perusahaan penyedia jasa alat berat masih banyak mencatat absensi operator, kondisi unit, izin, masa berlaku SIO (Surat Izin Operator), dan gaji lewat kertas, chat, atau spreadsheet terpisah. Akibatnya kerusakan atau komponen yang hilang sulit dilacak ke operator dan tanggalnya, operator dengan SIO kedaluwarsa masih bisa terjadwal, dan hitungan gaji rawan salah.
+Absensi, kondisi alat, izin, dan gaji sering dicatat terpisah, sehingga kerusakan sulit dilacak dan gaji rawan salah hitung. Gatra menyatukannya dalam satu alur persetujuan untuk Operator, Admin, Manajemen, dan Partner.
+
+**Latar belakang**
+
+- Tambang menyerap 45–50% permintaan alat berat di Indonesia pada 2026 [5]. Perusahaan jasa alat berat bekerja di sana sebagai kontraktor yang menyediakan operator dan unit.
+- Sekitar 92% korban tewas kecelakaan tambang pada triwulan I 2026 adalah pekerja kontraktor atau subkontraktor [7].
+- Pada 2022, penyebab kecelakaan tambang paling dominan adalah pemeriksaan kelayakan unit yang tidak dilakukan (16,28%) [6].
+- Cek alat dan jam kerja masih banyak dicatat manual: formulir kertas berisiko hilang [1], pemantauan manual rentan salah catat [2], dan perawatan alat sering tidak terjadwal [3]. Sementara itu, pengawasan tambang mulai diarahkan ke sistem digital [4].
+- Wawancara dengan dua perusahaan (inisial PT P dan PT M) menunjukkan hal serupa: pencatatan manual, banyak human error, persetujuan atasan lama, dan Partner baru protes di akhir saat hasil tidak sesuai kontrak.
+
+**Dari masalah ke tujuan**
+
+| Masalah | Tujuan |
+| --- | --- |
+| Alat dan sertifikat luput diperiksa | Cek alat dan peringatan SIO (Surat Izin Operator): temuan jadi laporan, SIO diingatkan |
+| Persetujuan lama karena input manual | Satu alur persetujuan: dari absen sampai gaji, semua tercatat |
+| Selisih kontrak baru ketahuan di akhir | Laporan harian terbuka: Partner mengecek langsung di lapangan |
+
+**Studi kasus:** PT Bangun Karya Persada, kontraktor alat berat untuk tambang dan konstruksi dengan 50 operator dan 36 alat berat. Perusahaan ini fiktif, berupa persona dari riset sekunder dan wawancara. Aplikasi hanya menampilkan informasi umum dan tidak merujuk ke PT mana pun.
 
 Gatra memodelkan kerja sama B2B antara penyedia jasa alat berat dan perusahaan yang menyewa operator serta unit untuk proyek. Penyedia mengelola tenaga kerja, unit, kepatuhan, perbaikan, dan gaji. Perusahaan mitra memeriksa pemenuhan layanan menurut kebutuhan kontrak, laporan harian, dan bukti kehadiran di proyeknya.
 
@@ -22,6 +40,15 @@ Gatra memodelkan kerja sama B2B antara penyedia jasa alat berat dan perusahaan y
 | Admin | Atur jadwal, tinjau izin dan sertifikasi, teruskan kerusakan, ajukan hasil perbaikan dan gaji, serta kirim laporan harian ke Partner. |
 | Manajemen | Kelola profil perusahaan, kontrak, penugasan, dan kebijakan. Tinjau perbaikan, penggajian, perpanjangan kontrak, serta selisih absensi. |
 | Partner | Pantau kontrak, absensi, unit, dan pemeliharaan proyek perusahaan sendiri. Verifikasi kehadiran, putuskan laporan harian, dan ajukan perpanjangan. |
+
+**Target KPI**
+
+| Target | Keterangan |
+| --- | --- |
+| Kecelakaan turun 10% | Unit dicek sebelum kerja. Potensi maksimal 16,28% [6] |
+| Salah input dan hitung turun 50% | Dihitung otomatis |
+| Proses persetujuan 35% lebih cepat | Keputusan di satu halaman |
+| Pemenuhan kontrak 100% | Dicek Partner tiap hari |
 
 Aplikasi memakai data simulasi dalam browser. Batas penyimpanan dan hasil pengujian dijelaskan pada bagian 4 dan 7.
 
@@ -85,6 +112,15 @@ Login dan pembatasan peran berjalan di sisi klien untuk demonstrasi. Aplikasi ti
 
 Halaman Partner menyaring kontrak, laporan, dan penugasan berdasarkan perusahaan yang terhubung dengan akun demo. Pembuatan profil perusahaan tidak membuat akun masuk baru. Foto diperkecil di browser dan disimpan bersama data. Invoice perbaikan serta dokumen kontrak dibatasi masing-masing hingga 1 MiB per lampiran dan memakai kuota `localStorage` yang sama.
 
+**Dari batasan ke rencana pengembangan**
+
+| Sekarang | Berikutnya |
+| --- | --- |
+| Data tersimpan di satu browser | Data di server, notifikasi antarperangkat |
+| Login dan hak akses diperiksa di browser | Login dan hak akses diperiksa di server |
+| Foto memakai ruang penyimpanan browser | Foto dan dokumen disimpan di server |
+| Titik pos kumpul masih data contoh | Titik pos sesuai lokasi proyek asli |
+
 ## 5. Alur Pengguna
 
 1. **Operator** melihat tiga langkah hari ini: absen di pos kumpul, cek awal alat, lalu cek akhir. Di layar Absen, pilih **Cek lokasi saya** untuk memakai GPS atau **Pakai lokasi simulasi** saat mencoba demo dengan pos contoh aktif. Mode simulasi ditandai pada bukti absensi dan jejak audit. Temuan Rusak/Hilang membuat laporan kerusakan dan menandai unit rusak.
@@ -98,6 +134,14 @@ Halaman Partner menyaring kontrak, laporan, dan penugasan berdasarkan perusahaan
 9. **Partner** memantau proyek dan mengajukan perpanjangan dari Kontrak. Manajemen meninjau permintaan di Persetujuan. Setelah disetujui, tanggal akhir baru berlaku dan periode lama tetap tersedia dalam riwayat.
 
 ## 6. Menjalankan Karya
+
+**Langkah mencoba fitur utama** di https://gatra-app.vercel.app:
+
+1. Pilih **Operator** di **Coba cepat**, klik **Masuk**, lalu absen dengan **Pakai lokasi simulasi**.
+2. Cek alat: isi meter dan foto, klik **Semua baik**, ubah satu ke **Rusak**, lalu isi temuannya.
+3. Keluar, masuk sebagai **Admin**, lalu teruskan laporannya.
+
+**Menjalankan di komputer sendiri**
 
 Prasyarat: browser modern dengan JavaScript dan `localStorage` aktif, serta server statis. Contoh berikut memakai Python 3. Aplikasi tidak memerlukan instalasi paket atau proses build; Node.js hanya diperlukan untuk tes pada bagian 7.
 
@@ -152,9 +196,9 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 
 - **Website yang sudah di-deploy:** https://gatra-app.vercel.app
 - **Repository source code:** [AXIS-2026---James-Igor-Jevon-Albert](https://github.com/james-evanda/AXIS-2026---James-Igor-Jevon-Albert).
-- **Video demo (maksimal 3 menit):** https://bit.ly/VideoDemoGATRA
+- **Video demo (maksimal 3 menit):** https://bit.ly/GatraVideoDemo
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** Dikirim kepada panitia melalui formulir pengumpulan.
-- **Dokumen spesifikasi sistem:** https://bit.ly/DokumenSpesifikasiSistemGATRA
+- **Dokumen spesifikasi dan diagram sistem:** https://drive.google.com/file/d/1fElvK_NU7hM0BV58sqXV7ilmdJHFG0TE/view
 
 [Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md) memuat daftar pemeriksaan sebelum pengumpulan. Hasil pengujian ada di [bagian 7](#7-pengujian-fungsional).
 
@@ -173,7 +217,7 @@ Gunakan browser dan origin yang sama saat berpindah peran agar pengajuan dan kep
 
 ## 10. Tim Pengembang
 
-Tim InThisTown, BINUS University. Data lengkap anggota disampaikan kepada panitia melalui formulir lomba.
+Tim InThisTown, Program Studi Sistem Informasi, Universitas Bina Nusantara. Data lengkap anggota disampaikan kepada panitia melalui formulir lomba.
 
 ## 11. Lisensi dan Atribusi
 
@@ -182,6 +226,16 @@ Tim InThisTown, BINUS University. Data lengkap anggota disampaikan kepada paniti
 - Font: [IBM Plex Sans dan IBM Plex Mono](https://github.com/IBM/plex), SIL Open Font License 1.1, dimuat dari Google Fonts.
 - Peta: [Leaflet](https://leafletjs.com) 1.9.4, BSD-2-Clause, dimuat dari unpkg; data peta © [kontributor OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL.
 - Seluruh nama operator, perusahaan, nomor SIO, unit alat berat, dan angka lain di aplikasi adalah data simulasi.
+
+## 12. Referensi
+
+1. Sistem Informasi Monitoring P2H dan Timesheet untuk Hauler dan Loader dengan Metode Web Engineering di PT Kalimantan Prima Persada. ZONAsi: Jurnal Sistem Informasi, 8(1), 2026. https://doi.org/10.31849/jdn8wq60
+2. Taufiq, Hertina, & Gunawan. Perancangan Sistem Monitoring Operasional Alat Berat di Pertambangan PT. Pamapersada Nusantara Berbasis Android. Sistemasi, 14(4), 2025. sistemasi.ftik.unisi.ac.id (artikel 5264)
+3. Aulia, D., & Putri, R. A. Penerapan Total Productive Maintenance pada Sistem Informasi Pemeliharaan Alat Berat. Academia Open, 10(2), 2025. https://doi.org/10.21070/acopen.10.2025.11863
+4. Kementerian ESDM. Dari Perizinan hingga RKAB, ESDM Perkuat Tata Kelola Kegiatan Pertambangan. 12 Juni 2026. esdm.go.id
+5. Kontan, dimuat ulang IMA. Potensi Permintaan Alat Berat 2026 Tembus 25.000 Unit (proyeksi PAABI). 14 Januari 2026. ima-api.org
+6. Tardeli, dkk. Analisis Kontribusi Human Factors pada Kejadian Kecelakaan Tambang ... Tahun 2022. Jurnal Cahaya Mandalika, 1874–1898.
+7. Veritask. Ringkasan Surat Kepala Inspektur Tambang ESDM No. B-3288/MB.07/DBT.KP/2026, 1 April 2026. veritask.ai
 
 ---
 

@@ -7,10 +7,10 @@
 - [x] Alur utama dapat diselesaikan menggunakan data contoh.
 - [x] Navigasi dan umpan balik interaksi sudah diuji.
 - [x] Website responsif pada desktop dan perangkat seluler.
-- [ ] Tautan repository kode sumber dapat diakses juri.
+- [x] Tautan repository kode sumber dapat diakses juri.
 - [x] README memuat fitur, teknologi, instalasi, dan cara menjalankan karya.
-- [ ] Dokumen ringkasan karya berformat PDF 3 sampai 5 halaman.
-- [ ] Video demonstrasi berdurasi maksimal 3 menit.
+- [x] Dokumen ringkasan karya berformat PDF 3 sampai 5 halaman.
+- [x] Video demonstrasi berdurasi maksimal 3 menit.
 - [x] Kredensial akun demo disampaikan secara privat apabila diperlukan.
 - [ ] Semua tautan telah diuji dalam mode tanpa login atau dengan akses juri yang disetujui.
 - [ ] Seluruh karya dikirim sebelum 25 Desember 2026 pukul 23.59 WIB.
