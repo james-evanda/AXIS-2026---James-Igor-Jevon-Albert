@@ -4,7 +4,7 @@
 
 **Kategori:** B — Organizational Management & Governance
 
-**Tim:** Belum dikonfirmasi untuk publikasi.
+**Tim:** James-Igor-Jevon-Albert
 
 **Perguruan Tinggi:** BINUS University
 
@@ -173,7 +173,7 @@ Gunakan browser dan origin yang sama saat berpindah peran agar pengajuan dan kep
 
 ## 10. Tim Pengembang
 
-Nama tim dan daftar anggota yang disetujui untuk publikasi belum dikonfirmasi. Informasi tersebut perlu dilengkapi oleh tim sebelum pengumpulan.
+Tim James-Igor-Jevon-Albert, BINUS University. Data lengkap anggota disampaikan kepada panitia melalui formulir lomba.
 
 ## 11. Lisensi dan Atribusi
 
