@@ -930,7 +930,7 @@ test('aksi terlindungi menolak storage rusak dan sesi berubah tanpa reset atau w
 });
 
 // Reproduksi cacat yang ditemukan pada micro-edit 6. TODO sengaja terbuka:
-// exit code hijau Node tidak berarti verifikasi final lulus (lihat UJI-AKHIR.md).
+// exit code hijau Node tidak berarti verifikasi final lulus.
 test('B01 cek awal: gagal simpan menolak sukses dan tidak mengubah cache', () => {
   const e = lingkungan(), d = e.data();
   d.absen.push({ opId: 'OP001', tanggal: '2026-12-15', jam: '06:30', status: 'hadir', pos: 'Pos uji' });

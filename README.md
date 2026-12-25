@@ -8,7 +8,7 @@
 
 **Perguruan Tinggi:** BINUS University
 
-**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 134 tes otomatis lulus. Website live: https://gatra-app.vercel.app. [Catatan verifikasi](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
+**Status proyek:** Prototipe frontend dengan 29 layar untuk empat peran; seluruh 134 tes otomatis lulus. Website live: https://gatra-app.vercel.app. [Hasil pengujian](#7-pengujian-fungsional)
 
 ## 1. Ringkasan Proyek
 
@@ -59,7 +59,7 @@ Pengujian mencakup penolakan penulisan saat kuota penuh, perlindungan data yang 
 - Sumber data: simulasi **50 operator dan 36 unit alat berat**, dibuat otomatis berdasarkan tanggal perangkat, dengan jadwal/riwayat bulan berjalan dan bulan sebelumnya.
 - Penyimpanan: `localStorage` untuk data demo, sesi, dan status tutorial. Tidak ada API, database server, atau sinkronisasi antarperangkat.
 - Tipografi: IBM Plex Sans dan IBM Plex Mono dari Google Fonts, dengan font sistem sebagai fallback. Styling mengikuti implementasi Figma v3 yang telah disepakati.
-- Hosting statis: Vercel dengan root repository, tanpa install atau build, dan semua rute mempertahankan ekstensi `.html`. [Panduan deployment](docs/DEPLOYMENT.md)
+- Hosting statis: Vercel dengan root repository, tanpa install atau build, dan semua rute mempertahankan ekstensi `.html`.
 
 Struktur folder:
 
@@ -76,7 +76,6 @@ js/<fitur>.js           logika bersama fitur dan antrian
 js/tutorial.js          tutorial dan pengelolaan fokusnya
 js/<peran>/<layar>.js    kode tiap layar
 tests/                  tes Node dengan data/storage terisolasi
-docs/UJI-AKHIR.md       bukti pengujian dan batas cakupan
 docs/                   panduan penggunaan template dan pengumpulan
 ```
 
@@ -121,7 +120,7 @@ Untuk membuka tutorial lagi, pilih **Akun → Lihat tutorial**. Dari halaman lai
 
 **Reset data demo** pada menu akun menghapus perubahan data dan status tutorial di origin aktif, lalu membuat contoh baru. Gunakan saat ingin mengulang demonstrasi dari awal. Hentikan server dengan `Ctrl+C` setelah selesai.
 
-URL hosting tercatat di bagian 8. [Konfigurasi deployment](docs/DEPLOYMENT.md)
+URL hosting tercatat di bagian 8.
 
 ## 7. Pengujian Fungsional
 
@@ -133,7 +132,7 @@ node --test --test-isolation=none tests/antrian.test.js tests/gaji.test.js tests
 
 Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa mengubah data browser. Opsi tanpa isolasi dipakai untuk menghindari pembatasan subprocess pada lingkungan verifikasi.
 
-**Hasil tercatat 24 Desember 2026:** 134 tes lulus, 0 gagal, 0 dilewati. Cakupan mencakup alur B2B dari pendaftaran perusahaan sampai perpanjangan, isolasi data antar-Partner pada antarmuka, dan pelestarian riwayat setelah perubahan kontrak. Tes alur memakai geolokasi dan aktivasi akun mitra yang disimulasikan. [Cakupan terbaru dan bukti pengujian historis](docs/UJI-AKHIR.md#verifikasi-integrasi-main)
+**Hasil tercatat 24 Desember 2026:** 134 tes lulus, 0 gagal, 0 dilewati. Cakupan mencakup alur B2B dari pendaftaran perusahaan sampai perpanjangan, isolasi data antar-Partner pada antarmuka, dan pelestarian riwayat setelah perubahan kontrak. Tes alur memakai geolokasi dan aktivasi akun mitra yang disimulasikan.
 
 | Skenario | Hasil yang diharapkan | Hasil aktual tercatat | Status |
 | --- | --- | --- | --- |
@@ -157,7 +156,7 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** Dikirim kepada panitia melalui formulir pengumpulan.
 - **Dokumen spesifikasi sistem:** https://bit.ly/DokumenSpesifikasiSistemGATRA
 
-[Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md) memuat daftar pemeriksaan sebelum pengumpulan. Acuan hasil teknis terbaru adalah [UJI-AKHIR.md](docs/UJI-AKHIR.md).
+[Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md) memuat daftar pemeriksaan sebelum pengumpulan. Hasil pengujian ada di [bagian 7](#7-pengujian-fungsional).
 
 ## 9. Akun Demonstrasi untuk Juri
 
