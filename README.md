@@ -153,10 +153,11 @@ Tes memakai skrip aplikasi asli dengan fixture storage/sesi terisolasi, tanpa me
 
 - **Website yang sudah di-deploy:** https://gatra-app.vercel.app
 - **Repository source code:** [AXIS-2026---James-Igor-Jevon-Albert](https://github.com/james-evanda/AXIS-2026---James-Igor-Jevon-Albert).
-- **Video demo (maksimal 3 menit):** Tautan belum diberikan.
-- **Dokumen ringkasan PDF (3 sampai 5 halaman):** Tautan atau file belum diberikan.
+- **Video demo (maksimal 3 menit):** https://bit.ly/VideoDemoGATRA
+- **Dokumen ringkasan PDF (3 sampai 5 halaman):** Dikirim kepada panitia melalui formulir pengumpulan.
+- **Dokumen spesifikasi sistem:** https://bit.ly/DokumenSpesifikasiSistemGATRA
 
-[Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md) memuat hal yang masih perlu dilengkapi, termasuk verifikasi akses tautan. Acuan hasil teknis terbaru adalah [UJI-AKHIR.md](docs/UJI-AKHIR.md).
+[Checklist pengumpulan](docs/CHECKLIST-PENGUMPULAN.md) memuat daftar pemeriksaan sebelum pengumpulan. Acuan hasil teknis terbaru adalah [UJI-AKHIR.md](docs/UJI-AKHIR.md).
 
 ## 9. Akun Demonstrasi untuk Juri
 
